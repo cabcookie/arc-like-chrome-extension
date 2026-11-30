@@ -47,14 +47,13 @@ Every word the sidebar shows, in the order the mock-up shows it. Words in braces
 | ⌘T | Shortcut hint after "New tab" | Ctrl+T on Windows and Linux |
 | Temporary tabs | Screen-reader label of the temporary tabs list | |
 | Spaces | Screen-reader label of the Space icons | |
-| New Space | Tooltip of the plus after the Space icons | |
 | Enter an address | Header: the empty address field, when no tab is open | |
 | Nothing pinned yet | Fresh install: heading where the pinned tabs go | Shown whenever a Space has nothing pinned |
 | Press ⌘D on a tab to pin it here. Pinned tabs stay when you close them. | Fresh install: text under "Nothing pinned yet" | Ctrl+D on Windows and Linux |
 | Delete “{folder}”? | Delete folder confirmation: heading | |
 | The folder holds {count} pinned tabs. They are deleted with it. | Delete folder confirmation: first line | "1 pinned tab" in the singular. Counts the folders inside it too |
 | Their open tabs stay open, as temporary tabs. | Delete folder confirmation: second line | Shown only when one of them has an open tab |
-| Cancel | Both confirmations: the button that keeps everything | |
+| Cancel | Both confirmations, New Space and Edit Space: the button that keeps everything as it was | |
 | Delete folder | Delete folder confirmation: the red button; the folder menu's last item, in red | From the menu, an empty folder is deleted without a confirmation |
 | Delete the Space “{space}”? | Delete Space confirmation: heading | |
 | Its tabs close, and you are logged out of every site you used in it. | Delete Space confirmation: first line | Deleting the Space deletes its container, with its cookies and logins |
@@ -66,6 +65,22 @@ Every word the sidebar shows, in the order the mock-up shows it. Words in braces
 | New folder | Folder menu: first item | On a folder, the new folder goes inside it; right-click elsewhere in the pinned tabs offers only this item, for a folder at the top |
 | Rename folder | Folder menu: second item | |
 | Folder name | New folder and rename: the empty field's grey text, and its screen-reader label | |
+| New Space | Tooltip of the plus after the Space icons; heading of the card that creates a Space | |
+| Name | New Space and Edit Space: label of the name field | |
+| Colour | New Space and Edit Space: label of the colours, and their screen-reader label | |
+| Blue | Tooltip of a colour | The eight colours are Firefox's container colours, with Firefox's names for them |
+| Turquoise | Tooltip of a colour | |
+| Green | Tooltip of a colour | |
+| Yellow | Tooltip of a colour | |
+| Orange | Tooltip of a colour | |
+| Red | Tooltip of a colour | |
+| Pink | Tooltip of a colour | |
+| Purple | Tooltip of a colour | |
+| Create Space | New Space: the button that creates it | Enter does the same |
+| Edit Space… | Space menu, after a right-click on a Space's dot: first item | |
+| Delete Space… | Space menu: second item, in red | Opens the Delete Space confirmation |
+| Edit Space | Edit Space: heading of the card | |
+| Save | Edit Space: the button that keeps the changes | Enter does the same |
 | Link copied | Link copied: the label under the copy button, for 2 seconds | Also after ⌘⇧C (Ctrl+Shift+C on Windows and Linux) |
 
 ## Choices this proposal makes

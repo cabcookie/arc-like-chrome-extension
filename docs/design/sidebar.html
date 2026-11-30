@@ -23,6 +23,7 @@
     --accent: #0061e0;
     --danger: #c50042;
     --danger-text: #ffffff;
+    --accent-text: #ffffff;
     --scrim: rgb(21 20 26 / 0.28);
     --shadow: 0 4px 16px rgb(21 20 26 / 0.18);
     --page-bg: #eeeef2;
@@ -42,6 +43,7 @@
       --accent: #00ddff;
       --danger: #ff848b;
       --danger-text: #1c1b22;
+      --accent-text: #1c1b22;
       --scrim: rgb(0 0 0 / 0.45);
       --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
       --page-bg: #15141a;
@@ -63,6 +65,7 @@
     --accent: #00ddff;
     --danger: #ff848b;
     --danger-text: #1c1b22;
+    --accent-text: #1c1b22;
     --scrim: rgb(0 0 0 / 0.45);
     --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
     --page-bg: #15141a;
@@ -298,6 +301,23 @@
   }
   .placeholder { color: var(--text-closed); }
   .selected-text { background: var(--accent); color: var(--bg); padding: 0 1px; }
+  /* Creating and editing a Space: a card over the sidebar, with a name and a colour. */
+  .field-label { display: block; margin: 0 0 4px; font-weight: 600; font-size: 12px; color: var(--text-muted); }
+  .field {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    margin: 0 0 12px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: var(--field);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 2px; }
+  .swatch { width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
+  .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c); }
+  .button.primary { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .space.pressed { background: var(--selected); }
 </style>
 </head>
 <body>
@@ -654,6 +674,119 @@
   </div>
   <figcaption data-annotation>
     <b>Renaming a folder.</b> The same field, with the old name selected. Enter keeps the new name, Esc keeps the old one.
+  </figcaption>
+</figure>
+
+<!-- 10. Creating a Space -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+      </ul>
+    </div>
+    <div class="scrim">
+      <div class="dialog" role="dialog" aria-labelledby="space-new-title" data-state="space-new">
+        <h2 id="space-new-title">New Space</h2>
+        <span class="field-label">Name</span>
+        <div class="field" role="textbox"><span data-sample>Family</span></div>
+        <span class="field-label">Colour</span>
+        <div class="swatches" role="radiogroup" aria-label="Colour">
+          <span class="swatch" role="radio" aria-checked="false" title="Blue" data-colour="blue" style="--c:#37adff"></span>
+          <span class="swatch" role="radio" aria-checked="true" title="Turquoise" data-colour="turquoise" style="--c:#00c79a"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Green" data-colour="green" style="--c:#51cd00"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Yellow" data-colour="yellow" style="--c:#ffcb00"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Orange" data-colour="orange" style="--c:#ff9f00"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Red" data-colour="red" style="--c:#ff613d"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Pink" data-colour="pink" style="--c:#ff4bda"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Purple" data-colour="purple" style="--c:#af51f5"></span>
+        </div>
+        <div class="buttons"><button class="button">Cancel</button><button class="button primary">Create Space</button></div>
+      </div>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add pressed" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Creating a Space,</b> after a click on the plus. The colours are Firefox's container colours; the first one no other Space uses is picked already. Enter or Create Space makes the Space and switches to it; it gets its own container and its own folder.
+  </figcaption>
+</figure>
+
+<!-- 11. The Space menu -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>example.org/club/schedule</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Club</div>
+    <div class="lists"></div>
+    <nav class="spaces anchor" aria-label="Spaces">
+      <button class="space" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space active" aria-current="true" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+      <div class="menu" role="menu" data-state="space-menu" style="bottom: 40px; left: 104px;">
+        <button role="menuitem" class="hovered">Edit Space…</button>
+        <hr>
+        <button role="menuitem" class="destructive">Delete Space…</button>
+      </div>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>The Space menu,</b> after a right-click on a Space's dot. Edit Space… renames and recolours it; Delete Space… asks first (frame 4).
+  </figcaption>
+</figure>
+
+<!-- 12. Editing a Space -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>example.org/club/schedule</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Club</div>
+    <div class="lists"></div>
+    <div class="scrim">
+      <div class="dialog" role="dialog" aria-labelledby="space-edit-title" data-state="space-edit">
+        <h2 id="space-edit-title">Edit Space</h2>
+        <span class="field-label">Name</span>
+        <div class="field" role="textbox"><span data-sample>Club</span></div>
+        <span class="field-label">Colour</span>
+        <div class="swatches" role="radiogroup" aria-label="Colour">
+          <span class="swatch" role="radio" aria-checked="false" title="Blue" data-colour="blue" style="--c:#37adff"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Turquoise" data-colour="turquoise" style="--c:#00c79a"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Green" data-colour="green" style="--c:#51cd00"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Yellow" data-colour="yellow" style="--c:#ffcb00"></span>
+          <span class="swatch" role="radio" aria-checked="true" title="Orange" data-colour="orange" style="--c:#ff9f00"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Red" data-colour="red" style="--c:#ff613d"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Pink" data-colour="pink" style="--c:#ff4bda"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Purple" data-colour="purple" style="--c:#af51f5"></span>
+        </div>
+        <div class="buttons"><button class="button">Cancel</button><button class="button primary">Save</button></div>
+      </div>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space active" aria-current="true" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Editing a Space:</b> its name and its colour, in the same card. Save changes the container's name and colour too, and the name of the Space's folder in Firefox's bookmarks.
   </figcaption>
 </figure>
 
