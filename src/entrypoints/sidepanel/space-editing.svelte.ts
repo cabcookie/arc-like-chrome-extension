@@ -24,6 +24,8 @@ export class SpaceEditing {
     /** The Spaces, as the core sent them last. */
     private readonly spaces: () => SidebarSpace[],
     private readonly send: (request: SpaceRequest) => Promise<unknown>,
+    /** Import bookmark folder…: opens the import card for the Space (ARC-59). */
+    private readonly importInto: (space: SidebarSpace) => void = () => undefined,
   ) {}
 
   /** The plus after the Space icons: New Space, with the first colour no other Space uses. */
@@ -40,7 +42,7 @@ export class SpaceEditing {
   }
 
   /**
-   * The open menu's items (frame 14). Move left does nothing on the first
+   * The open menu's items (frame 14), with Import bookmark folder… second. Move left does nothing on the first
    * Space, Move right on the last, and Delete Space… on the only one.
    */
   items(): MenuItem[] {
@@ -51,6 +53,7 @@ export class SpaceEditing {
     const move = (index: number) => () => void this.send({ type: "moveSpace", spaceId: space.id, index });
     return [
       { label: "Edit Space…", run: () => this.startEdit(space) },
+      { label: "Import bookmark folder…", run: () => this.importInto(space) },
       "line",
       { label: "Move left", disabled: at <= 0, run: move(at - 1) },
       { label: "Move right", disabled: at < 0 || at >= count - 1, run: move(at + 1) },

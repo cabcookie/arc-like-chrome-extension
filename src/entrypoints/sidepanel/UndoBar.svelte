@@ -1,10 +1,11 @@
 <script lang="ts">
-  // The unpin undo (ARC-46, frame 5 of the mock-up approved in ARC-24): a dark
-  // bar above the Space icons that offers "Undo" until the core's undo ends.
-  let { onundo }: { onundo: () => void } = $props();
+  // The undo bar (ARC-46, frame 5 of the mock-up approved in ARC-24; frame 16
+  // for an import, ARC-59): a dark bar above the Space icons that says what
+  // happened and offers "Undo" until the core's undo ends.
+  let { text, onundo }: { text: string; onundo: () => void } = $props();
 </script>
 
-<div class="toast" role="status"><span>Unpinned</span><button onclick={onundo}>Undo</button></div>
+<div class="toast" role="status"><span>{text}</span><button onclick={onundo}>Undo</button></div>
 
 <style>
   .toast {

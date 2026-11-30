@@ -1,13 +1,15 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
-  import type { UnpinnedReport } from "../../core/messages";
   import type { SidebarChannel, SidebarReport, SidebarRequest } from "../../core/sidebar/channel";
   import type { SidebarState } from "../../core/sidebar/state";
   import { Dragging } from "./dragging.svelte";
   import ConfirmCard from "./ConfirmCard.svelte";
   import { FolderEditing } from "./folder-editing.svelte";
+  import { FolderImport } from "./folder-import.svelte";
   import { deleteFolderWords } from "./folder-words";
   import Header from "./Header.svelte";
+  import ImportCard from "./ImportCard.svelte";
+  import { importedWords } from "./import-words";
   import { LinkCopied } from "./link-copied.svelte";
   import Menu from "./Menu.svelte";
   import NewFolderRow from "./NewFolderRow.svelte";
@@ -29,14 +31,16 @@
   // parts keep their objects (reuse.ts), so only what changed is redrawn.
   let current: SidebarState | undefined = $state.raw();
   let windowId: number | undefined = $state();
-  // The last unpin, while it can be undone; a new unpin replaces it.
-  let undo: UnpinnedReport | undefined = $state.raw();
+  // The last unpin or import, while it can be undone: the bar's text, the
+  // undo's end, and the request that undoes it. A new one replaces it.
+  type Undo = { text: string; until: number; request: SidebarRequest };
+  let undo: Undo | undefined = $state.raw();
   let undoTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function showUndo(report: UnpinnedReport | undefined): void {
+  function showUndo(next: Undo | undefined): void {
     clearTimeout(undoTimer);
-    const left = report ? report.undoUntil - Date.now() : 0;
-    undo = left > 0 ? report : undefined;
+    const left = next ? next.until - Date.now() : 0;
+    undo = left > 0 ? next : undefined;
     if (undo) undoTimer = setTimeout(() => showUndo(undefined), left);
   }
 
@@ -44,7 +48,9 @@
 
   // A pin shows nothing; a copied link shows "Link copied" (ARC-50).
   function onReport(report: SidebarReport): void {
-    if (report.type === "unpinned") showUndo(report);
+    if (report.type === "unpinned") {
+      showUndo({ text: "Unpinned", until: report.undoUntil, request: { type: "undoUnpin", entryId: report.entryId } });
+    }
     else if (report.type === "linkCopied") linkCopied.show();
   }
 
@@ -69,8 +75,8 @@
     linkCopied.stop();
   });
 
-  function undoUnpin(): void {
-    if (undo) void send({ type: "undoUnpin", entryId: undo.entryId });
+  function runUndo(): void {
+    if (undo) void send(undo.request);
     showUndo(undefined);
   }
 
@@ -94,8 +100,17 @@
     (request) => void send(request),
   );
 
-  // The Space menu, the New Space and Edit Space card, and the delete confirmation.
-  const spaceEditing = new SpaceEditing(() => current?.spaces ?? [], send);
+  // The import card (ARC-59); a finished import offers its undo.
+  const folderImport = new FolderImport(send, ({ importId, count, undoUntil }) =>
+    showUndo({ text: importedWords(count), until: undoUntil, request: { type: "undoImport", importId } }),
+  );
+
+  // The Space menu, the New Space and Edit Space card, the import card, and the delete confirmation.
+  const spaceEditing = new SpaceEditing(
+    () => current?.spaces ?? [],
+    send,
+    (space) => void folderImport.start(space),
+  );
 
   // A dropped dot sends the move to the core; the order the core sends back shows it.
   const spaceDragging = new SpaceDragging(
@@ -215,8 +230,17 @@
         oncancel={() => spaceEditing.cancelDelete()}
       />
     {/if}
+    {#if folderImport.card}
+      {@const card = folderImport.card}
+      <ImportCard
+        space={card.space.name}
+        folders={card.folders}
+        onimport={(folderId) => void folderImport.run(folderId)}
+        oncancel={() => folderImport.cancel()}
+      />
+    {/if}
     {#if undo}
-      <UndoBar onundo={undoUnpin} />
+      <UndoBar text={undo.text} onundo={runUndo} />
     {/if}
     <SpaceIcons
       spaces={current.spaces}

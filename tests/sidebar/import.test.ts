@@ -194,9 +194,9 @@ describe("the import card (frame 15)", () => {
 describe("the import undo bar (frame 16)", () => {
   async function imported(count = 23) {
     const rendered = await sidebar({ count });
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: NOW });
     await rendered.openCard();
     click(rendered.row("Bookmarks Toolbar"));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: NOW });
     click(rendered.button("Import"));
     await vi.advanceTimersByTimeAsync(0);
     flushSync();
