@@ -39,13 +39,15 @@ The harness is `tests/firefox/harness.ts`. `startFirefox()` returns a `Firefox` 
 | --- | --- |
 | `openSidebarPage()` | Opens the extension's sidebar page (`sidepanel.html`) in a new tab and returns it as a `Page`. |
 | `openTab(url)` | Opens a page in a new tab: `http(s):`, `data:` or `about:blank`. |
+| `openSidebar()` | Shows the extension's sidebar page in Firefox's own sidebar, not in a tab, and returns a `SidebarPanel`: `evaluate(fn)` runs a function such as `"(window) => window.document.title"` with the sidebar page's window and returns its value, and `focus()` gives Firefox's sidebar the keyboard focus. Use it when a key must reach the sidebar as the user presses it (`keyboard-move.firefox.test.ts`). |
+| `focusPage()` | Gives the selected tab's page the keyboard focus, as a click into it does. |
 | `sendToCore(message)` | Sends a message to the core in the background script, the way the sidebar does, and returns the answer. |
-| `pressKey(combo)` | Presses a key combination such as `"Alt+Shift+C"` in the browser window, the way the user does, so Firefox fires the extension's command bound to it. |
+| `pressKey(combo)` | Presses a key combination such as `"Alt+Shift+C"`, `"Ctrl+1"` or `"Alt+ArrowLeft"` in the browser window, the way the user does, so Firefox fires the extension's command bound to it, or the focused page or sidebar gets the key. The last key is a letter A to Z, a digit or an arrow key. |
 | `runPrivileged(expression)` | Runs a JavaScript expression with the browser's own privileges (Firefox's `Services`, `ChromeUtils`) and returns its value, for set-up the extension cannot do itself, such as a local search engine as the default one (`search.firefox.test.ts`). |
 | `reloadExtension()` | Reloads the extension, as an update does while Firefox runs on, and resolves once the new core answers. Firefox closes the extension's pages, so open the sidebar page again afterwards. |
 | `close()` | Stops Firefox and deletes the profile. |
 
-A `Page` has `evaluate(expression, { userActivation })`, which runs a JavaScript expression in the page and returns its value (a promise is awaited; the value travels as JSON), and `close()`, which closes the tab. With `userActivation: true` the page runs the expression as if the user had just clicked, which APIs such as `navigator.clipboard` ask for. On the sidebar page, the expression can use the extension's `browser.*` APIs with the extension's permissions.
+A `Page` has `evaluate(expression, { userActivation })`, which runs a JavaScript expression in the page and returns its value (a promise is awaited; the value travels as JSON), `navigate(url)`, which loads another page in the tab so that Back returns to the one before, `activate()`, which selects the tab, and `close()`, which closes the tab. With `userActivation: true` the page runs the expression as if the user had just clicked, which APIs such as `navigator.clipboard` ask for. On the sidebar page, the expression can use the extension's `browser.*` APIs with the extension's permissions.
 
 ```ts
 import { afterAll, beforeAll, expect, it } from "vitest";

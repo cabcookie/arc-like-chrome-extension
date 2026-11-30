@@ -15,6 +15,7 @@
   import type { FolderEditing } from "./folder-editing.svelte";
   import NameField from "./NameField.svelte";
   import NewFolderRow from "./NewFolderRow.svelte";
+  import type { TreeKeys } from "./tree-keys.svelte";
   import TreeNode from "./TreeNode.svelte";
 
   let {
@@ -24,6 +25,7 @@
     actions,
     dragging,
     editing,
+    keys,
   }: {
     node: PinnedNode;
     collapsed: ReadonlySet<string>;
@@ -34,6 +36,8 @@
     dragging: Dragging;
     /** The folder menu, naming and delete: every row of the tree shares them. */
     editing: FolderEditing;
+    /** The keyboard's focus and moves: every row of the tree shares them. */
+    keys: TreeKeys;
   } = $props();
 
   // A folder that gets a new folder shows it at once, before the core's state
@@ -42,8 +46,11 @@
   const renaming = $derived(editing.renaming(node.id));
   const drop = $derived(dragging.placeOn(node.id));
 
-  function activate(event: KeyboardEvent, action: () => void) {
+  /** A key on the tree item itself, not on one of its buttons, its name field or a row inside it. */
+  function keydown(event: KeyboardEvent, action: () => void) {
     if (event.target !== event.currentTarget) return;
+    keys.keydown(node.id, event);
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       action();
@@ -60,7 +67,16 @@
 {#if node.kind === "folder"}
   {@const toggle = () => renaming === undefined && actions.setFolderOpen(node.id, !expanded)}
   {@const folder = node}
-  <li class="folder" data-id={node.id} role="treeitem" aria-expanded={expanded} aria-selected="false">
+  <li
+    class="folder"
+    data-id={node.id}
+    role="treeitem"
+    aria-expanded={expanded}
+    aria-selected="false"
+    tabindex={keys.tabIndex(node.id)}
+    onfocus={() => keys.focused(node.id)}
+    onkeydown={(event) => keydown(event, toggle)}
+  >
     <div
       class="row"
       class:drop-before={drop === "before"}
@@ -69,7 +85,6 @@
       role="presentation"
       draggable={renaming === undefined}
       onclick={toggle}
-      onkeydown={(event) => activate(event, toggle)}
       oncontextmenu={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -111,7 +126,7 @@
     {#if expanded}
       <ul role="group">
         {#each node.children as child (child.id)}
-          <TreeNode node={child} {collapsed} {activeTabId} {actions} {dragging} {editing} />
+          <TreeNode node={child} {collapsed} {activeTabId} {actions} {dragging} {editing} {keys} />
         {/each}
         {#if editing.newIn(node.id)}<NewFolderRow {editing} />{/if}
       </ul>
@@ -128,6 +143,9 @@
     data-id={node.id}
     role="treeitem"
     aria-selected={active}
+    tabindex={keys.tabIndex(node.id)}
+    onfocus={() => keys.focused(node.id)}
+    onkeydown={(event) => keydown(event, open)}
   >
     <div
       class="row"
@@ -137,7 +155,6 @@
       role="presentation"
       draggable="true"
       onclick={open}
-      onkeydown={(event) => activate(event, open)}
       ondragstart={(event) => dragging.start(node.id, event)}
       ondragover={(event) => dragging.over(node.id, { kind: "entry", expanded: false }, event)}
       ondragleave={(event) => dragging.leave(node.id, event)}
