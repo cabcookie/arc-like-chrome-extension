@@ -30,4 +30,9 @@ export class FirefoxAdapter implements BrowserAdapter {
       if (port.name === SIDEBAR_PORT) listener(sidebarPort(port));
     });
   }
+
+  report(message: unknown): void {
+    // Firefox rejects the message while no page of the extension listens.
+    firefox.runtime.sendMessage(message).catch(() => undefined);
+  }
 }

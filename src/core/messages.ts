@@ -16,6 +16,19 @@ export type OpenEntryRequest = { type: "openEntry"; entryId: string };
 /** Asks the core to take a drifted entry's bound tab back to the entry's URL. */
 export type TakeBackEntryRequest = { type: "takeBackEntry"; entryId: string };
 
+/** Asks the core to undo an unpin; the answer is the new entry's id, as `{ entryId }`. */
+export type UndoUnpinRequest = { type: "undoUnpin"; entryId: string };
+
+/** Reported to the sidebar when a tab is bound to a new entry: it moved to the pinned entries. */
+export type PinnedReport = { type: "pinned"; entryId: string; tabId: number };
+
+/**
+ * Reported to the sidebar when a bound entry's bookmark was removed: its tab
+ * moved to the temporary tabs, and an `undoUnpin` request with its entry id
+ * undoes that until `undoUntil` (milliseconds since the epoch).
+ */
+export type UnpinnedReport = { type: "unpinned"; entryId: string; tabId: number; title: string; undoUntil: number };
+
 export interface CoreState {
   name: string;
 }
@@ -47,4 +60,8 @@ export function isOpenEntryRequest(message: unknown): message is OpenEntryReques
 
 export function isTakeBackEntryRequest(message: unknown): message is TakeBackEntryRequest {
   return ofType(message, "takeBackEntry") && typeof message.entryId === "string";
+}
+
+export function isUndoUnpinRequest(message: unknown): message is UndoUnpinRequest {
+  return ofType(message, "undoUnpin") && typeof message.entryId === "string";
 }

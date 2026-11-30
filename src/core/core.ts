@@ -8,6 +8,7 @@ import {
   isOpenEntryRequest,
   isPinnedTreeRequest,
   isTakeBackEntryRequest,
+  isUndoUnpinRequest,
   type CoreState,
 } from "./messages";
 import { Pinned } from "./pinned/pinned";
@@ -68,6 +69,9 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isPinnedTreeRequest(message)) return ready.then(async () => (await pinned.tree()) ?? null);
     if (isOpenEntryRequest(message)) return ready.then(() => pinned.open(message.entryId));
     if (isTakeBackEntryRequest(message)) return ready.then(() => pinned.takeBack(message.entryId));
+    if (isUndoUnpinRequest(message)) {
+      return ready.then(async () => ({ entryId: await pinned.undoUnpin(message.entryId) }));
+    }
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
     const action = sidebarAction(message, adapter, parts);

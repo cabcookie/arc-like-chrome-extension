@@ -1,4 +1,4 @@
-import type { Tab, TabAdapter } from "../../src/core/adapter";
+import type { ActiveTab, Tab, TabAdapter } from "../../src/core/adapter";
 import type { FakeBrowser } from "./fake-browser";
 
 /**
@@ -9,6 +9,10 @@ import type { FakeBrowser } from "./fake-browser";
 export class FakeTabs {
   open = new Map<number, Tab>();
   focused: number | undefined;
+  /** Whether a browser window has focus; false while the bookmark manager or another app has it. */
+  windowFocused = true;
+  /** The tabs in a private window. */
+  privateTabs = new Set<number>();
   removedListeners: ((tabId: number) => void)[] = [];
   updatedListeners: ((tab: Tab) => void)[] = [];
 
@@ -16,15 +20,22 @@ export class FakeTabs {
     browser.tabList.removed.push((id) => this.forget(id));
   }
 
-  /** Opens a tab, as the user or the extension would. */
-  add(url: string, containerId: string): Tab {
+  /** Opens a tab, as the user or the extension would; in a private window with `private`. */
+  add(url: string, containerId: string, { private: inPrivate = false }: { private?: boolean } = {}): Tab {
     if (containerId !== "firefox-default" && !this.browser.containers.has(containerId)) {
       throw new Error(`No container ${containerId}`);
     }
     const listed = this.browser.tabList.add(url, containerId === "firefox-default" ? undefined : containerId);
     const tab: Tab = { id: listed.id, windowId: 1, containerId, url };
     this.open.set(tab.id, tab);
+    if (inPrivate) this.privateTabs.add(tab.id);
     return { ...tab };
+  }
+
+  /** Makes the tab the active one in the focused window, as the user would. */
+  activate(id: number): void {
+    if (!this.open.has(id)) throw new Error(`No tab ${id}`);
+    this.focused = id;
   }
 
   /**
@@ -88,6 +99,12 @@ export class FakeTabAdapter implements TabAdapter {
   async get(id: number): Promise<Tab | undefined> {
     const tab = this.browser.tabs.open.get(id);
     return tab && { ...tab };
+  }
+
+  async active(): Promise<ActiveTab | undefined> {
+    const { tabs } = this.browser;
+    const tab = tabs.windowFocused && tabs.focused !== undefined ? tabs.open.get(tabs.focused) : undefined;
+    return tab && { ...tab, private: tabs.privateTabs.has(tab.id) };
   }
 
   async all(): Promise<Tab[]> {

@@ -18,6 +18,8 @@ export interface BookmarkTreeNode {
   title: string;
   url?: string;
   type?: "bookmark" | "folder" | "separator";
+  /** When the node was first added, in milliseconds since the epoch. */
+  dateAdded?: number;
   children?: BookmarkTreeNode[];
 }
 
@@ -27,6 +29,13 @@ export interface FirefoxTab {
   cookieStoreId?: string;
   url?: string;
   title?: string;
+  active?: boolean;
+}
+
+export interface FirefoxWindow {
+  focused: boolean;
+  incognito: boolean;
+  tabs?: FirefoxTab[];
 }
 
 export interface StorageArea {
@@ -65,7 +74,9 @@ export interface Firefox {
   };
   bookmarks: {
     getChildren(id: string): Promise<BookmarkTreeNode[]>;
-    create(details: { parentId: string; title: string; type: "folder" }): Promise<BookmarkTreeNode>;
+    create(
+      details: { parentId: string; title: string; type: "folder" } | { parentId: string; index?: number; title: string; url: string },
+    ): Promise<BookmarkTreeNode>;
     update(id: string, changes: { title: string }): Promise<BookmarkTreeNode>;
     removeTree(id: string): Promise<void>;
     get(id: string): Promise<BookmarkTreeNode[]>;
@@ -90,6 +101,7 @@ export interface Firefox {
   windows: {
     update(windowId: number, changes: { focused: boolean }): Promise<unknown>;
     getCurrent(): Promise<{ id?: number }>;
+    getLastFocused(details: { populate: boolean }): Promise<FirefoxWindow>;
   };
   storage: {
     local: StorageArea;
