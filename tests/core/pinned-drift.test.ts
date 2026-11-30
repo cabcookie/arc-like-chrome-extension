@@ -148,16 +148,24 @@ describe("taking a drifted entry back", () => {
 });
 
 describe("a bound tab that redirects while it loads", () => {
-  it("has not drifted when only the scheme, query or fragment changed", async () => {
+  it("has not drifted when only the scheme or fragment changed", async () => {
     const { pinned, browser, docs, tabId } = await boundDocs("http://docs.example/guide");
 
-    browser.tabs.navigate(tabId, "https://docs.example/guide?from=login#top", "The guide");
+    browser.tabs.navigate(tabId, "https://docs.example/guide#top", "The guide");
     await pinned.tree();
 
     expect(entry(await pinned.tree(), docs)).toMatchObject({ open: true, drifted: false });
     expect(browser.storage.get(BINDINGS_KEY)).toMatchObject({
-      bindings: [{ url: "https://docs.example/guide?from=login#top" }],
+      bindings: [{ url: "https://docs.example/guide#top" }],
     });
+  });
+
+  it("has drifted when it ends on another query", async () => {
+    const { pinned, browser, docs, tabId } = await boundDocs("https://video.example/watch?v=A");
+
+    browser.tabs.navigate(tabId, "https://video.example/watch?v=B", "Another video");
+
+    await expect.poll(async () => entry(await pinned.tree(), docs)?.drifted).toBe(true);
   });
 
   it("has drifted when it ends on another path", async () => {
