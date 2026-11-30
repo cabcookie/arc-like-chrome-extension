@@ -29,6 +29,11 @@ export interface FirefoxTab {
   title?: string;
 }
 
+export interface StorageArea {
+  get(key: string): Promise<Record<string, unknown>>;
+  set(items: Record<string, unknown>): Promise<void>;
+}
+
 interface Event<Listener, Filter = never> {
   addListener(listener: Listener, filter?: Filter): void;
 }
@@ -46,6 +51,11 @@ export interface Firefox {
     onConnect: Event<(port: RuntimePort) => void>;
     connect(details: { name: string }): RuntimePort;
     sendMessage(message: unknown): Promise<unknown>;
+    onInstalled: Event<(details: { reason: "install" | "update" | "browser_update" | "shared_module_update" }) => void>;
+    onStartup: Event<() => void>;
+  };
+  commands: {
+    onCommand: Event<(name: string) => void>;
   };
   contextualIdentities: {
     create(details: { name: string; color: SpaceColor; icon: string }): Promise<ContextualIdentity>;
@@ -82,10 +92,8 @@ export interface Firefox {
     getCurrent(): Promise<{ id?: number }>;
   };
   storage: {
-    local: {
-      get(key: string): Promise<Record<string, unknown>>;
-      set(items: Record<string, unknown>): Promise<void>;
-    };
+    local: StorageArea;
+    session: StorageArea;
   };
 }
 

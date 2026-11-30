@@ -4,6 +4,7 @@
 
 import type { BookmarkNode, BrowserAdapter, Tab } from "../adapter";
 import type { Space } from "../spaces/stored";
+import { BrowserSession } from "../browser-session";
 import type { Spaces } from "../spaces/spaces";
 import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
 import { findBelow, toPinnedTree, type PinnedEntry, type PinnedFolder, type PinnedNode } from "./tree";
@@ -42,6 +43,8 @@ export class Pinned {
   /** Every action and event runs after the one before, so none sees half of another. */
   private queue: Promise<unknown> = Promise.resolve();
   private readonly changeListeners: (() => void)[] = [];
+  /** Tells whether the stored tab ids still name the same tabs. */
+  private readonly session: BrowserSession;
 
   /**
    * Registers the core's listeners at once, so an event that wakes the
@@ -51,6 +54,7 @@ export class Pinned {
     private readonly adapter: BrowserAdapter,
     private readonly spaces: Spaces,
   ) {
+    this.session = new BrowserSession(adapter);
     adapter.bookmarks.onChanged((removedIds) => {
       this.changes++;
       this.cached = undefined;
@@ -86,7 +90,10 @@ export class Pinned {
       for (const binding of stored) {
         if ((await bookmarks.subTree(binding.entryId))?.kind === "bookmark") kept.push(binding);
       }
-      for (const binding of rebind(kept, await tabs.all())) this.bindings.set(binding.entryId, binding);
+      const tabIdsKept = await this.session.tabIdsKept();
+      for (const binding of rebind(kept, await tabs.all(), { tabIdsKept })) {
+        this.bindings.set(binding.entryId, binding);
+      }
       await this.save();
     });
   }

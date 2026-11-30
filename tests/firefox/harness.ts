@@ -47,6 +47,16 @@ export class Page {
     return (typeof json === "string" ? JSON.parse(json) : undefined) as T;
   }
 
+  /** Resolves once the tab is gone, closed by Firefox or the page itself. */
+  async closed(): Promise<void> {
+    for (let tries = 0; tries < 50; tries++) {
+      const { contexts } = await this.bidi.send<{ contexts: { context: string }[] }>("browsingContext.getTree", {});
+      if (!contexts.some((c) => c.context === this.context)) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error(`The tab ${this.context} did not close`);
+  }
+
   /** Closes the tab. */
   async close(): Promise<void> {
     await this.bidi.send("browsingContext.close", { context: this.context });
@@ -67,6 +77,11 @@ export interface Firefox {
    * sidebar does, and returns its answer.
    */
   sendToCore(message: unknown): Promise<unknown>;
+  /**
+   * Reloads the extension, as an update does while Firefox runs on, and
+   * resolves once the new core answers. Firefox closes the extension's pages.
+   */
+  reloadExtension(): Promise<void>;
   /** Ends the session, stops Firefox and removes the profile. */
   close(): Promise<void>;
 }
@@ -150,6 +165,11 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
 
   // One extension page, opened on first use, that carries messages to the core.
   let messenger: Promise<Page> | undefined;
+  const sendToCore = async (message: unknown) => {
+    messenger ??= openPage(extensionUrl("sidepanel.html"));
+    const page = await messenger;
+    return page.evaluate(`browser.runtime.sendMessage(${JSON.stringify(message)})`);
+  };
 
   return {
     profile,
@@ -158,10 +178,24 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     },
     openSidebarPage: () => openPage(extensionUrl("sidepanel.html")),
     openTab: openPage,
-    async sendToCore(message) {
+    sendToCore,
+    async reloadExtension() {
       messenger ??= openPage(extensionUrl("sidepanel.html"));
       const page = await messenger;
-      return page.evaluate(`browser.runtime.sendMessage(${JSON.stringify(message)})`);
+      messenger = undefined;
+      // The page goes away with the extension, so the call never answers.
+      await page.evaluate("(setTimeout(() => browser.runtime.reload()), true)");
+      await page.closed();
+      for (let tries = 0; ; tries++) {
+        try {
+          await sendToCore({ type: "getState" });
+          return;
+        } catch (error) {
+          messenger = undefined;
+          if (tries >= 50) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
     },
     close,
   };

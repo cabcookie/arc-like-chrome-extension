@@ -65,6 +65,25 @@ describe("the Firefox build", () => {
     expect(page).toMatch(/<script[^>]+type="module"/);
   });
 
+  it("declares nine commands that switch Spaces, with each platform's default key (ARC-15)", () => {
+    const commands = manifest.commands as Record<string, unknown> | undefined;
+    const expected = Object.fromEntries(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [
+        `switch-space-${n}`,
+        {
+          description: `Switch to Space ${n}`,
+          suggested_key: {
+            default: `Ctrl+${n}`,
+            mac: `MacCtrl+${n}`,
+            windows: `Alt+${n}`,
+            linux: `Ctrl+${n}`,
+          },
+        },
+      ]),
+    );
+    expect(commands).toEqual(expected);
+  });
+
   it("runs a background script", () => {
     expect(manifest.background).toMatchObject({
       scripts: [expect.stringMatching(/background\.js$/)],

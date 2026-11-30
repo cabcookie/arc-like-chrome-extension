@@ -11,6 +11,7 @@ import {
   type CoreState,
 } from "./messages";
 import { Pinned } from "./pinned/pinned";
+import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
 import { FolderState } from "./sidebar/folders";
 import { sidebarAction } from "./sidebar/actions";
@@ -52,6 +53,12 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   pinned.onChange(() => broadcast.changed());
   temporaryTabs.onChange(() => broadcast.changed());
   adapter.onSidebarConnect((port) => broadcast.connect(port));
+
+  adapter.commands.onCommand((name) => {
+    const position = spaceKeyPosition(name);
+    if (position === undefined) return;
+    return ready.then(() => switchToPosition(spaces, position));
+  });
 
   adapter.onMessage((message) => {
     if (isCoreRequest(message)) return Promise.resolve(state);

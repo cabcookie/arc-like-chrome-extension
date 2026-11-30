@@ -117,6 +117,29 @@ export interface SidebarPort {
   onDisconnect(listener: () => void): void;
 }
 
+/**
+ * Why the background script started, as the browser reports it: the extension
+ * was installed, or updated or reloaded while the browser ran on, or the
+ * browser itself started (an update of the browser included).
+ */
+export type StartReport = "installed" | "updated" | "browserStarted";
+
+/** The browser's reports on the extension's life. */
+export interface LifecycleAdapter {
+  /**
+   * Registers a listener for the report of why the background script started.
+   * It comes once, after the script's first run; a background script that the
+   * browser stopped and starts again while the extension ran on gets none.
+   */
+  onStarted(listener: (report: StartReport) => void): void;
+}
+
+/** The extension's keyboard commands, whose keys the user can change in the browser. */
+export interface CommandAdapter {
+  /** Registers a listener for every command whose key the user pressed, by the command's name. */
+  onCommand(listener: (name: string) => Promise<void> | void): void;
+}
+
 export interface BrowserAdapter {
   /** Registers the handler for messages the sidebar sends to the core. */
   onMessage(handler: MessageHandler): void;
@@ -126,5 +149,13 @@ export interface BrowserAdapter {
   readonly bookmarks: BookmarkAdapter;
   readonly tabs: TabAdapter;
   readonly storage: StorageAdapter;
+  /**
+   * Storage that lasts while the browser and the extension run
+   * (`storage.session` in Firefox): cleared when the browser restarts and
+   * when the extension reloads or updates.
+   */
+  readonly session: StorageAdapter;
+  readonly lifecycle: LifecycleAdapter;
   readonly tabList: TabListAdapter;
+  readonly commands: CommandAdapter;
 }

@@ -1,0 +1,1336 @@
+{
+  "dropped": [],
+  "ready": true,
+  "environment": {
+    "ok": true,
+    "value": {
+      "browser": {
+        "name": "Firefox",
+        "vendor": "Mozilla",
+        "version": "161.0",
+        "buildID": "20261118180411"
+      },
+      "permissions": {
+        "origins": [],
+        "data_collection": [],
+        "permissions": [
+          "tabs",
+          "activeTab",
+          "scripting",
+          "storage",
+          "contextualIdentities",
+          "cookies",
+          "history"
+        ]
+      },
+      "actionUserSettings": {
+        "ok": true,
+        "value": {
+          "isOnToolbar": true
+        }
+      }
+    }
+  },
+  "overlay-without-command": {
+    "ok": true,
+    "value": {
+      "tabUrl": "http://127.0.0.1:8766/page",
+      "result": {
+        "ok": false,
+        "error": "Missing host permission for the tab"
+      }
+    }
+  },
+  "shortcut-by-webdriver-keys": {
+    "fired": false,
+    "how": "bidi"
+  },
+  "command-1": {
+    "name": "open-command-bar",
+    "tabUrl": "http://127.0.0.1:8766/page",
+    "tabStore": "firefox-default",
+    "overlay": {
+      "ok": true,
+      "value": {
+        "ms": 47,
+        "focused": false,
+        "view": {
+          "screenX": 319,
+          "screenY": 41,
+          "innerWidth": 664,
+          "innerHeight": 440,
+          "screen": {
+            "availWidth": 1920,
+            "availHeight": 1080
+          }
+        }
+      }
+    }
+  },
+  "shortcut-first-press": {
+    "fired": true,
+    "how": "xdotool",
+    "name": "open-command-bar",
+    "tabUrl": "http://127.0.0.1:8766/page",
+    "tabStore": "firefox-default",
+    "overlay": {
+      "ok": true,
+      "value": {
+        "ms": 47,
+        "focused": false,
+        "view": {
+          "screenX": 319,
+          "screenY": 41,
+          "innerWidth": 664,
+          "innerHeight": 440,
+          "screen": {
+            "availWidth": 1920,
+            "availHeight": 1080
+          }
+        }
+      }
+    }
+  },
+  "overlay-repeat": {
+    "ok": true,
+    "value": {
+      "first": {
+        "ok": true,
+        "value": {
+          "ms": 45,
+          "focused": false,
+          "view": {
+            "screenX": 319,
+            "screenY": 41,
+            "innerWidth": 664,
+            "innerHeight": 440,
+            "screen": {
+              "availWidth": 1920,
+              "availHeight": 1080
+            }
+          }
+        }
+      },
+      "stats": {
+        "n": 10,
+        "min": 36,
+        "median": 38,
+        "p95": 45,
+        "max": 45
+      },
+      "failures": []
+    }
+  },
+  "window-repeat": {
+    "ok": true,
+    "value": {
+      "first": {
+        "ok": true,
+        "value": {
+          "ms": 215,
+          "focused": true,
+          "asked": {
+            "left": 620,
+            "top": 170,
+            "width": 680,
+            "height": 480
+          },
+          "got": {
+            "left": 620,
+            "top": 170,
+            "width": 682,
+            "height": 505,
+            "type": "popup",
+            "focused": true
+          },
+          "parent": {
+            "left": 319,
+            "top": 41,
+            "width": 1282,
+            "height": 997
+          },
+          "tabUrl": "moz-extension://14930471-1688-4bdf-a706-c914783641ae/bar.html?surface=window"
+        }
+      },
+      "stats": {
+        "n": 10,
+        "min": 203,
+        "median": 220,
+        "p95": 256,
+        "max": 256
+      },
+      "failures": []
+    }
+  },
+  "action-popup-repeat": {
+    "ok": true,
+    "value": {
+      "first": {
+        "ok": true,
+        "value": {
+          "ms": 41,
+          "focused": false,
+          "view": {
+            "screenX": 319,
+            "screenY": 41,
+            "innerWidth": 300,
+            "innerHeight": 78,
+            "screen": {
+              "availWidth": 1920,
+              "availHeight": 1080
+            }
+          }
+        }
+      },
+      "stats": {
+        "n": 10,
+        "min": 24,
+        "median": 27,
+        "p95": 41,
+        "max": 41
+      },
+      "failures": []
+    }
+  },
+  "sidebar-open": {
+    "ok": true,
+    "value": {
+      "ok": false,
+      "error": "sidebarAction.open may only be called from a user input handler"
+    }
+  },
+  "round-trips-window": {
+    "n": 10,
+    "min": 1,
+    "median": 2,
+    "p95": 4,
+    "max": 4
+  },
+  "window-round-trips": {
+    "ok": true,
+    "value": {
+      "ok": true,
+      "value": {
+        "ms": 230,
+        "focused": true,
+        "asked": {
+          "left": 620,
+          "top": 170,
+          "width": 680,
+          "height": 480
+        },
+        "got": {
+          "left": 620,
+          "top": 170,
+          "width": 682,
+          "height": 505,
+          "type": "popup",
+          "focused": true
+        },
+        "parent": {
+          "left": 319,
+          "top": 41,
+          "width": 1282,
+          "height": 997
+        },
+        "tabUrl": "moz-extension://14930471-1688-4bdf-a706-c914783641ae/bar.html?surface=window&bench=1"
+      }
+    }
+  },
+  "round-trips-overlay": {
+    "n": 10,
+    "min": 1,
+    "median": 2,
+    "p95": 3,
+    "max": 3
+  },
+  "overlay-round-trips": {
+    "ok": true,
+    "value": "done"
+  },
+  "command-2": {
+    "name": "open-command-bar",
+    "tabUrl": "http://127.0.0.1:8766/page",
+    "tabStore": "firefox-default",
+    "overlay": {
+      "ok": true,
+      "value": {
+        "ms": 34,
+        "focused": false,
+        "view": {
+          "screenX": 319,
+          "screenY": 41,
+          "innerWidth": 664,
+          "innerHeight": 440,
+          "screen": {
+            "availWidth": 1920,
+            "availHeight": 1080
+          }
+        }
+      }
+    }
+  },
+  "typed-into-overlay-urlbar-focused": {
+    "focus": "as WebDriver left it (URL bar)",
+    "mode": "iframe",
+    "overlayShown": true,
+    "barSaysFocused": false,
+    "screenshot": "results/linux-xvfb-overlay-urlbar-focused.png",
+    "pageSawKeys": [],
+    "barReceivedQueries": []
+  },
+  "mode-iframe-window-focus": {
+    "ok": true,
+    "value": "iframe+window.focus"
+  },
+  "command-3": {
+    "name": "open-command-bar",
+    "tabUrl": "http://127.0.0.1:8766/page",
+    "tabStore": "firefox-default",
+    "overlay": {
+      "ok": true,
+      "value": {
+        "ms": 44,
+        "focused": true,
+        "view": {
+          "screenX": 319,
+          "screenY": 41,
+          "innerWidth": 664,
+          "innerHeight": 440,
+          "screen": {
+            "availWidth": 1920,
+            "availHeight": 1080
+          }
+        }
+      }
+    }
+  },
+  "typed-into-overlay-urlbar-focused-window-focus": {
+    "focus": "as WebDriver left it (URL bar)",
+    "mode": "iframe-window-focus",
+    "overlayShown": true,
+    "barSaysFocused": true,
+    "screenshot": "results/linux-xvfb-overlay-urlbar-focused-window-focus.png",
+    "pageSawKeys": [],
+    "barReceivedQueries": []
+  },
+  "mode-iframe": {
+    "ok": true,
+    "value": "iframe"
+  },
+  "hold-overlay": {
+    "ok": true,
+    "value": true
+  },
+  "command-4": {
+    "name": "open-command-bar",
+    "tabUrl": "http://127.0.0.1:8766/page",
+    "tabStore": "firefox-default",
+    "overlay": {
+      "ok": true,
+      "value": {
+        "ms": 55,
+        "focused": true,
+        "view": {
+          "screenX": 319,
+          "screenY": 41,
+          "innerWidth": 664,
+          "innerHeight": 440,
+          "screen": {
+            "availWidth": 1920,
+            "availHeight": 1080
+          }
+        }
+      }
+    }
+  },
+  "take-queries": {
+    "ok": true,
+    "value": [
+      "s",
+      "se",
+      "sec",
+      "secr",
+      "secre",
+      "secret"
+    ]
+  },
+  "typed-into-overlay": {
+    "focus": "clicked into the page first",
+    "mode": "iframe",
+    "overlayShown": true,
+    "barSaysFocused": true,
+    "screenshot": "results/linux-xvfb-overlay.png",
+    "pageSawKeys": [],
+    "barReceivedQueries": [
+      "s",
+      "se",
+      "sec",
+      "secr",
+      "secre",
+      "secret"
+    ]
+  },
+  "show-overlay-shadow": {
+    "ok": true,
+    "value": {
+      "ok": false,
+      "error": "Missing host permission for the tab"
+    }
+  },
+  "typed-into-overlay-shadow": {
+    "focus": "clicked into the page first",
+    "pageSawKeys": [
+      "s",
+      "e",
+      "c",
+      "r",
+      "e",
+      "t"
+    ]
+  },
+  "release-overlay": {
+    "ok": true,
+    "value": true
+  },
+  "show-window": {
+    "ok": true,
+    "value": {
+      "ok": true,
+      "value": {
+        "ms": 226,
+        "focused": true,
+        "asked": {
+          "left": 620,
+          "top": 170,
+          "width": 680,
+          "height": 480
+        },
+        "got": {
+          "left": 620,
+          "top": 170,
+          "width": 682,
+          "height": 505,
+          "type": "popup",
+          "focused": true
+        },
+        "parent": {
+          "left": 319,
+          "top": 41,
+          "width": 1282,
+          "height": 997
+        },
+        "tabUrl": "moz-extension://14930471-1688-4bdf-a706-c914783641ae/bar.html?surface=window"
+      }
+    }
+  },
+  "screenshot-window": "results/linux-xvfb-window.png",
+  "close-window": {
+    "ok": true
+  },
+  "show-action-popup": {
+    "ok": true,
+    "value": {
+      "ok": true,
+      "value": {
+        "ms": 39,
+        "focused": false,
+        "view": {
+          "screenX": 319,
+          "screenY": 41,
+          "innerWidth": 300,
+          "innerHeight": 78,
+          "screen": {
+            "availWidth": 1920,
+            "availHeight": 1080
+          }
+        }
+      }
+    }
+  },
+  "screenshot-action-popup": "results/linux-xvfb-action-popup.png",
+  "close-action-popup": {
+    "ok": true
+  },
+  "restricted-pages": {
+    "about:newtab (Ctrl+T)": {
+      "nav": "loaded",
+      "fired": true,
+      "tabUrl": "about:newtab",
+      "overlay": {
+        "ok": false,
+        "error": "Missing host permission for the tab"
+      }
+    },
+    "about:blank": {
+      "nav": "loaded",
+      "fired": true,
+      "tabUrl": "about:blank",
+      "overlay": {
+        "ok": true,
+        "value": {
+          "ms": 68,
+          "focused": true,
+          "view": {
+            "screenX": 319,
+            "screenY": 41,
+            "innerWidth": 664,
+            "innerHeight": 440,
+            "screen": {
+              "availWidth": 1920,
+              "availHeight": 1080
+            }
+          }
+        }
+      }
+    },
+    "/doc.pdf": {
+      "nav": "loaded",
+      "fired": true,
+      "tabUrl": "http://127.0.0.1:8766/doc.pdf",
+      "overlay": {
+        "ok": false,
+        "error": "Missing host permission for the tab"
+      }
+    },
+    "/strict-csp": {
+      "nav": "loaded",
+      "fired": true,
+      "tabUrl": "http://127.0.0.1:8766/strict-csp",
+      "overlay": {
+        "ok": true,
+        "value": {
+          "ms": 39,
+          "focused": true,
+          "view": {
+            "screenX": 319,
+            "screenY": 41,
+            "innerWidth": 664,
+            "innerHeight": 440,
+            "screen": {
+              "availWidth": 1920,
+              "availHeight": 1080
+            }
+          }
+        }
+      }
+    },
+    "/page": {
+      "nav": "loaded",
+      "fired": true,
+      "tabUrl": "http://127.0.0.1:8766/page",
+      "overlay": {
+        "ok": true,
+        "value": {
+          "ms": 39,
+          "focused": true,
+          "view": {
+            "screenX": 319,
+            "screenY": 41,
+            "innerWidth": 664,
+            "innerHeight": 440,
+            "screen": {
+              "availWidth": 1920,
+              "availHeight": 1080
+            }
+          }
+        }
+      }
+    }
+  },
+  "command-5": {
+    "name": "open-command-bar",
+    "tabUrl": "about:newtab",
+    "tabStore": "firefox-default",
+    "overlay": {
+      "ok": false,
+      "error": "Missing host permission for the tab"
+    }
+  },
+  "command-6": {
+    "name": "open-command-bar",
+    "tabUrl": "about:blank",
+    "tabStore": "firefox-default",
+    "overlay": {
+      "ok": true,
+      "value": {
+        "ms": 68,
+        "focused": true,
+        "view": {
+          "screenX": 319,
+          "screenY": 41,
+          "innerWidth": 664,
+          "innerHeight": 440,
+          "screen": {
+            "availWidth": 1920,
+            "availHeight": 1080
+          }
+        }
+      }
+    }
+  },
+  "command-7": {
+    "name": "open-command-bar",
+    "tabUrl": "http://127.0.0.1:8766/doc.pdf",
+    "tabStore": "firefox-default",
+    "overlay": {
+      "ok": false,
+      "error": "Missing host permission for the tab"
+    }
+  },
+  "command-8": {
+    "name": "open-command-bar",
+    "tabUrl": "http://127.0.0.1:8766/strict-csp",
+    "tabStore": "firefox-default",
+    "overlay": {
+      "ok": true,
+      "value": {
+        "ms": 39,
+        "focused": true,
+        "view": {
+          "screenX": 319,
+          "screenY": 41,
+          "innerWidth": 664,
+          "innerHeight": 440,
+          "screen": {
+            "availWidth": 1920,
+            "availHeight": 1080
+          }
+        }
+      }
+    }
+  },
+  "command-9": {
+    "name": "open-command-bar",
+    "tabUrl": "http://127.0.0.1:8766/page",
+    "tabStore": "firefox-default",
+    "overlay": {
+      "ok": true,
+      "value": {
+        "ms": 39,
+        "focused": true,
+        "view": {
+          "screenX": 319,
+          "screenY": 41,
+          "innerWidth": 664,
+          "innerHeight": 440,
+          "screen": {
+            "availWidth": 1920,
+            "availHeight": 1080
+          }
+        }
+      }
+    }
+  },
+  "visits-tabs-onUpdated-log": [
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "status",
+        "url"
+      ],
+      "change": {
+        "url": "about:newtab",
+        "status": "loading"
+      },
+      "tabUrl": "about:newtab",
+      "tabTitle": "New Tab"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "status"
+      ],
+      "change": {
+        "status": "complete"
+      },
+      "tabUrl": "about:newtab",
+      "tabTitle": "New Tab"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "status"
+      ],
+      "change": {
+        "status": "loading"
+      },
+      "tabUrl": "about:newtab",
+      "tabTitle": "New Tab"
+    },
+    {
+      "tabId": 16,
+      "cookieStoreId": "firefox-container-7",
+      "incognito": false,
+      "changeKeys": [
+        "status",
+        "url"
+      ],
+      "change": {
+        "url": "about:newtab",
+        "status": "loading"
+      },
+      "tabUrl": "about:newtab",
+      "tabTitle": "New Tab"
+    },
+    {
+      "tabId": 16,
+      "cookieStoreId": "firefox-container-7",
+      "incognito": false,
+      "changeKeys": [
+        "status"
+      ],
+      "change": {
+        "status": "complete"
+      },
+      "tabUrl": "about:newtab",
+      "tabTitle": "New Tab"
+    },
+    {
+      "tabId": 16,
+      "cookieStoreId": "firefox-container-7",
+      "incognito": false,
+      "changeKeys": [
+        "status"
+      ],
+      "change": {
+        "status": "loading"
+      },
+      "tabUrl": "about:newtab",
+      "tabTitle": "New Tab"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "isArticle"
+      ],
+      "change": {},
+      "tabUrl": "about:blank",
+      "tabTitle": "New Tab"
+    },
+    {
+      "tabId": 17,
+      "cookieStoreId": "firefox-default",
+      "incognito": false,
+      "changeKeys": [
+        "status"
+      ],
+      "change": {
+        "status": "loading"
+      },
+      "tabUrl": "about:newtab",
+      "tabTitle": "New Tab"
+    },
+    {
+      "tabId": 16,
+      "cookieStoreId": "firefox-container-7",
+      "incognito": false,
+      "changeKeys": [
+        "isArticle"
+      ],
+      "change": {},
+      "tabUrl": "about:blank",
+      "tabTitle": "New Tab"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "title"
+      ],
+      "change": {
+        "title": "127.0.0.1:8766/visit/a1?next=/visit/a2"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a1?next=/visit/a2",
+      "tabTitle": "127.0.0.1:8766/visit/a1?next=/visit/a2"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "status",
+        "url"
+      ],
+      "change": {
+        "url": "http://127.0.0.1:8766/visit/a1?next=/visit/a2",
+        "status": "loading"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a1?next=/visit/a2",
+      "tabTitle": "127.0.0.1:8766/visit/a1?next=/visit/a2"
+    },
+    {
+      "tabId": 17,
+      "cookieStoreId": "firefox-default",
+      "incognito": false,
+      "changeKeys": [
+        "isArticle"
+      ],
+      "change": {},
+      "tabUrl": "about:blank",
+      "tabTitle": "New Tab"
+    },
+    {
+      "tabId": 16,
+      "cookieStoreId": "firefox-container-7",
+      "incognito": false,
+      "changeKeys": [
+        "title"
+      ],
+      "change": {
+        "title": "127.0.0.1:8766/visit/b1"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/b1",
+      "tabTitle": "127.0.0.1:8766/visit/b1"
+    },
+    {
+      "tabId": 16,
+      "cookieStoreId": "firefox-container-7",
+      "incognito": false,
+      "changeKeys": [
+        "status",
+        "url"
+      ],
+      "change": {
+        "url": "http://127.0.0.1:8766/visit/b1",
+        "status": "loading"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/b1",
+      "tabTitle": "127.0.0.1:8766/visit/b1"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "title"
+      ],
+      "change": {
+        "title": "Visit /visit/a1"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a1?next=/visit/a2",
+      "tabTitle": "Visit /visit/a1"
+    },
+    {
+      "tabId": 17,
+      "cookieStoreId": "firefox-default",
+      "incognito": false,
+      "changeKeys": [
+        "title"
+      ],
+      "change": {
+        "title": "127.0.0.1:8766/visit/d-redirected"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/d-redirected",
+      "tabTitle": "127.0.0.1:8766/visit/d-redirected"
+    },
+    {
+      "tabId": 17,
+      "cookieStoreId": "firefox-default",
+      "incognito": false,
+      "changeKeys": [
+        "status",
+        "url"
+      ],
+      "change": {
+        "url": "http://127.0.0.1:8766/visit/d-redirected",
+        "status": "loading"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/d-redirected",
+      "tabTitle": "127.0.0.1:8766/visit/d-redirected"
+    },
+    {
+      "tabId": 16,
+      "cookieStoreId": "firefox-container-7",
+      "incognito": false,
+      "changeKeys": [
+        "title"
+      ],
+      "change": {
+        "title": "Visit /visit/b1"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/b1",
+      "tabTitle": "Visit /visit/b1"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "favIconUrl"
+      ],
+      "change": {},
+      "tabUrl": "http://127.0.0.1:8766/visit/a1?next=/visit/a2",
+      "tabTitle": "Visit /visit/a1"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "status"
+      ],
+      "change": {
+        "status": "complete"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a1?next=/visit/a2",
+      "tabTitle": "Visit /visit/a1"
+    },
+    {
+      "tabId": 16,
+      "cookieStoreId": "firefox-container-7",
+      "incognito": false,
+      "changeKeys": [
+        "favIconUrl"
+      ],
+      "change": {},
+      "tabUrl": "http://127.0.0.1:8766/visit/b1",
+      "tabTitle": "Visit /visit/b1"
+    },
+    {
+      "tabId": 16,
+      "cookieStoreId": "firefox-container-7",
+      "incognito": false,
+      "changeKeys": [
+        "status"
+      ],
+      "change": {
+        "status": "complete"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/b1",
+      "tabTitle": "Visit /visit/b1"
+    },
+    {
+      "tabId": 17,
+      "cookieStoreId": "firefox-default",
+      "incognito": false,
+      "changeKeys": [
+        "title"
+      ],
+      "change": {
+        "title": "Visit /visit/d-redirected"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/d-redirected",
+      "tabTitle": "Visit /visit/d-redirected"
+    },
+    {
+      "tabId": 17,
+      "cookieStoreId": "firefox-default",
+      "incognito": false,
+      "changeKeys": [
+        "favIconUrl"
+      ],
+      "change": {},
+      "tabUrl": "http://127.0.0.1:8766/visit/d-redirected",
+      "tabTitle": "Visit /visit/d-redirected"
+    },
+    {
+      "tabId": 17,
+      "cookieStoreId": "firefox-default",
+      "incognito": false,
+      "changeKeys": [
+        "status"
+      ],
+      "change": {
+        "status": "complete"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/d-redirected",
+      "tabTitle": "Visit /visit/d-redirected"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "status"
+      ],
+      "change": {
+        "status": "loading"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a1?next=/visit/a2",
+      "tabTitle": "Visit /visit/a1"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "isArticle"
+      ],
+      "change": {},
+      "tabUrl": "about:blank",
+      "tabTitle": "Visit /visit/a1"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "title"
+      ],
+      "change": {
+        "title": "127.0.0.1:8766/visit/a2"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a2",
+      "tabTitle": "127.0.0.1:8766/visit/a2"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "status",
+        "url"
+      ],
+      "change": {
+        "url": "http://127.0.0.1:8766/visit/a2",
+        "status": "loading"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a2",
+      "tabTitle": "127.0.0.1:8766/visit/a2"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "title"
+      ],
+      "change": {
+        "title": "Visit /visit/a2"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a2",
+      "tabTitle": "Visit /visit/a2"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "status"
+      ],
+      "change": {
+        "status": "complete"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a2",
+      "tabTitle": "Visit /visit/a2"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "status",
+        "url"
+      ],
+      "change": {
+        "url": "http://127.0.0.1:8766/visit/a2-spa",
+        "status": "complete"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a2-spa",
+      "tabTitle": "Visit /visit/a2"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "title"
+      ],
+      "change": {
+        "title": "A2 after pushState"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a2-spa",
+      "tabTitle": "A2 after pushState"
+    },
+    {
+      "tabId": 15,
+      "cookieStoreId": "firefox-container-6",
+      "incognito": false,
+      "changeKeys": [
+        "status",
+        "url"
+      ],
+      "change": {
+        "url": "http://127.0.0.1:8766/visit/a2-spa#part",
+        "status": "complete"
+      },
+      "tabUrl": "http://127.0.0.1:8766/visit/a2-spa#part",
+      "tabTitle": "A2 after pushState"
+    }
+  ],
+  "visits-events-without-url": {
+    "events": 34,
+    "withUrl": 8,
+    "withTitle": 9,
+    "tabUrlVisible": 34
+  },
+  "visits-per-container": {
+    "spaceA": "firefox-container-6",
+    "spaceB": "firefox-container-7",
+    "visited": {
+      "firefox-container-6": [
+        "about:newtab",
+        "/visit/a1?next=/visit/a2",
+        "/visit/a2",
+        "/visit/a2-spa",
+        "/visit/a2-spa#part"
+      ],
+      "firefox-container-7": [
+        "about:newtab",
+        "/visit/b1"
+      ],
+      "firefox-default": [
+        "/visit/d-redirected"
+      ]
+    }
+  },
+  "history-search": [
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/a2-spa#part",
+      "visitCount": 1
+    },
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/a2-spa",
+      "visitCount": 1
+    },
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/a2",
+      "visitCount": 1
+    },
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/d-redirected",
+      "visitCount": 1
+    },
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/b1",
+      "visitCount": 1
+    },
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/a1?next=/visit/a2",
+      "visitCount": 1
+    }
+  ],
+  "history-getVisits-b1": [
+    {
+      "keys": [
+        "id",
+        "referringVisitId",
+        "transition",
+        "visitId",
+        "visitTime"
+      ],
+      "transition": "link"
+    }
+  ],
+  "history-onVisited": [
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "typedCount",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/a1?next=/visit/a2"
+    },
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "typedCount",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/b1"
+    },
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "typedCount",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/d-redirected"
+    },
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "typedCount",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/a2"
+    },
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "typedCount",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/a2-spa"
+    },
+    {
+      "keys": [
+        "id",
+        "lastVisitTime",
+        "title",
+        "typedCount",
+        "url",
+        "visitCount"
+      ],
+      "url": "/visit/a2-spa#part"
+    }
+  ],
+  "visits": {
+    "ok": true
+  },
+  "benchmark-5000": {
+    "ok": true,
+    "value": {
+      "records": 5550,
+      "visitedJsonBytes": 820136,
+      "storedBack": 5000,
+      "storageWriteMs": 63,
+      "storageReadMs": 19,
+      "buildIndexMs": 1,
+      "perKeystroke": {
+        "n": 270,
+        "min": 0.3,
+        "median": 0.4,
+        "p95": 0.6,
+        "max": 0.85
+      },
+      "fullQueries": {
+        "github issue": {
+          "ms": 0.35,
+          "top": "Report permission ticket command spec issue"
+        },
+        "fire ext man": {
+          "ms": 0.75,
+          "top": "Extension draft report pull invoice window"
+        },
+        "design spec": {
+          "ms": 0.45,
+          "top": "Spec plan"
+        },
+        "linear.app/rel": {
+          "ms": 0.65,
+          "top": "Final extension final popup"
+        },
+        "a": {
+          "ms": 0.6,
+          "top": "Permission overlay report bookmark draft"
+        },
+        "zzzz": {
+          "ms": 0.35,
+          "top": null
+        }
+      }
+    }
+  },
+  "benchmark-50000": {
+    "ok": true,
+    "value": {
+      "records": 50550,
+      "visitedJsonBytes": 8241746,
+      "storedBack": 50000,
+      "storageWriteMs": 472,
+      "storageReadMs": 176,
+      "buildIndexMs": 21,
+      "perKeystroke": {
+        "n": 270,
+        "min": 2.95,
+        "median": 4.05,
+        "p95": 5.6,
+        "max": 7.1
+      },
+      "fullQueries": {
+        "github issue": {
+          "ms": 3.9,
+          "top": "Report permission ticket command spec issue"
+        },
+        "fire ext man": {
+          "ms": 4.55,
+          "top": "Extension draft report pull invoice window"
+        },
+        "design spec": {
+          "ms": 4.7,
+          "top": "Spec plan"
+        },
+        "linear.app/rel": {
+          "ms": 3.75,
+          "top": "Final extension final popup"
+        },
+        "a": {
+          "ms": 3.45,
+          "top": "Permission overlay report bookmark draft"
+        },
+        "zzzz": {
+          "ms": 3.75,
+          "top": null
+        }
+      }
+    }
+  }
+}
