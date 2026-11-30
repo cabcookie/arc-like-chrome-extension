@@ -6,6 +6,7 @@ import {
   isCloseEntryTabRequest,
   isCloseTemporaryTabRequest,
   isFocusTemporaryTabRequest,
+  isMovePinnedRequest,
   isNavigateTabRequest,
   isReloadTabRequest,
   isSetFolderOpenRequest,
@@ -27,6 +28,9 @@ export function sidebarAction(
   if (isSidebarStateRequest(message)) return () => sidebarState(parts);
   if (isSwitchSpaceRequest(message)) return () => spaces.switchTo(message.spaceId);
   if (isSetFolderOpenRequest(message)) return () => folders.setOpen(message.folderId, message.open);
+  if (isMovePinnedRequest(message)) {
+    return () => pinned.move(message.id, { parentId: message.parentId, index: message.index });
+  }
   if (isCloseEntryTabRequest(message)) return () => pinned.closeTab(message.entryId);
   if (isCloseTemporaryTabRequest(message)) return () => temporaryTabs.close(message.tabId);
   if (isFocusTemporaryTabRequest(message)) return () => temporaryTabs.focus(message.tabId);
