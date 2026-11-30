@@ -58,7 +58,7 @@ export interface Firefox {
   };
   tabs: {
     create(details: { url: string; cookieStoreId: string; active: boolean }): Promise<FirefoxTab>;
-    update(tabId: number, changes: { active: boolean }): Promise<FirefoxTab>;
+    update(tabId: number, changes: { active: boolean } | { url: string }): Promise<FirefoxTab>;
     get(tabId: number): Promise<FirefoxTab>;
     query(filter: Record<string, never>): Promise<FirefoxTab[]>;
     onRemoved: Event<(tabId: number, removeInfo: { windowId: number; isWindowClosing: boolean }) => void>;

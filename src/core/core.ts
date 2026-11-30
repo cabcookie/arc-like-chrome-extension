@@ -7,6 +7,7 @@ import {
   isCreateSpaceRequest,
   isOpenEntryRequest,
   isPinnedTreeRequest,
+  isTakeBackEntryRequest,
   type CoreState,
 } from "./messages";
 import { Pinned } from "./pinned/pinned";
@@ -36,6 +37,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     }
     if (isPinnedTreeRequest(message)) return ready.then(async () => (await pinned.tree()) ?? null);
     if (isOpenEntryRequest(message)) return ready.then(() => pinned.open(message.entryId));
+    if (isTakeBackEntryRequest(message)) return ready.then(() => pinned.takeBack(message.entryId));
     return undefined;
   });
 

@@ -89,6 +89,8 @@ export interface TabAdapter {
   open(url: string, containerId: string): Promise<Tab>;
   /** Makes the tab the active one in its window and focuses the window. */
   focus(tab: Tab): Promise<void>;
+  /** Shows another URL in the tab. */
+  navigate(id: number, url: string): Promise<void>;
   /** The open tab with this id, or undefined when there is none. */
   get(id: number): Promise<Tab | undefined>;
   /** Every open tab. */

@@ -24,6 +24,10 @@ export class FirefoxTabs implements TabAdapter {
     await firefox.windows.update(tab.windowId, { focused: true });
   }
 
+  async navigate(id: number, url: string): Promise<void> {
+    await firefox.tabs.update(id, { url });
+  }
+
   async get(id: number): Promise<Tab | undefined> {
     // get() rejects for an id that names no open tab.
     return firefox.tabs.get(id).then(toTab, () => undefined);

@@ -13,6 +13,9 @@ export type PinnedTreeRequest = { type: "pinnedTree" };
 /** Asks the core to open a pinned entry as its bound tab, or focus that tab. */
 export type OpenEntryRequest = { type: "openEntry"; entryId: string };
 
+/** Asks the core to take a drifted entry's bound tab back to the entry's URL. */
+export type TakeBackEntryRequest = { type: "takeBackEntry"; entryId: string };
+
 export interface CoreState {
   name: string;
 }
@@ -40,4 +43,8 @@ export function isPinnedTreeRequest(message: unknown): message is PinnedTreeRequ
 
 export function isOpenEntryRequest(message: unknown): message is OpenEntryRequest {
   return ofType(message, "openEntry") && typeof message.entryId === "string";
+}
+
+export function isTakeBackEntryRequest(message: unknown): message is TakeBackEntryRequest {
+  return ofType(message, "takeBackEntry") && typeof message.entryId === "string";
 }
