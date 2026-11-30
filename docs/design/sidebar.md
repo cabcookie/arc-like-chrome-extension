@@ -2,7 +2,7 @@
 
 GENESIS.md decides the sidebar's parts: a header with the address field, copy and reload; the Space's pinned entries as a tree; the temporary tabs below them; the Space icons at the bottom. It leaves the layout and the wording to the owner. This proposal shows both, so the owner can approve them before the sidebar is built.
 
-ARC-22 drew the first five frames, and the owner approved them on 2026-11-30 (ARC-24, ARC-25). ARC-26 added the rest: the "Link copied" confirmation, the folder actions, and creating, renaming and recolouring a Space. Those frames, their words and choices 7 to 12 below wait for the owner's approval.
+ARC-22 drew the first five frames, and the owner approved them on 2026-11-30 (ARC-24, ARC-25). ARC-26 added the rest: the "Link copied" confirmation, the folder actions, and creating, renaming and recolouring a Space. The owner approved those frames, their words and choices 7 to 12 on 2026-11-30 (ARC-35).
 
 The mock-up is [`sidebar.html`](sidebar.html): static HTML and CSS, nothing to install. Open it in any browser. Each frame is the sidebar at Firefox's default sidebar width, 18em (288 px). It follows the browser's light or dark theme, as the sidebar follows Firefox's theme.
 
@@ -99,7 +99,7 @@ Every word the sidebar shows, in the order the mock-up shows it. Words in braces
 
 ## Choices this proposal makes
 
-These are the points where the proposal picks one option among several. The owner decided 1 to 6 on 2026-11-30; pm puts 7 to 12 to the owner with the mock-up.
+These are the points where the proposal picks one option among several. The owner decided all twelve on 2026-11-30: 1 to 6 in ARC-24 and ARC-25, 7 to 12 in ARC-35.
 
 1. **"Pinned tabs" in the sidebar,** the word Arc users know, while code and tickets keep "pinned entry". Decided by Carsten, 2026-11-30 (ARC-24).
 2. **Deleting a Space deletes its bookmark folder too,** with every pinned tab in it, after a confirmation that says in red how many pinned tabs are deleted. Decided by Carsten, 2026-11-30 (ARC-25, option B), instead of keeping the folder.
@@ -107,9 +107,9 @@ These are the points where the proposal picks one option among several. The owne
 4. **Space icons are coloured dots,** without a name under them; the name shows on hover. Decided by Carsten, 2026-11-30 (ARC-24).
 5. **The Space's name sits above the pinned tabs,** in small grey letters, so the user always sees which Space is active. Decided by Carsten, 2026-11-30 (ARC-24).
 6. **The undo bar stays 5 seconds.** Decided by Carsten, 2026-11-30 (ARC-24).
-7. **"Link copied" shows under the copy button for 2 seconds,** and the button shows a check. The alternative is a bar at the bottom, like the unpin undo.
-8. **Folder actions sit in a menu,** opened by a right-click or by a ⋯ button that shows on hover over a folder. The alternative is a right-click only, which keeps the rows calmer but is harder to find.
-9. **Folders are named in place,** in a field inside the row, for a new folder and for renaming. The alternative is a card, like the confirmations.
-10. **Creating and editing a Space happen in a card over the sidebar,** with its name and its colour. A new Space gets the first colour no other Space uses, and the sidebar switches to it once it is created. Renaming a Space renames its folder in Firefox's bookmarks too, so the folder keeps the Space's name.
-11. **The colours are eight of Firefox's nine container colours.** The ninth, "toolbar", follows the theme and shows as grey, so it would not tell Spaces apart.
-12. **Space actions sit in a menu on a right-click of the Space's dot:** Edit Space… and Delete Space…. The alternative is a ⋯ button next to the Space's name above the pinned tabs.
+7. **"Link copied" shows under the copy button for 2 seconds,** and the button shows a check. The alternative is a bar at the bottom, like the unpin undo. Decided by Carsten, 2026-11-30 (ARC-35).
+8. **Folder actions sit in a menu,** opened by a right-click or by a ⋯ button that shows on hover over a folder. The alternative is a right-click only, which keeps the rows calmer but is harder to find. Decided by Carsten, 2026-11-30 (ARC-35).
+9. **Folders are named in place,** in a field inside the row, for a new folder and for renaming. The alternative is a card, like the confirmations. Decided by Carsten, 2026-11-30 (ARC-35).
+10. **Creating and editing a Space happen in a card over the sidebar,** with its name and its colour. A new Space gets the first colour no other Space uses, and the sidebar switches to it once it is created. Renaming a Space renames its folder in Firefox's bookmarks too, so the folder keeps the Space's name. Decided by Carsten, 2026-11-30 (ARC-35).
+11. **The colours are eight of Firefox's nine container colours.** The ninth, "toolbar", follows the theme and shows as grey, so it would not tell Spaces apart. Decided by Carsten, 2026-11-30 (ARC-35).
+12. **Space actions sit in a menu on a right-click of the Space's dot:** Edit Space… and Delete Space…. The alternative is a ⋯ button next to the Space's name above the pinned tabs. Decided by Carsten, 2026-11-30 (ARC-35).
