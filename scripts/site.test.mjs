@@ -110,7 +110,6 @@ const mainText = (html) =>
 // ticket that writes it. Every other documentation page must say something.
 const DOCS_TO_WRITE = {
   "docs/guided-setup.html": "ARC-41",
-  "docs/install.html": "no ticket yet",
 };
 
 const writtenDocs = Object.values(PAGES).filter(
