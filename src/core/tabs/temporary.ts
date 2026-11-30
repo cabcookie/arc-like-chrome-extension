@@ -47,6 +47,7 @@ export class TemporaryTabs {
     tabList.onUpdated(put);
     tabList.onMoved(put);
     tabList.onRemoved((tabId) => void this.started.then(() => this.tabs.delete(tabId)));
+    tabList.onActivated((tabId, windowId) => void this.started.then(() => this.activate(tabId, windowId)));
   }
 
   /** Reads the open tabs. Call once, after the Spaces have started. */
@@ -68,6 +69,20 @@ export class TemporaryTabs {
       active: true,
     });
     return toTemporary(tab);
+  }
+
+  /** The tab each window shows, with its address, by window id. */
+  activeTabs(): { windowId: number; tabId: number; url: string }[] {
+    return [...this.tabs.values()]
+      .filter((tab) => tab.active)
+      .sort((a, b) => a.windowId - b.windowId)
+      .map((tab) => ({ windowId: tab.windowId, tabId: tab.id, url: tab.url }));
+  }
+
+  private activate(tabId: number, windowId: number): void {
+    for (const tab of this.tabs.values()) {
+      if (tab.windowId === windowId) this.tabs.set(tab.id, { ...tab, active: tab.id === tabId });
+    }
   }
 
   /** The active Space's temporary tabs, newest first. */

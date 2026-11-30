@@ -46,6 +46,6 @@ export async function sidebarState({ spaces, pinned, temporaryTabs, folders }: S
     pinned: tree,
     collapsed: folders.list(),
     temporary: temporaryTabs.list(),
-    activeTabs: [],
+    activeTabs: temporaryTabs.activeTabs(),
   };
 }

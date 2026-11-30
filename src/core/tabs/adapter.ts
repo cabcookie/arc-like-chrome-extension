@@ -45,4 +45,6 @@ export interface TabListAdapter {
   onMoved(listener: (tab: OpenTab) => void): void;
   /** Registers a listener for every tab that closes. */
   onRemoved(listener: (tabId: number) => void): void;
+  /** Registers a listener for every tab that becomes the one its window shows. */
+  onActivated(listener: (tabId: number, windowId: number) => void): void;
 }
