@@ -19,5 +19,5 @@
 <!-- Check exactly one box. -->
 
 - [ ] Human: a person wrote this change.
-- [ ] Agent with human review: an agent wrote it; the owner reviews all of it before the merge.
-- [ ] Agent, tooling: an agent changed only developer and agent tooling, no gate, workflow, product code, permission or factory rule; pm checked that, and no person reviewed it before the merge.
+- [ ] Agent, merged by pm: an agent wrote it; the factory's pm reviewed it against its ticket and GENESIS.md, and no person reviewed it before the merge.
+- [ ] Agent with owner review: an agent wrote it, and it touches a path in `.github/CODEOWNERS`, so the owner approves it before the merge.

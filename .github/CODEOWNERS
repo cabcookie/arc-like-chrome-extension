@@ -1,0 +1,5 @@
+# The owner approves every change to the product's source of truth.
+# pm merges every other PR itself (factory/CONFIG.md, Merge rule).
+# This file owns itself, so the rule cannot be removed without the owner.
+/factory/GENESIS.md @cabcookie
+/.github/CODEOWNERS @cabcookie

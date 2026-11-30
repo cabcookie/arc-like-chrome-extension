@@ -19,7 +19,7 @@ The values of this repository's factory. FACTORY.md is copied unchanged between 
 | Gate command                       | `pnpm gates`, green before a PR is marked ready |
 | Change fragments                   | None yet |
 | Largest code or test file          | 700 lines. Until the file-size check is part of `pnpm gates`, pm checks it in review |
-| Merge rule                         | Every PR opens as a draft and waits for the owner's approving GitHub review; then pm marks it ready and squash-merges it. One exception: a PR that changes only developer and agent tooling (scripts outside the gate, session hooks, comments), and no gate, CI workflow, product code, permission or factory rule, which pm checks, ticks "Agent, tooling" and merges. Open question 10 in GENESIS.md may widen this. |
+| Merge rule                         | Every PR opens as a draft. pm reviews it, and once its review and `pnpm gates` pass, pm marks it ready and squash-merges it without the owner. Exception: a PR that touches a path in `.github/CODEOWNERS` (`factory/GENESIS.md` and `CODEOWNERS` itself) needs the owner's approving GitHub review; pm requests it and never merges such a PR without it. Decisions GENESIS.md reserves for the owner go to the owner as `needs-owner` tickets before the work is built, not at merge time. |
 | Daily note                         | Every day at 06:00 Europe/Berlin |
 | Runtime                            | Claude Code cloud environment `arc-like-chrome-extension` |
 | Browsers for tests                 | Firefox (release) at `/opt/firefox/firefox`, installed by the environment's setup script; `web-ext` on the PATH |

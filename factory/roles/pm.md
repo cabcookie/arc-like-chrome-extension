@@ -64,7 +64,7 @@ A PR that fails this goes back, however good the code is. Send findings back to 
 
 Send the owner reviews in bundles, not one PR at a time: at most twice a day, a list of the PRs that wait for the owner, each with its link and the one point the owner should check. The daily note's "Approvals waiting for the owner" is one such list.
 
-A PR that CONFIG.md's merge rule lets you merge without the owner still passes every check above first. Check, besides, that it touches nothing GENESIS.md reserves for the owner and adds no browser permission. Tick the authorship box the PR template provides for it, merge, and list it under "Merged without the owner" in the next daily note. When any of it does not hold, or you are unsure, the PR waits for the owner like any other.
+A PR that CONFIG.md's merge rule lets you merge without the owner still passes every check above first. Check, besides, that it touches no path in `.github/CODEOWNERS`, carries out only owner-reserved decisions the owner has already made, and adds no browser permission the owner has not approved. Tick the authorship box the PR template provides for it, merge, and list it under "Merged without the owner" in the next daily note. When any of it does not hold, or you are unsure, the PR waits for the owner like any other.
 
 ## The daily note
 
