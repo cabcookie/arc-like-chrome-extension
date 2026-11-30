@@ -1,0 +1,51 @@
+# The gate in CI (ARC-2): `pnpm gates` on every pull request and every push to
+# main, and on pull requests the `changes` check: repo:test-changes and the
+# change fragment check, both against the pull request's own base. Both jobs
+# check out the full history, since both compare the branch with its base.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+      - name: Install pnpm
+        run: npm install --global pnpm@10.28.0
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Gate
+        run: pnpm gates
+
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      BASE: origin/${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+      - name: Test changes
+        run: node scripts/test-changes.mjs --base "$BASE"
+      - name: Change fragments
+        run: node scripts/changes.mjs --base "$BASE"
