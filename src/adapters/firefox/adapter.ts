@@ -9,6 +9,7 @@ import { FirefoxLifecycle } from "./lifecycle";
 import { FirefoxStorage } from "./storage";
 import { FirefoxTabs } from "./tabs";
 import { FirefoxTabList } from "./tab-list";
+import { FirefoxTabVisibility } from "./tab-visibility";
 
 export class FirefoxAdapter implements BrowserAdapter {
   readonly containers = new FirefoxContainers();
@@ -19,6 +20,7 @@ export class FirefoxAdapter implements BrowserAdapter {
   readonly lifecycle = new FirefoxLifecycle();
   readonly tabList = new FirefoxTabList();
   readonly commands = new FirefoxCommands();
+  readonly tabVisibility = new FirefoxTabVisibility();
 
   onMessage(handler: MessageHandler): void {
     firefox.runtime.onMessage.addListener((message: unknown) => handler(message));
