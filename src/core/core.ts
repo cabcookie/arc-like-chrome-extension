@@ -57,7 +57,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   adapter.commands.onCommand((name) => {
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
-    return ready.then(() => switchToPosition(spaces, position));
+    return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());
   });
 
   adapter.onMessage((message) => {
