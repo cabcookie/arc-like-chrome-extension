@@ -1,0 +1,1062 @@
+{
+  "startedAt": "2026-11-30T10:25:51.601Z",
+  "firefox": {
+    "version": "161.0",
+    "platform": "linux",
+    "headless": true
+  },
+  "manageShortcutsLogic": {
+    "out": {
+      "Ctrl+D": {
+        "validate": "valid",
+        "validateAsManifest": "valid",
+        "systemAction": null,
+        "isSystem": true
+      },
+      "Ctrl+T": {
+        "validate": "valid",
+        "validateAsManifest": "valid",
+        "systemAction": null,
+        "isSystem": true
+      },
+      "Ctrl+L": {
+        "validate": "valid",
+        "validateAsManifest": "valid",
+        "systemAction": null,
+        "isSystem": true
+      },
+      "Ctrl+W": {
+        "validate": "valid",
+        "validateAsManifest": "valid",
+        "systemAction": null,
+        "isSystem": true
+      },
+      "Ctrl+1": {
+        "validate": "valid",
+        "validateAsManifest": "valid",
+        "systemAction": null,
+        "isSystem": false
+      },
+      "Ctrl+9": {
+        "validate": "valid",
+        "validateAsManifest": "valid",
+        "systemAction": null,
+        "isSystem": false
+      },
+      "Alt+1": {
+        "validate": "valid",
+        "validateAsManifest": "valid",
+        "systemAction": null,
+        "isSystem": true
+      },
+      "Ctrl+Tab": {
+        "validate": "invalid_key",
+        "validateAsManifest": "invalid_key",
+        "systemAction": "CYCLE_TABS",
+        "isSystem": false
+      },
+      "Ctrl+Period": {
+        "validate": "valid",
+        "validateAsManifest": "valid",
+        "systemAction": null,
+        "isSystem": false
+      },
+      "Ctrl+Shift+C": {
+        "validate": "valid",
+        "validateAsManifest": "valid",
+        "systemAction": null,
+        "isSystem": true
+      },
+      "Alt+Shift+C": {
+        "validate": "valid",
+        "validateAsManifest": "valid",
+        "systemAction": null,
+        "isSystem": false
+      },
+      "Ctrl+Alt+C": {
+        "validate": "valid",
+        "validateAsManifest": "valid",
+        "systemAction": null,
+        "isSystem": false
+      }
+    },
+    "keys": {
+      "addBookmarkAsKb": {
+        "modifiers": "accel",
+        "key": "D",
+        "reserved": null
+      },
+      "key_newNavigatorTab": {
+        "modifiers": "accel",
+        "key": "T",
+        "reserved": "true"
+      },
+      "focusURLBar": {
+        "modifiers": "accel",
+        "key": "L",
+        "reserved": null
+      },
+      "focusURLBar2": {
+        "modifiers": "alt",
+        "key": "D",
+        "reserved": null
+      },
+      "key_close": {
+        "modifiers": "accel",
+        "key": "W",
+        "reserved": "true"
+      },
+      "key_selectTab1": {
+        "modifiers": "alt",
+        "key": "1",
+        "reserved": null
+      },
+      "key_selectLastTab": {
+        "modifiers": "alt",
+        "key": "9",
+        "reserved": null
+      }
+    },
+    "inspector": [
+      {
+        "id": "key_toggleToolbox",
+        "modifiers": "accel,shift",
+        "key": "I"
+      },
+      {
+        "id": "key_toggleToolboxF12",
+        "modifiers": null,
+        "key": null
+      },
+      {
+        "id": "key_browserToolbox",
+        "modifiers": "accel,alt,shift",
+        "key": "I"
+      },
+      {
+        "id": "key_browserConsole",
+        "modifiers": "accel,shift",
+        "key": "J"
+      },
+      {
+        "id": "key_responsiveDesignMode",
+        "modifiers": "accel,shift",
+        "key": "M"
+      },
+      {
+        "id": "key_inspector",
+        "modifiers": "accel,shift",
+        "key": "C"
+      },
+      {
+        "id": "key_webconsole",
+        "modifiers": "accel,shift",
+        "key": "K"
+      },
+      {
+        "id": "key_jsdebugger",
+        "modifiers": "accel,shift",
+        "key": "Z"
+      },
+      {
+        "id": "key_netmonitor",
+        "modifiers": "accel,shift",
+        "key": "E"
+      },
+      {
+        "id": "key_styleeditor",
+        "modifiers": "shift",
+        "key": null
+      },
+      {
+        "id": "key_performance",
+        "modifiers": "shift",
+        "key": null
+      },
+      {
+        "id": "key_storage",
+        "modifiers": "shift",
+        "key": null
+      },
+      {
+        "id": "key_dom",
+        "modifiers": "accel,shift",
+        "key": "W"
+      },
+      {
+        "id": "key_accessibility",
+        "modifiers": "shift",
+        "key": null
+      }
+    ]
+  },
+  "baseline": [
+    {
+      "combo": "Ctrl+D",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "command#Browser:AddBookmarkAs"
+      ],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "open",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:d\",\"keyup:C:d\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+T",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "command#cmd_newNavigatorTabNoEvent"
+      ],
+      "observed": {
+        "tabs": 4,
+        "selected": 3,
+        "urlbarFocused": true,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:d\",\"keyup:C:d\",\"keyup::Control\",\"keydown:C:Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+L",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "command#Browser:OpenLocation"
+      ],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": true,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:d\",\"keyup:C:d\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:Control\",\"keydown:C:l\",\"keyup:C:l\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+W",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "command#cmd_close"
+      ],
+      "observed": {
+        "tabs": 2,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+1",
+      "firefoxAction": false,
+      "extensionCommand": null,
+      "handledBy": [],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:1\",\"keyup:C:1\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+9",
+      "firefoxAction": false,
+      "extensionCommand": null,
+      "handledBy": [],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:1\",\"keyup:C:1\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:9\",\"keyup:C:9\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Alt+1",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "key#key_selectTab1 in #mainKeyset"
+      ],
+      "observed": {
+        "tabs": 3,
+        "selected": 0,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:1\",\"keyup:C:1\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:9\",\"keyup:C:9\",\"keyup::Control\",\"keydown:A:Alt\",\"keydown:A:1\",\"keyup:A:1\",\"keyup::Alt\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+Tab",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [],
+      "observed": {
+        "tabs": 3,
+        "selected": 2,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:9\",\"keyup:C:9\",\"keyup::Control\",\"keydown:A:Alt\",\"keydown:A:1\",\"keyup:A:1\",\"keyup::Alt\",\"keydown:C:Control\",\"keyup:C:Tab\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+Period",
+      "firefoxAction": false,
+      "extensionCommand": null,
+      "handledBy": [],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keyup::Control\",\"keydown:A:Alt\",\"keydown:A:1\",\"keyup:A:1\",\"keyup::Alt\",\"keydown:C:Control\",\"keyup:C:Tab\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:.\",\"keyup:C:.\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+Shift+C",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "key#key_inspector in #devtoolsKeyset"
+      ],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keyup:C:Tab\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:.\",\"keyup:C:.\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:CS:Shift\",\"keydown:CS:C\",\"keyup:CS:C\",\"keyup:C:Shift\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    }
+  ],
+  "registeredKeys": [
+    {
+      "modifiers": "accel",
+      "key": "D",
+      "keycode": null
+    },
+    {
+      "modifiers": "accel,shift",
+      "key": "C",
+      "keycode": null
+    },
+    {
+      "modifiers": "accel",
+      "key": "T",
+      "keycode": null
+    },
+    {
+      "modifiers": "accel",
+      "key": "L",
+      "keycode": null
+    },
+    {
+      "modifiers": "accel",
+      "key": "W",
+      "keycode": null
+    },
+    {
+      "modifiers": "accel",
+      "key": null,
+      "keycode": "VK_NUMPAD1"
+    },
+    {
+      "modifiers": "accel",
+      "key": null,
+      "keycode": "VK_1"
+    },
+    {
+      "modifiers": "accel",
+      "key": null,
+      "keycode": "VK_NUMPAD9"
+    },
+    {
+      "modifiers": "accel",
+      "key": null,
+      "keycode": "VK_9"
+    },
+    {
+      "modifiers": "accel",
+      "key": null,
+      "keycode": "VK_PERIOD"
+    }
+  ],
+  "ctrlHeld": {
+    "firedWhileHeld": [
+      "cycle",
+      "cycle",
+      "cycle"
+    ],
+    "firedAfterRelease": [],
+    "pageSaw": "[\"keydown:C:Control\",\"keydown:C:.\",\"keyup:C:.\",\"keydown:C:.\",\"keyup:C:.\",\"keydown:C:.\",\"keyup:C:.\",\"keyup::Control\"]"
+  },
+  "withExtension": [
+    {
+      "combo": "Ctrl+D",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "command#Browser:AddBookmarkAs"
+      ],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "open",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:.\",\"keyup:C:.\",\"keydown:C:.\",\"keyup:C:.\",\"keydown:C:.\",\"keyup:C:.\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:d\",\"keyup:C:d\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+T",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "command#cmd_newNavigatorTabNoEvent"
+      ],
+      "observed": {
+        "tabs": 4,
+        "selected": 3,
+        "urlbarFocused": true,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:.\",\"keyup:C:.\",\"keydown:C:.\",\"keyup:C:.\",\"keydown:C:.\",\"keyup:C:.\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:d\",\"keyup:C:d\",\"keyup::Control\",\"keydown:C:Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+L",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "command#Browser:OpenLocation"
+      ],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": true,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:.\",\"keyup:C:.\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:d\",\"keyup:C:d\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:Control\",\"keydown:C:l\",\"keyup:C:l\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+W",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "command#cmd_close"
+      ],
+      "observed": {
+        "tabs": 2,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+1",
+      "firefoxAction": false,
+      "extensionCommand": [
+        "space-1"
+      ],
+      "handledBy": [
+        "key#(no id) in #ext-keyset-id-arc4-shortcut-probe_spike"
+      ],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:1\",\"keyup:C:1\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+9",
+      "firefoxAction": false,
+      "extensionCommand": [
+        "space-9"
+      ],
+      "handledBy": [
+        "key#(no id) in #ext-keyset-id-arc4-shortcut-probe_spike"
+      ],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:1\",\"keyup:C:1\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:9\",\"keyup:C:9\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Alt+1",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "key#key_selectTab1 in #mainKeyset"
+      ],
+      "observed": {
+        "tabs": 3,
+        "selected": 0,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:1\",\"keyup:C:1\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:9\",\"keyup:C:9\",\"keyup::Control\",\"keydown:A:Alt\",\"keydown:A:1\",\"keyup:A:1\",\"keyup::Alt\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+Tab",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [],
+      "observed": {
+        "tabs": 3,
+        "selected": 2,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:9\",\"keyup:C:9\",\"keyup::Control\",\"keydown:A:Alt\",\"keydown:A:1\",\"keyup:A:1\",\"keyup::Alt\",\"keydown:C:Control\",\"keyup:C:Tab\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+Period",
+      "firefoxAction": false,
+      "extensionCommand": [
+        "cycle"
+      ],
+      "handledBy": [
+        "key#(no id) in #ext-keyset-id-arc4-shortcut-probe_spike"
+      ],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keyup::Control\",\"keydown:A:Alt\",\"keydown:A:1\",\"keyup:A:1\",\"keyup::Alt\",\"keydown:C:Control\",\"keyup:C:Tab\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:.\",\"keyup:C:.\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+Shift+C",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "key#key_inspector in #devtoolsKeyset"
+      ],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keyup:C:Tab\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:.\",\"keyup:C:.\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:CS:Shift\",\"keydown:CS:C\",\"keyup:CS:C\",\"keyup:C:Shift\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    }
+  ],
+  "extensionLog": [
+    {
+      "type": "update",
+      "shortcut": "Ctrl+Tab",
+      "ok": false,
+      "error": "Type error for parameter detail (Error processing shortcut: Error: Value \"Ctrl+Tab\" must consist of either a combination of one or two modifiers, including a mandatory primary modifier and a key, separated by '+', or a media key. For details see: https://developer.mozilla.org/en-US/Add-ons/WebExtensions/manifest.json/commands#Key_combinations) for commands.update."
+    },
+    {
+      "type": "update",
+      "shortcut": "MacCtrl+Tab",
+      "ok": false,
+      "error": "Type error for parameter detail (Error processing shortcut: Error: Value \"MacCtrl+Tab\" must consist of either a combination of one or two modifiers, including a mandatory primary modifier and a key, separated by '+', or a media key. For details see: https://developer.mozilla.org/en-US/Add-ons/WebExtensions/manifest.json/commands#Key_combinations) for commands.update."
+    },
+    {
+      "type": "update",
+      "shortcut": "Ctrl+Shift+Tab",
+      "ok": false,
+      "error": "Type error for parameter detail (Error processing shortcut: Error: Value \"Ctrl+Shift+Tab\" must consist of either a combination of one or two modifiers, including a mandatory primary modifier and a key, separated by '+', or a media key. For details see: https://developer.mozilla.org/en-US/Add-ons/WebExtensions/manifest.json/commands#Key_combinations) for commands.update."
+    },
+    {
+      "type": "update",
+      "shortcut": "Ctrl+Shift+D",
+      "ok": true
+    },
+    {
+      "type": "getAll",
+      "commands": [
+        {
+          "name": "pin",
+          "description": "Pin (req. 3)",
+          "shortcut": "Ctrl+D"
+        },
+        {
+          "name": "copy-url",
+          "description": "Copy URL (req. 7)",
+          "shortcut": "Ctrl+Shift+C"
+        },
+        {
+          "name": "new-tab",
+          "description": "New temporary tab / command bar (req. 2, 10)",
+          "shortcut": "Ctrl+T"
+        },
+        {
+          "name": "command-bar",
+          "description": "Command bar (req. 10)",
+          "shortcut": "Ctrl+L"
+        },
+        {
+          "name": "close-tab",
+          "description": "Close bound tab (req. 1)",
+          "shortcut": "Ctrl+W"
+        },
+        {
+          "name": "space-1",
+          "description": "Space 1 (req. 9)",
+          "shortcut": "Ctrl+1"
+        },
+        {
+          "name": "space-9",
+          "description": "Space 9 (req. 9)",
+          "shortcut": "Ctrl+9"
+        },
+        {
+          "name": "cycle",
+          "description": "Stand-in for a recent-use cycle key (req. 8)",
+          "shortcut": "Ctrl+Period"
+        },
+        {
+          "name": "probe",
+          "description": "No key; the background tries commands.update on it",
+          "shortcut": ""
+        }
+      ]
+    },
+    {
+      "type": "command",
+      "name": "cycle"
+    },
+    {
+      "type": "command",
+      "name": "cycle"
+    },
+    {
+      "type": "command",
+      "name": "cycle"
+    },
+    {
+      "type": "command",
+      "name": "space-1"
+    },
+    {
+      "type": "command",
+      "name": "space-9"
+    },
+    {
+      "type": "command",
+      "name": "cycle"
+    }
+  ],
+  "manifestWithCtrlTab": {
+    "installed": false,
+    "error": "invalid web extension: Could not install Add-on: Extension is invalid"
+  },
+  "pageCancels": [
+    {
+      "combo": "Ctrl+D",
+      "firefoxAction": false,
+      "extensionCommand": null,
+      "handledBy": [],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:d\",\"keyup:C:d\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+T",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "command#cmd_newNavigatorTabNoEvent"
+      ],
+      "observed": {
+        "tabs": 4,
+        "selected": 3,
+        "urlbarFocused": true,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:d\",\"keyup:C:d\",\"keyup::Control\",\"keydown:C:Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+L",
+      "firefoxAction": false,
+      "extensionCommand": null,
+      "handledBy": [],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:d\",\"keyup:C:d\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:Control\",\"keydown:C:l\",\"keyup:C:l\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+W",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [
+        "command#cmd_close"
+      ],
+      "observed": {
+        "tabs": 2,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+1",
+      "firefoxAction": false,
+      "extensionCommand": null,
+      "handledBy": [],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:1\",\"keyup:C:1\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+9",
+      "firefoxAction": false,
+      "extensionCommand": null,
+      "handledBy": [],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:1\",\"keyup:C:1\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:9\",\"keyup:C:9\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+Tab",
+      "firefoxAction": true,
+      "extensionCommand": null,
+      "handledBy": [],
+      "observed": {
+        "tabs": 3,
+        "selected": 2,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:Control\",\"keydown:C:1\",\"keyup:C:1\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:C:9\",\"keyup:C:9\",\"keyup::Control\",\"keydown:C:Control\",\"keyup:C:Tab\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    },
+    {
+      "combo": "Ctrl+Shift+C",
+      "firefoxAction": false,
+      "extensionCommand": null,
+      "handledBy": [],
+      "observed": {
+        "tabs": 3,
+        "selected": 1,
+        "urlbarFocused": false,
+        "bookmarked": false,
+        "starPanel": "closed",
+        "toolbox": false,
+        "pageSaw": "[\"keydown:C:9\",\"keyup:C:9\",\"keyup::Control\",\"keydown:C:Control\",\"keyup:C:Tab\",\"keyup::Control\",\"keydown:C:Control\",\"keydown:CS:Shift\",\"keydown:CS:C\",\"keyup:CS:C\",\"keyup:C:Shift\",\"keyup::Control\"]",
+        "before": {
+          "tabs": 3,
+          "selected": 1,
+          "urlbarFocused": false
+        }
+      }
+    }
+  ],
+  "cmdDFallback": {
+    "defaultFolderPref": "toolbar",
+    "afterFirstPress": {
+      "bookmark": null,
+      "starPanel": "open",
+      "panelFolderLabel": "Bookmarks Toolbar"
+    },
+    "afterPanelClosed": {
+      "bookmark": {
+        "parentTitle": "Probe Space",
+        "parentGuid": "xKxHGqk8JvrN"
+      }
+    },
+    "afterSecondPress": {
+      "bookmark": {
+        "parentTitle": "Probe Space",
+        "parentGuid": "xKxHGqk8JvrN"
+      },
+      "starPanel": "open",
+      "panelHeader": "Edit bookmark"
+    },
+    "extensionLog": [
+      {
+        "type": "ready",
+        "spaceFolderId": "xKxHGqk8JvrN"
+      },
+      {
+        "type": "onCreated",
+        "id": "Q4dztslZpdKz",
+        "url": "file:///home/user/arc-like-chrome-extension/spikes/shortcuts/page.html?n=1",
+        "parentId": "toolbar_____",
+        "activeTabUrl": "file:///home/user/arc-like-chrome-extension/spikes/shortcuts/page.html?n=1",
+        "movedTo": "xKxHGqk8JvrN"
+      }
+    ]
+  },
+  "ctrlTabRecentOrder": {
+    "order": "used 2, 3, 0, then 1",
+    "runs": [
+      {
+        "hiddenTab": null,
+        "presses": 1,
+        "landedOn": 0,
+        "panelOpenWhileHeld": true
+      },
+      {
+        "hiddenTab": null,
+        "presses": 2,
+        "landedOn": 3,
+        "panelOpenWhileHeld": true
+      },
+      {
+        "hiddenTab": 3,
+        "presses": 2,
+        "landedOn": 2,
+        "panelOpenWhileHeld": true
+      }
+    ]
+  },
+  "manageShortcutsUi": {
+    "field": "pin",
+    "out": {
+      "Ctrl+D": {
+        "stillOnAboutAddons": true,
+        "assigned": "Ctrl+D",
+        "error": "shortcuts-system"
+      },
+      "Ctrl+T": {
+        "stillOnAboutAddons": true,
+        "assigned": "Ctrl+D",
+        "error": "shortcuts-system"
+      },
+      "Ctrl+L": {
+        "stillOnAboutAddons": true,
+        "assigned": "Ctrl+D",
+        "error": "shortcuts-system"
+      },
+      "Ctrl+W": {
+        "stillOnAboutAddons": true,
+        "assigned": "Ctrl+D",
+        "error": "shortcuts-system"
+      },
+      "Ctrl+2": {
+        "stillOnAboutAddons": true,
+        "assigned": "Ctrl+2",
+        "error": null
+      },
+      "Ctrl+Shift+C": {
+        "stillOnAboutAddons": true,
+        "assigned": "Ctrl+2",
+        "error": "shortcuts-system"
+      },
+      "Ctrl+Tab": {
+        "stillOnAboutAddons": true,
+        "assigned": "Ctrl+2",
+        "error": "shortcuts-letter"
+      }
+    }
+  }
+}
