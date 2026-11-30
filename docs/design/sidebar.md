@@ -55,13 +55,17 @@ Every word the sidebar shows, in the order the mock-up shows it. Words in braces
 | The folder holds {count} pinned tabs. They are deleted with it. | Delete folder confirmation: first line | "1 pinned tab" in the singular. Counts the folders inside it too |
 | Their open tabs stay open, as temporary tabs. | Delete folder confirmation: second line | Shown only when one of them has an open tab |
 | Cancel | Both confirmations: the button that keeps everything | |
-| Delete folder | Delete folder confirmation: the red button | |
+| Delete folder | Delete folder confirmation: the red button; the folder menu's last item, in red | From the menu, an empty folder is deleted without a confirmation |
 | Delete the Space “{space}”? | Delete Space confirmation: heading | |
 | Its tabs close, and you are logged out of every site you used in it. | Delete Space confirmation: first line | Deleting the Space deletes its container, with its cookies and logins |
 | Its {count} pinned tabs stay in Firefox’s bookmarks, in Other Bookmarks › Spaces › {space}. | Delete Space confirmation: second line | "1 pinned tab" in the singular; left out when nothing is pinned. "Other Bookmarks" is Firefox's own name for the folder, in the user's language |
 | Delete Space | Delete Space confirmation: the red button | |
 | Unpinned | Unpin undo: the bar's text | |
 | Undo | Unpin undo: the bar's button | |
+| Folder actions | Tooltip of the ⋯ button on a folder, shown on hover | Opens the folder menu, as a right-click on the folder does |
+| New folder | Folder menu: first item | On a folder, the new folder goes inside it; right-click elsewhere in the pinned tabs offers only this item, for a folder at the top |
+| Rename folder | Folder menu: second item | |
+| Folder name | New folder and rename: the empty field's grey text, and its screen-reader label | |
 | Link copied | Link copied: the label under the copy button, for 2 seconds | Also after ⌘⇧C (Ctrl+Shift+C on Windows and Linux) |
 
 ## Choices this proposal makes

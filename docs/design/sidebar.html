@@ -264,6 +264,40 @@
     white-space: nowrap;
     box-shadow: var(--shadow);
   }
+  /* Menus: the sidebar's own, opened by right-click or the ⋯ button. */
+  .anchor { position: relative; }
+  .menu {
+    position: absolute;
+    z-index: 1;
+    min-width: 168px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .menu button { display: flex; width: 100%; height: 28px; align-items: center; padding: 0 8px; border-radius: 4px; text-align: start; }
+  .menu button:hover, .menu button.hovered { background: var(--hover); }
+  .menu .destructive { color: var(--danger); }
+  .menu hr { margin: 4px 2px; border: 0; border-top: 1px solid var(--line); }
+  .row .actions.shown { display: flex; }
+
+  /* Naming a folder in place: a field inside the row. */
+  .inline-field {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--surface);
+    box-shadow: 0 0 0 2px var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .placeholder { color: var(--text-closed); }
+  .selected-text { background: var(--accent); color: var(--bg); padding: 0 1px; }
 </style>
 </head>
 <body>
@@ -515,6 +549,111 @@
   </div>
   <figcaption data-annotation>
     <b>Link copied.</b> After a click on Copy link, or <kbd>⌘⇧C</kbd> anywhere: the button shows a check and “Link copied” shows under it, both for 2 seconds.
+  </figcaption>
+</figure>
+
+<!-- 7. Folder actions -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+        <li class="folder" aria-expanded="false"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Add-on project</span></div></li>
+        <li class="folder anchor" aria-expanded="true">
+          <div class="row active"><svg class="chevron" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Team</span>
+            <span class="actions shown"><button class="icon-button" title="Folder actions"><svg viewBox="0 0 16 16"><circle cx="4" cy="8" r=".75"/><circle cx="8" cy="8" r=".75"/><circle cx="12" cy="8" r=".75"/></svg></button></span></div>
+          <div class="menu" role="menu" data-state="folder-menu" style="top: 32px; right: 4px;">
+            <button role="menuitem">New folder</button>
+            <button role="menuitem">Rename folder</button>
+            <hr>
+            <button role="menuitem" class="destructive hovered" data-state="folder-delete-empty">Delete folder</button>
+          </div>
+        </li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Folder actions.</b> Right-click a folder, or click the ⋯ that shows on hover. The empty folder “Team” is deleted at once, without a question; a folder that holds pinned tabs asks first (frame 3). Right-click elsewhere in the pinned tabs offers New folder only, which makes a folder at the top.
+  </figcaption>
+</figure>
+
+<!-- 8. A new folder -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+        <li class="folder" aria-expanded="true">
+          <div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Team</span></div>
+          <ul>
+            <li class="folder" data-state="folder-new"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="inline-field" role="textbox" aria-label="Folder name"><span class="placeholder">Folder name</span></span></div></li>
+          </ul>
+        </li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>A new folder,</b> made with New folder on “Team”, so it sits inside it. The name is typed in place: Enter keeps it, Esc or an empty name removes the new folder again.
+  </figcaption>
+</figure>
+
+<!-- 9. Renaming a folder -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+        <li class="folder" aria-expanded="false" data-state="folder-rename"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="inline-field" role="textbox" aria-label="Folder name"><span class="selected-text" data-sample>Team</span></span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Renaming a folder.</b> The same field, with the old name selected. Enter keeps the new name, Esc keeps the old one.
   </figcaption>
 </figure>
 
