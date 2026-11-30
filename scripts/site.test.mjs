@@ -235,7 +235,7 @@ const DOC_FACTS = {
     "that the search stays in the same tab": /in the same tab/,
     "that the engine is never picked or changed": /never picks or changes/,
     // ARC-76: a pinned tab's name in Ctrl+Tab, the tab strip and the window title (ARC-75).
-    "the section on a pinned tab's name": /<h2>A pinned tab's name in Ctrl\+Tab<\/h2>/,
+    "the section on a pinned tab's name": /<h2[^>]*>A pinned tab's name in Ctrl\+Tab<\/h2>/,
     "where the name shows": /in the Ctrl\+Tab panel, on the tab and in the window title/,
     "that a drifted tab shows its page's own title": /Once the tab drifts, it shows the page's own title again/,
     "that a page that fights back keeps its title": /keeps its own title/,
