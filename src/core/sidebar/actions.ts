@@ -8,6 +8,7 @@ import {
   isCloseTemporaryTabRequest,
   isCreateFolderRequest,
   isDeleteFolderRequest,
+  isEditEntryRequest,
   isFocusTemporaryTabRequest,
   isMovePinnedRequest,
   isNavigateTabRequest,
@@ -40,6 +41,10 @@ export function sidebarAction(
   }
   if (isCreateFolderRequest(message)) return () => pinned.createFolder(message.parentId, message.title.trim());
   if (isRenameFolderRequest(message)) return () => pinned.renameFolder(message.id, message.title.trim());
+  if (isEditEntryRequest(message)) {
+    const { id, title, url } = message;
+    return () => pinned.editEntry(id, url === undefined ? { title } : { title, url });
+  }
   if (isDeleteFolderRequest(message)) {
     return () => pinned.deleteFolder(message.id, { confirmed: message.confirmed === true });
   }
