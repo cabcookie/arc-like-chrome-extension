@@ -51,6 +51,16 @@ export class Page {
     return (typeof json === "string" ? JSON.parse(json) : undefined) as T;
   }
 
+  /** Loads another URL in the tab, as the user does, so Back returns to the page before. */
+  async navigate(url: string): Promise<void> {
+    await this.bidi.send("browsingContext.navigate", { context: this.context, url, wait: "complete" });
+  }
+
+  /** Selects the tab in its window, as a click on it does. */
+  async activate(): Promise<void> {
+    await this.bidi.send("browsingContext.activate", { context: this.context });
+  }
+
   /** Resolves once the tab is gone, closed by Firefox or the page itself. */
   async closed(): Promise<void> {
     for (let tries = 0; tries < 50; tries++) {
@@ -67,6 +77,18 @@ export class Page {
   }
 }
 
+/** The extension's page in Firefox's own sidebar, not in a tab. */
+export interface SidebarPanel {
+  /**
+   * Runs a function, given as its source such as "(window) => ...", with the
+   * sidebar page's window, and returns its value (a promise is awaited; the
+   * value travels as JSON).
+   */
+  evaluate<T = unknown>(fn: string): Promise<T>;
+  /** Gives Firefox's sidebar the keyboard focus, as a click into it does. */
+  focus(): Promise<void>;
+}
+
 export interface Firefox {
   /** The fresh profile this Firefox runs in; removed on close. */
   readonly profile: string;
@@ -76,6 +98,10 @@ export interface Firefox {
   openSidebarPage(): Promise<Page>;
   /** Opens a URL in a new tab: http(s), data: or about:blank. */
   openTab(url: string): Promise<Page>;
+  /** Shows the extension's sidebar page in Firefox's own sidebar, the way the user opens it. */
+  openSidebar(): Promise<SidebarPanel>;
+  /** Gives the selected tab's page the keyboard focus, as a click into it does. */
+  focusPage(): Promise<void>;
   /**
    * Presses a key combination such as "Alt+Shift+C" in the browser window,
    * as the user does, so Firefox fires the command bound to it.
@@ -187,6 +213,11 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
   // A privileged background tab, opened on the first pressKey(), that presses keys.
   let keyboard: Promise<string> | undefined;
 
+  const privileged = async <T = unknown>(expression: string) => {
+    keyboard ??= openKeyboard(session);
+    return new Page(session, await keyboard).evaluate<T>(expression);
+  };
+
   // One extension page, opened on first use, that carries messages to the core.
   let messenger: Promise<Page> | undefined;
   const sendToCore = async (message: unknown) => {
@@ -202,14 +233,41 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     },
     openSidebarPage: () => openPage(extensionUrl("sidepanel.html")),
     openTab: openPage,
+    async openSidebar() {
+      await privileged(`(async () => {
+        const win = Services.wm.getMostRecentWindow("navigator:browser");
+        const id = [...win.SidebarController.sidebars.keys()].find((key) => key.endsWith("-sidebar-action"));
+        await win.SidebarController.show(id);
+        return true;
+      })()`);
+      messenger ??= openPage(extensionUrl("sidepanel.html"));
+      const page = await messenger;
+      // Extension pages share one process, so another one reaches the sidebar's window.
+      const view = `browser.extension.getViews({ type: "sidebar" })[0]`;
+      for (let tries = 0; !(await page.evaluate<boolean>(`Boolean(${view}?.document.querySelector(".sidebar"))`)); tries++) {
+        if (tries >= 50) throw new Error("Firefox's sidebar did not show the extension's page");
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return {
+        evaluate: <T>(fn: string) => page.evaluate<T>(`(${fn})(${view})`),
+        async focus() {
+          await privileged(`(() => {
+            const win = Services.wm.getMostRecentWindow("navigator:browser");
+            win.SidebarController.browser.focus();
+            win.SidebarController.browser.contentDocument.getElementById("webext-panels-browser").focus();
+            return true;
+          })()`);
+        },
+      };
+    },
+    async focusPage() {
+      await privileged(`(Services.wm.getMostRecentWindow("navigator:browser").gBrowser.selectedBrowser.focus(), true)`);
+    },
     async pressKey(combo) {
       keyboard ??= openKeyboard(session);
       await pressKey(session, await keyboard, combo);
     },
-    async runPrivileged<T>(expression: string) {
-      keyboard ??= openKeyboard(session);
-      return new Page(session, await keyboard).evaluate<T>(expression);
-    },
+    runPrivileged: privileged,
     sendToCore,
     async switchToEmptySpace({ id, containerId }) {
       await sendToCore({ type: "switchSpace", spaceId: id });
