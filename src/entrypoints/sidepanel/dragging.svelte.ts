@@ -37,10 +37,29 @@ export class Dragging {
 
   /** The pointer moves over a row: takes the drop when the row has a place for the node. */
   over(id: string, row: DropRow, event: DragEvent): void {
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    this.aim(id, dropPlace(row, event.clientY - box.top, box.height), event);
+  }
+
+  /**
+   * The pointer moves below the last row: the node would go to the end of the
+   * Space's folder. Its target is the Space's folder, shown as a line before
+   * the drop zone.
+   */
+  overEnd(event: DragEvent): void {
+    const tree = this.tree();
+    if (tree) this.aim(tree.id, "into", event);
+  }
+
+  /** Whether the dragged node would land at the end of the Space's folder. */
+  atEnd(): boolean {
+    const tree = this.tree();
+    return tree !== undefined && this.target?.id === tree.id;
+  }
+
+  private aim(id: string, place: DropPlace, event: DragEvent): void {
     const tree = this.tree();
     if (this.dragged === undefined || !tree) return;
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const place = dropPlace(row, event.clientY - box.top, box.height);
     const move = dropMove(tree, this.dragged, id, place);
     if (!move) {
       this.target = undefined;

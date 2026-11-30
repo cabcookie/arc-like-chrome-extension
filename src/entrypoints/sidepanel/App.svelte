@@ -73,6 +73,15 @@
             <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} {dragging} />
           {/each}
         </ul>
+        {@const root = current.pinned.id}
+        <div
+          class="tree-end"
+          class:drop-before={dragging.atEnd()}
+          role="presentation"
+          ondragover={(event) => dragging.overEnd(event)}
+          ondragleave={(event) => dragging.leave(root, event)}
+          ondrop={(event) => dragging.drop(root, event)}
+        ></div>
       {/if}
       <div class="divider" role="separator"></div>
       <TemporaryTabs
