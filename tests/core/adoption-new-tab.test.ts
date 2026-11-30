@@ -81,12 +81,13 @@ describe("adopting a new tab on Firefox's new tab page", () => {
   it("keeps the original, and closes the new tab, when the user navigated it during the swap", async () => {
     const { adapter, browser } = await adoptionStarted();
     const create = adapter.tabList.create.bind(adapter.tabList);
-    adapter.tabList.create = (details) => {
+    adapter.tabList.create = async (details) => {
       // The user typed an address and pressed Enter before the swap ended.
-      browser.update(original.id, { url: "https://typed.example/" });
+      browser.update(1, { url: "https://typed.example/" });
       return create(details);
     };
     const original = browser.add("about:newtab", undefined);
+    expect(original.id).toBe(1);
     await settled();
 
     expect([...browser.open.values()]).toEqual([
