@@ -49,6 +49,10 @@ it("shows a new Space at once, and switches to it on a click", async () => {
 
   await expect.poll(() => text(".space-name")).toBe("Work");
   expect(await sidebar.evaluate("document.querySelector(\".space[title='Work']\").getAttribute('aria-current')")).toBe("true");
+  // Work had no tab, so the switch opened one there (ARC-39); the next tests start without it.
+  await expect.poll(() => tabsIn(work.containerId)).toHaveLength(1);
+  const [opened] = await tabsIn(work.containerId);
+  await sidebar.evaluate(`browser.tabs.remove(${opened!.id})`);
 });
 
 it("opens an entry as its bound tab on a click, and closes the tab with the close button", async () => {

@@ -23,12 +23,14 @@ import { sidebarState } from "./sidebar/state";
 import { Adoption } from "./tabs/adoption";
 import { isOpenTemporaryTabRequest, isTemporaryTabsRequest } from "./tabs/messages";
 import { TemporaryTabs } from "./tabs/temporary";
+import { SpaceTabVisibility } from "./tabs/visibility";
 
 export interface Core {
   spaces: Spaces;
   pinned: Pinned;
   temporaryTabs: TemporaryTabs;
   adoption: Adoption;
+  tabVisibility: SpaceTabVisibility;
 }
 
 /**
@@ -45,12 +47,21 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     has: (tabId) => pinned.isBoundTab(tabId),
   });
   const adoption = new Adoption(adapter, spaces);
+  const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
   const parts = { spaces, pinned, temporaryTabs, folders };
   const ready = spaces
     .start()
     .then(() => spaces.ensureOne())
-    .then(() => Promise.all([pinned.start(), temporaryTabs.start(), adoption.start(), folders.start()]));
+    .then(() =>
+      Promise.all([
+        pinned.start(),
+        temporaryTabs.start(),
+        adoption.start(),
+        folders.start(),
+        tabVisibility.start(),
+      ]),
+    );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
   pinned.onChange(() => broadcast.changed());
   temporaryTabs.onChange(() => broadcast.changed());
@@ -86,5 +97,5 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   });
 
   await ready;
-  return { spaces, pinned, temporaryTabs, adoption };
+  return { spaces, pinned, temporaryTabs, adoption, tabVisibility };
 }

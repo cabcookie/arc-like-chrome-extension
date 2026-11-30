@@ -49,7 +49,7 @@ it("adopts a tab that opens in the default container into the active Space, and 
     containerId: string;
   };
   // The core starts with "Personal"; the test works in its own Space.
-  await firefox.sendToCore({ type: "switchSpace", spaceId: space.id });
+  await firefox.switchToEmptySpace(space);
 
   const original = await sidebar.evaluate<FirefoxTab>(
     `browser.tabs.create({ url: ${JSON.stringify(pageUrl)} })`,
