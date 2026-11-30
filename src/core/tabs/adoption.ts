@@ -1,6 +1,9 @@
 // Adoption: a tab that opens outside every Space, in the browser's default
 // container, is reopened once in the active Space's container and the
-// original closed (GENESIS.md, requirement 9). A setting turns it off.
+// original closed (GENESIS.md, requirement 9). A new tab on Firefox's new
+// tab page is opened again on that page in the Space's container, which makes
+// Cmd+T open a temporary tab of the active Space (requirement 2). A setting
+// turns it off.
 
 import type { BrowserAdapter } from "../adapter";
 import { readSettings, writeSettings, type Settings } from "../settings";
@@ -12,6 +15,15 @@ const RESTRICTED_HOSTS = new Set(["addons.mozilla.org"]);
 
 /** A tab shows no page yet: it opened blank and its page is still to come. */
 const isBlank = (url: string) => url === "" || url === "about:blank";
+
+/**
+ * Firefox's new tab page, which a new tab shows. The one place that decides
+ * which new tabs the active Space adopts as new tabs.
+ */
+const NEW_TAB_PAGES = new Set(["about:newtab", "about:home"]);
+
+/** Whether the tab shows Firefox's new tab page. */
+export const isNewTabPage = (url: string) => NEW_TAB_PAGES.has(url);
 
 /** Whether a page can be reopened in another tab: web pages, outside restricted hosts. */
 export function canReopen(url: string): boolean {
@@ -75,11 +87,13 @@ export class Adoption {
    */
   private async adopt(tab: OpenTab): Promise<void> {
     const space = this.spaces.active();
-    if (!this.state().adoptTabs || !space || !canReopen(tab.url)) return;
+    const newTab = isNewTabPage(tab.url);
+    if (!this.state().adoptTabs || !space || !(newTab || canReopen(tab.url))) return;
     try {
       await this.adapter.tabList.create({
         containerId: space.containerId,
-        url: tab.url,
+        // Without a URL the browser shows its new tab page in the container.
+        ...(newTab ? {} : { url: tab.url }),
         windowId: tab.windowId,
         index: tab.index,
         active: tab.active,
