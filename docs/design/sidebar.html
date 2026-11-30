@@ -249,6 +249,21 @@
   }
   .toast span { flex: 1; }
   .toast button { color: inherit; font-weight: 600; text-decoration: underline; }
+  /* Link copied: the copy button shows a check, and a short label under it. */
+  .header { position: relative; }
+  .icon-button.done { color: var(--accent); }
+  .bubble {
+    position: absolute;
+    top: 38px;
+    right: 30px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 12px;
+    white-space: nowrap;
+    box-shadow: var(--shadow);
+  }
 </style>
 </head>
 <body>
@@ -470,6 +485,36 @@
   </div>
   <figcaption data-annotation>
     <b>Unpinning, with undo.</b> <kbd>⌘D</kbd> on a pinned tab moved “Calendar” to the temporary tabs. The bar stays for 5 seconds; Undo pins it again in the same place.
+  </figcaption>
+</figure>
+
+<!-- 6. Link copied -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button done" title="Copy link"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+      <div class="bubble" role="status" data-state="link-copied">Link copied</div>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry open"><div class="row active"><span class="favicon" data-sample style="--c:#6b4fbb">D</span><span class="open-dot"></span><span class="title" data-sample>Add-ons · MDN</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Link copied.</b> After a click on Copy link, or <kbd>⌘⇧C</kbd> anywhere: the button shows a check and “Link copied” shows under it, both for 2 seconds.
   </figcaption>
 </figure>
 

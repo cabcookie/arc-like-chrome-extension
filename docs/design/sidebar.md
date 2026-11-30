@@ -62,6 +62,7 @@ Every word the sidebar shows, in the order the mock-up shows it. Words in braces
 | Delete Space | Delete Space confirmation: the red button | |
 | Unpinned | Unpin undo: the bar's text | |
 | Undo | Unpin undo: the bar's button | |
+| Link copied | Link copied: the label under the copy button, for 2 seconds | Also after ⌘⇧C (Ctrl+Shift+C on Windows and Linux) |
 
 ## Choices this proposal makes
 
