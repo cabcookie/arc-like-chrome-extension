@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nameInPage, restoreInPage } from "../../src/adapters/firefox/page-title";
 
 // The script in a bound tab's page (ARC-76): it shows the entry's name as the
@@ -11,8 +11,13 @@ import { nameInPage, restoreInPage } from "../../src/adapters/firefox/page-title
 const settled = () => new Promise((done) => setTimeout(done, 0));
 
 beforeEach(() => {
-  delete (window as { __browseLikeWithArcTitle?: unknown }).__browseLikeWithArcTitle;
   document.head.innerHTML = "<title>Claude Code</title>";
+});
+
+// Each test's page is the same document: stop the script and forget its state.
+afterEach(() => {
+  restoreInPage();
+  delete (window as { __browseLikeWithArcTitle?: unknown }).__browseLikeWithArcTitle;
 });
 
 describe("the name in the page", () => {
