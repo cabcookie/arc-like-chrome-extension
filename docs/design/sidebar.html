@@ -11,6 +11,7 @@
     color-scheme: light dark;
     --sidebar-width: 288px;
     --sidebar-height: 600px;
+    --options-width: 664px;
     --bg: #f9f9fb;
     --surface: #ffffff;
     --text: #15141a;
@@ -319,14 +320,37 @@
   .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c); }
   .button.primary { background: var(--accent); color: var(--accent-text); font-weight: 600; }
   .space.pressed { background: var(--selected); }
+
+  /* Part 3 (ARC-53). Reordering Spaces: the dragged dot fades, and ARC-45's
+     2 px accent line stands upright between the two dots it would land between. */
+  .space.dragging { opacity: 0.4; }
+  .drop-line-vertical { width: 2px; height: 22px; border-radius: 1px; background: var(--accent); }
+  .menu button[aria-disabled="true"] { color: var(--text-closed); }
+  /* Importing a folder: the user's bookmark folders, in a list inside the card. */
+  .picker { max-height: 236px; overflow: auto; margin: 4px 0 0; padding: 2px; border: 1px solid var(--line); border-radius: 6px; }
+  .picker ul { list-style: none; margin: 0; padding: 0; }
+  .picker ul ul { padding-inline-start: 12px; }
+  .picker .row { height: 28px; gap: 5px; }
+  .picker .hint { flex: none; }
+  /* Moving a pinned tab by keyboard: a ring on the focused row. */
+  .row.focused { box-shadow: inset 0 0 0 2px var(--accent); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* The options page, as about:addons shows it inside the add-on's card. */
+  figure.wide { width: var(--options-width); max-width: 100%; }
+  .options { padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+  .setting { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 18px; }
+  .checkbox { flex: none; width: 16px; height: 16px; margin-top: 2px; display: grid; place-items: center; border-radius: 3px; background: var(--accent); color: var(--accent-text); }
+  .checkbox svg { width: 12px; height: 12px; stroke-width: 2; }
+  .setting p { margin: 4px 0 0; color: var(--text-muted); font-size: 13px; }
+  .options .link { color: var(--accent); text-decoration: underline; }
 </style>
 </head>
 <body>
 
 <header class="intro" data-annotation>
-  <h1>Sidebar proposal (ARC-22, ARC-26)</h1>
-  <p>Frames 1 to 5 are approved (ARC-24, ARC-25); frames 6 to 12 are new and wait for approval.</p>
-  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px. Page titles, folder names, addresses, favicons and every Space name but the first Space's, “Personal”, are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
+  <h1>Sidebar proposal (ARC-22, ARC-26, ARC-53)</h1>
+  <p>Frames 1 to 12 are approved (ARC-24, ARC-25, ARC-35); frames 13 to 18 are new and wait for approval.</p>
+  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px, except frame 18, the options page, at the width about:addons gives it. Page titles, folder names, addresses, favicons and every Space name but the first Space's, “Personal”, are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
   <p>The sidebar follows Firefox's theme, light or dark. To see the other one, pick it here:</p>
   <fieldset class="theme">
     <legend>Theme</legend>
@@ -789,6 +813,210 @@
   </div>
   <figcaption data-annotation>
     <b>Editing a Space:</b> its name and its colour, in the same card. Save changes the container's name and colour too, and the name of the Space's folder in Firefox's bookmarks.
+  </figcaption>
+</figure>
+
+<!-- 13. Reordering Spaces -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces" data-state="space-reorder">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <span class="drop-line-vertical" aria-hidden="true"></span>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space dragging" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Reordering Spaces by dragging a dot.</b> The orange Space's dot is dragged; it fades while it moves, and the same 2 px line as for pinned tabs (ARC-45), upright here, shows where it lands: between the first two Spaces. Dropping it there makes it the second Space, so the key for the second Space (Ctrl+2 on Linux) switches to it from then on.
+  </figcaption>
+</figure>
+
+<!-- 14. The Space menu, with moving and importing -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+      </ul>
+    </div>
+    <nav class="spaces anchor" aria-label="Spaces">
+      <button class="space active pressed" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+      <div class="menu" role="menu" data-state="space-menu-part3" style="bottom: 40px; left: 64px;">
+        <button role="menuitem">Edit Space…</button>
+        <button role="menuitem" class="hovered">Import bookmark folder…</button>
+        <hr>
+        <button role="menuitem" aria-disabled="true">Move left</button>
+        <button role="menuitem">Move right</button>
+        <hr>
+        <button role="menuitem" class="destructive">Delete Space…</button>
+      </div>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>The Space menu, with moving and importing.</b> Frame 11's menu, after a right-click on the first Space's dot, gains Import bookmark folder… (frame 15) and Move left and Move right, which reorder the Spaces without a drag. Move left is grey here, as the Space is already the first. On a focused dot, the menu key or Shift+F10 opens the same menu, so the keyboard reaches it too.
+  </figcaption>
+</figure>
+
+<!-- 15. Importing a bookmark folder -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+      </ul>
+    </div>
+    <div class="scrim" style="padding-top: 40px;">
+      <div class="dialog" role="dialog" aria-labelledby="import-title" data-state="import-folder">
+        <h2 id="import-title">Import a bookmark folder</h2>
+        <p>Its bookmarks are copied into “<var data-name="space">Work</var>”. The folder stays where it is.</p>
+        <div class="picker" role="tree">
+          <ul>
+            <li role="treeitem"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><span class="title" data-sample>Bookmarks Toolbar</span><span class="hint"><var data-name="count">14</var> bookmarks</span></div></li>
+            <li role="treeitem"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><span class="title" data-sample>Bookmarks Menu</span><span class="hint"><var data-name="count">3</var> bookmarks</span></div></li>
+            <li role="treeitem" aria-expanded="true"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3"/></svg><span class="title" data-sample>Other Bookmarks</span><span class="hint"><var data-name="count">71</var> bookmarks</span></div>
+              <ul>
+                <li role="treeitem" aria-selected="true"><div class="row active"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><span class="title" data-sample>Old work links</span><span class="hint"><var data-name="count">23</var> bookmarks</span></div></li>
+                <li role="treeitem"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><span class="title" data-sample>Recipes</span><span class="hint"><var data-name="count">41</var> bookmarks</span></div></li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+        <div class="buttons"><button class="button">Cancel</button><button class="button primary">Import</button></div>
+      </div>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Importing a bookmark folder,</b> after Import bookmark folder… in the Space menu. The list shows every bookmark folder in Firefox, each with the number of bookmarks in it and its subfolders, except the folder “Spaces” and everything in it. Import copies the chosen folder's bookmarks and subfolders to the end of the Space's pinned tabs, as closed pinned tabs. The folder and its bookmarks stay where they are, unchanged.
+  </figcaption>
+</figure>
+
+<!-- 16. Bookmarks imported -->
+<figure>
+  <div class="sidebar" data-state="import-done">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#0f7b8a">T</span><span class="title" data-sample>Team wiki</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#c2410c">E</span><span class="title" data-sample>Expenses</span></div></li>
+        <li class="folder" aria-expanded="false"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Travel</span></div></li>
+        <li class="folder" aria-expanded="false"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Customers</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <div class="toast" role="status"><span><var data-name="count">23</var> bookmarks imported</span><button>Undo</button></div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Bookmarks imported.</b> The copies follow “Mail”, closed, with the folder's own subfolders. The bar stays for 5 seconds, as after unpinning; Undo deletes the copies again, and only them.
+  </figcaption>
+</figure>
+
+<!-- 17. Moving a pinned tab by keyboard -->
+<figure>
+  <div class="sidebar" data-state="keyboard-move">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+        <li class="folder" aria-expanded="true">
+          <div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Reading</span></div>
+          <ul>
+            <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#0f7b8a">W</span><span class="title" data-sample>WebExtensions API list</span></div></li>
+            <li class="entry open"><div class="row active focused" tabindex="0"><span class="favicon" data-sample style="--c:#6b4fbb">D</span><span class="open-dot"></span><span class="title" data-sample>Add-ons · MDN</span></div></li>
+          </ul>
+        </li>
+      </ul>
+      <span class="visually-hidden" role="status">Moved into “<var data-name="folder">Reading</var>”</span>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Moving a pinned tab by keyboard.</b> Tab reaches the pinned tabs; ↑ and ↓ move the focus ring between rows, → and ← open and close folders, Enter opens the pinned tab. On the focused row:
+    <ul>
+      <li><kbd>⌥↑</kbd> and <kbd>⌥↓</kbd> move it one place up or down in its folder; a folder moves with everything in it.</li>
+      <li><kbd>⌥→</kbd> moves it into the folder right before it in the same folder, at its end, and opens that folder.</li>
+      <li><kbd>⌥←</kbd> moves it out of its folder, to just after that folder.</li>
+    </ul>
+    Here “Add-ons · MDN” sat below “Reading”; <kbd>⌥→</kbd> moved it into the folder, and it keeps the focus. A screen reader hears where it went. Alt instead of ⌥ on Windows and Linux.
+  </figcaption>
+</figure>
+
+<!-- 18. The options page -->
+<figure class="wide">
+  <div class="options" data-state="options">
+    <div class="setting">
+      <span class="checkbox" role="checkbox" aria-checked="true" aria-labelledby="adopt-label"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+      <div>
+        <span id="adopt-label">Move tabs from outside a Space into the active Space</span>
+        <p>Firefox opens links from other apps, and <kbd>⌘T</kbd>, outside every Space. With this on, such a tab moves to the active Space at once. With it off, it stays outside every Space, and the sidebar does not list it.</p>
+      </div>
+    </div>
+    <p><span class="link" role="link">Open the setup guide</span></p>
+  </div>
+  <figcaption data-annotation>
+    <b>The options page,</b> as about:addons shows it in the add-on's Preferences tab, inside a card at most 664 px wide; the frame is drawn at that width. The setting is on after install, as today, and takes effect at once, without a Save button. The link to the setup guide is the one the page already has (ARC-41). ⌘T is Ctrl+T on Windows and Linux.
   </figcaption>
 </figure>
 
