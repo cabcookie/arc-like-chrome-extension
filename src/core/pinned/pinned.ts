@@ -2,11 +2,13 @@
 // The active Space's folder is read as a tree; each entry has at most one
 // bound tab. Every browser call goes through the adapter.
 
-import type { BookmarkNode, BrowserAdapter, Tab } from "../adapter";
+import type { BookmarkNode, BrowserAdapter, CreatedBookmark, RemovedBookmark, Tab } from "../adapter";
 import type { Space } from "../spaces/stored";
 import { BrowserSession } from "../browser-session";
 import type { Spaces } from "../spaces/spaces";
 import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
+import { pinSpace } from "./pin-filter";
+import { UNDO_MS, Undos } from "./undo";
 import { findBelow, toPinnedTree, type PinnedEntry, type PinnedFolder, type PinnedNode } from "./tree";
 
 const outside = (id: string) => new Error(`${id} is not inside the active Space's folder`);
@@ -33,6 +35,9 @@ function folderIn(tree: PinnedFolder, id: string): PinnedFolder {
 const holdsEntries = (folder: PinnedFolder): boolean =>
   folder.children.some((child) => child.kind === "entry" || holdsEntries(child));
 
+/** An event whose bookmark or tab is gone by the time it runs needs nothing done. */
+const ignore = () => undefined;
+
 export class Pinned {
   /** The binding of each open entry, by entry id. */
   private readonly bindings = new Map<string, Binding>();
@@ -42,8 +47,11 @@ export class Pinned {
   private changes = 0;
   /** Every action and event runs after the one before, so none sees half of another. */
   private queue: Promise<unknown> = Promise.resolve();
+  private readonly changeListeners: (() => void)[] = [];
   /** Tells whether the stored tab ids still name the same tabs. */
   private readonly session: BrowserSession;
+  /** The unpins that can still be undone. */
+  private readonly undos = new Undos();
 
   /**
    * Registers the core's listeners at once, so an event that wakes the
@@ -54,15 +62,26 @@ export class Pinned {
     private readonly spaces: Spaces,
   ) {
     this.session = new BrowserSession(adapter);
-    adapter.bookmarks.onChanged((removedIds) => {
+    adapter.bookmarks.onChanged(() => {
       this.changes++;
       this.cached = undefined;
-      if (removedIds.some((id) => this.bindings.has(id))) {
-        void this.serial(() => this.unbind((b) => removedIds.includes(b.entryId)));
-      }
+      this.changed();
     });
+    adapter.bookmarks.onRemoved((removed) => {
+      if (removed.removedIds.some((id) => this.bindings.has(id))) void this.serial(() => this.unpin(removed));
+    });
+    adapter.bookmarks.onCreated((bookmark) => void this.serial(() => this.pin(bookmark)).catch(ignore));
     adapter.tabs.onRemoved((tabId) => void this.serial(() => this.unbind((b) => b.tabId === tabId)));
     adapter.tabs.onUpdated((tab) => void this.serial(() => this.follow(tab)));
+  }
+
+  /** Registers a listener for every change of the tree: a bookmark, or a binding. */
+  onChange(listener: () => void): void {
+    this.changeListeners.push(listener);
+  }
+
+  private changed(): void {
+    for (const listener of this.changeListeners) listener();
   }
 
   /** Whether the tab is the bound tab of an entry: temporary tabs leave it out. */
@@ -113,6 +132,16 @@ export class Pinned {
       });
       await this.save();
       await tabs.focus(tab);
+    });
+  }
+
+  /** Closes an open entry's bound tab; the entry stays, and shows as closed. */
+  closeTab(entryId: string): Promise<void> {
+    return this.serial(async () => {
+      const entry = await this.entry(this.activeSpace(), entryId);
+      const binding = this.bindings.get(entry.id);
+      if (!binding) throw new Error(`The entry ${entryId} has no bound tab`);
+      await this.adapter.tabList.remove(binding.tabId);
     });
   }
 
@@ -178,6 +207,66 @@ export class Pinned {
   }
 
   /**
+   * Pins the active tab when the new bookmark is of its page (pin-filter.ts):
+   * the bookmark moves to the end of the tab's Space's folder, unless it is
+   * inside that folder already, and the tab becomes its bound tab, without
+   * reloading. A tab that is bound already keeps its entry.
+   */
+  private async pin(bookmark: CreatedBookmark): Promise<void> {
+    if (this.bindings.has(bookmark.id)) return;
+    const tab = await this.adapter.tabs.active();
+    const space = pinSpace(bookmark, tab, this.spaces.list(), Date.now());
+    if (!tab || !space || this.isBoundTab(tab.id)) return;
+    const folder = await this.read(space, { fresh: true });
+    if (!folder) return;
+    if (!findBelow(folder, bookmark.id)) await this.adapter.bookmarks.move(bookmark.id, { parentId: space.folderId });
+    const binding: Binding = { entryId: bookmark.id, tabId: tab.id, url: bookmark.url, containerId: space.containerId };
+    if (tab.title !== undefined) binding.title = tab.title;
+    this.bindings.set(bookmark.id, binding);
+    await this.save();
+    this.adapter.report({ type: "pinned", entryId: bookmark.id, tabId: tab.id });
+  }
+
+  /**
+   * Undoes an unpin within 5 seconds: the bookmark is created again in its
+   * folder at its position, and binds its tab again if that is still open
+   * and unbound. Returns the new bookmark's id.
+   */
+  undoUnpin(entryId: string): Promise<string> {
+    return this.serial(async () => {
+      const unpinned = this.undos.take(entryId, Date.now());
+      if (!unpinned) throw new Error(`There is no undo for ${entryId}, or its time is up`);
+      const { parentId, index, title, url, tabId, containerId } = unpinned;
+      const id = await this.adapter.bookmarks.create({ parentId, index, title, url });
+      const tab = await this.adapter.tabs.get(tabId);
+      if (tab && tab.containerId === containerId && !this.isBoundTab(tab.id)) {
+        const binding: Binding = { entryId: id, tabId, url: tab.url ?? url, containerId };
+        if (tab.title !== undefined) binding.title = tab.title;
+        this.bindings.set(id, binding);
+        await this.save();
+        this.adapter.report({ type: "pinned", entryId: id, tabId });
+      }
+      return id;
+    });
+  }
+
+  /**
+   * Unbinds the entries a removal took away; their tabs stay open as
+   * temporary tabs. The removal of one bound entry's bookmark is an unpin,
+   * which can be undone for 5 seconds.
+   */
+  private async unpin(removed: RemovedBookmark): Promise<void> {
+    const binding = this.bindings.get(removed.id);
+    await this.unbind((b) => removed.removedIds.includes(b.entryId));
+    if (!binding || removed.url === undefined) return;
+    const until = Date.now() + UNDO_MS;
+    const { id: entryId, title, url, parentId, index } = removed;
+    const { tabId, containerId } = binding;
+    this.undos.add({ entryId, title, url, parentId, index, tabId, containerId, until }, Date.now());
+    this.adapter.report({ type: "unpinned", entryId, tabId, title, undoUntil: until });
+  }
+
+  /**
    * Keeps a bound tab's binding on the page it shows: the binding stays, and
    * its last known URL and title follow the tab. The bookmark never changes.
    */
@@ -208,6 +297,7 @@ export class Pinned {
 
   private async save(): Promise<void> {
     await writeBindings(this.adapter.storage, [...this.bindings.values()]);
+    this.changed();
   }
 
   /** An entry of the active Space, read fresh so a moved bookmark is never mistaken. */

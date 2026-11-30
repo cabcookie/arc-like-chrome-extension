@@ -6,9 +6,13 @@ import { FakeAdapter } from "./fake-browser";
 // used order" skips hidden tabs, so the core hides the tabs of every Space but
 // the active one, and Ctrl+Tab stays inside the active Space (ARC-16).
 
-/** A core with Spaces Work (active), Home and Club; Work and Home have two tabs each. */
+/**
+ * A core with Spaces Work (active), Home and Club; Work and Home have two tabs
+ * each, and Home's tabs are hidden. The core's first Space, Personal, is gone.
+ */
 async function threeSpaces(adapter = new FakeAdapter()) {
   const core = await startCore(adapter);
+  const personal = core.spaces.active()!;
   const work = await core.spaces.create({ name: "Work", color: "blue" });
   const home = await core.spaces.create({ name: "Home", color: "green" });
   const club = await core.spaces.create({ name: "Club", color: "pink" });
@@ -21,6 +25,8 @@ async function threeSpaces(adapter = new FakeAdapter()) {
   tabVisibility.use(h1);
   tabVisibility.use(w1);
   tabVisibility.use(w2);
+  await core.spaces.switchTo(work.id);
+  await core.spaces.delete(personal.id);
   return { adapter, browser: adapter.browser, core, work, home, club, w1, w2, h1, h2 };
 }
 
@@ -101,8 +107,6 @@ describe("at start", () => {
 describe("deleting a Space", () => {
   it("shows the deleted Space's tabs, so none is left hidden", async () => {
     const { browser, core, home, h1, h2 } = await threeSpaces();
-    await core.spaces.switchTo(home.id);
-    await core.spaces.switchTo(core.spaces.list()[0]!.id);
     expect(browser.tabVisibility.hiddenIds()).toEqual([h1, h2]);
 
     await core.spaces.delete(home.id);

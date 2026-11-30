@@ -24,9 +24,12 @@ const tabsIn = (containerId: string, page = sidebar) =>
 
 it("opens an entry as its bound tab in the Space's container, and keeps the entry when the tab closes", async () => {
   const space = (await firefox.sendToCore({ type: "createSpace", name: "Work", color: "blue" })) as {
+    id: string;
     containerId: string;
     folderId: string;
   };
+  // The core starts with "Personal"; the test works in its own Space.
+  await firefox.switchToEmptySpace(space);
   const entry = await sidebar.evaluate<{ id: string }>(
     `browser.bookmarks.create({ parentId: ${JSON.stringify(space.folderId)}, title: "Blank", url: "about:blank" })`,
   );
@@ -62,12 +65,8 @@ it("finds the bound tab again after the extension restarts", async () => {
   );
   const ask = (page: Page, message: unknown) =>
     page.evaluate(`browser.runtime.sendMessage(${JSON.stringify(message)})`);
-  // The tree shows the active Space, which is still "Work": open the entry
-  // through a Space switch, which the sidebar does not offer yet.
-  await sidebar.evaluate(
-    `browser.storage.local.get("spaces").then(({ spaces }) => browser.storage.local.set({ spaces: { ...spaces, activeSpaceId: ${JSON.stringify(space.id)} } }))`,
-  );
-  let page = await reloaded(sidebar);
+  await firefox.switchToEmptySpace(space);
+  let page = sidebar;
   await ask(page, { type: "openEntry", entryId: entry.id });
   const [bound] = await tabsIn(space.containerId, page);
 

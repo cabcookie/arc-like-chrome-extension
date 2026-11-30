@@ -9,6 +9,9 @@ export class FakeTabList {
   updated: Listener<OpenTab>[] = [];
   moved: Listener<OpenTab>[] = [];
   removed: Listener<number>[] = [];
+  activated: ((tabId: number, windowId: number) => void)[] = [];
+  /** The tabs reloaded, in order. */
+  reloaded: number[] = [];
   /** When set, the next create() fails, as Firefox does for a page it refuses. */
   failNextCreate = false;
   private nextId = 1;
@@ -36,6 +39,14 @@ export class FakeTabList {
     const tab = this.get(id);
     Object.assign(tab, changes);
     for (const listener of this.updated) listener({ ...tab });
+  }
+
+  /** Makes a tab the one its window shows, as a click on it would. */
+  activate(id: number): void {
+    const tab = this.get(id);
+    for (const other of this.open.values()) if (other.windowId === tab.windowId) other.active = false;
+    tab.active = true;
+    for (const listener of this.activated) listener(id, tab.windowId);
   }
 
   /** Moves a tab to another window or position. */
@@ -84,16 +95,22 @@ export class FakeTabListAdapter implements TabListAdapter {
       throw new Error("Illegal URL");
     }
     const tab = this.tabs.add(details.url ?? "about:newtab", details.containerId, "", details.windowId);
-    // A new active tab takes the place of the window's active tab.
-    if (details.active) for (const other of this.tabs.open.values()) other.active = false;
     const opened = this.tabs.open.get(tab.id)!;
     if (details.index !== undefined) opened.index = details.index;
-    opened.active = details.active;
+    if (details.active) this.tabs.activate(opened.id);
     return { ...opened };
   }
 
   async remove(tabId: number): Promise<void> {
     this.tabs.close(tabId);
+  }
+
+  async activate(tabId: number): Promise<void> {
+    this.tabs.activate(tabId);
+  }
+
+  async reload(tabId: number): Promise<void> {
+    this.tabs.reloaded.push(tabId);
   }
 
   onCreated(listener: (tab: OpenTab) => void): void {
@@ -110,5 +127,9 @@ export class FakeTabListAdapter implements TabListAdapter {
 
   onRemoved(listener: (tabId: number) => void): void {
     this.tabs.removed.push(listener);
+  }
+
+  onActivated(listener: (tabId: number, windowId: number) => void): void {
+    this.tabs.activated.push(listener);
   }
 }

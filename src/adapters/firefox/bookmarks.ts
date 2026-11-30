@@ -1,6 +1,12 @@
 // Bookmark folders through Firefox's bookmarks API.
 
-import type { BookmarkAdapter, BookmarkListener, BookmarkNode } from "../../core/adapter";
+import type {
+  BookmarkAdapter,
+  BookmarkListener,
+  BookmarkNode,
+  CreatedBookmark,
+  RemovedBookmark,
+} from "../../core/adapter";
 import { firefox, isFolder, type BookmarkTreeNode } from "./firefox";
 
 /** Firefox's fixed id of the "Other Bookmarks" folder. */
@@ -45,6 +51,10 @@ export class FirefoxBookmarks implements BookmarkAdapter {
     );
   }
 
+  async create(bookmark: { parentId: string; index?: number; title: string; url: string }): Promise<string> {
+    return (await firefox.bookmarks.create(bookmark)).id;
+  }
+
   async move(id: string, destination: { parentId: string; index?: number }): Promise<void> {
     await firefox.bookmarks.move(id, destination);
   }
@@ -55,6 +65,22 @@ export class FirefoxBookmarks implements BookmarkAdapter {
     onChanged.addListener(() => listener([]));
     onMoved.addListener(() => listener([]));
     onRemoved.addListener((_id, { node }) => listener(idsIn(node)));
+  }
+
+  onCreated(listener: (bookmark: CreatedBookmark) => void): void {
+    firefox.bookmarks.onCreated.addListener((id, node) => {
+      if (kindOf(node) !== "bookmark" || node.url === undefined) return;
+      const { parentId = "", title } = node;
+      listener({ id, parentId, title, url: node.url, dateAdded: node.dateAdded ?? 0 });
+    });
+  }
+
+  onRemoved(listener: (removed: RemovedBookmark) => void): void {
+    firefox.bookmarks.onRemoved.addListener((id, { parentId, index, node }) => {
+      const removed: RemovedBookmark = { id, parentId, index, title: node.title, removedIds: idsIn(node) };
+      if (kindOf(node) === "bookmark" && node.url !== undefined) removed.url = node.url;
+      listener(removed);
+    });
   }
 }
 

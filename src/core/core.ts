@@ -7,13 +7,18 @@ import {
   isCreateSpaceRequest,
   isOpenEntryRequest,
   isPinnedTreeRequest,
-  isSwitchSpaceRequest,
   isTakeBackEntryRequest,
+  isUndoUnpinRequest,
   type CoreState,
 } from "./messages";
 import { Pinned } from "./pinned/pinned";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
+import { FolderState } from "./sidebar/folders";
+import { sidebarAction } from "./sidebar/actions";
+import { SidebarBroadcast } from "./sidebar/broadcast";
+import { isSidebarStateRequest } from "./sidebar/messages";
+import { sidebarState } from "./sidebar/state";
 import { Adoption } from "./tabs/adoption";
 import { isOpenTemporaryTabRequest, isTemporaryTabsRequest } from "./tabs/messages";
 import { TemporaryTabs } from "./tabs/temporary";
@@ -42,16 +47,29 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   });
   const adoption = new Adoption(adapter, spaces);
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
+  const folders = new FolderState(adapter.storage);
+  const parts = { spaces, pinned, temporaryTabs, folders };
   const ready = spaces
     .start()
+    .then(() => spaces.ensureOne())
     .then(() =>
-      Promise.all([pinned.start(), temporaryTabs.start(), adoption.start(), tabVisibility.start()]),
+      Promise.all([
+        pinned.start(),
+        temporaryTabs.start(),
+        adoption.start(),
+        folders.start(),
+        tabVisibility.start(),
+      ]),
     );
+  const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
+  pinned.onChange(() => broadcast.changed());
+  temporaryTabs.onChange(() => broadcast.changed());
+  adapter.onSidebarConnect((port) => broadcast.connect(port));
 
   adapter.commands.onCommand((name) => {
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
-    return ready.then(() => switchToPosition(spaces, position));
+    return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());
   });
 
   adapter.onMessage((message) => {
@@ -59,13 +77,19 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isCreateSpaceRequest(message)) {
       return ready.then(() => spaces.create({ name: message.name, color: message.color }));
     }
-    if (isSwitchSpaceRequest(message)) return ready.then(() => spaces.switchTo(message.spaceId));
     if (isPinnedTreeRequest(message)) return ready.then(async () => (await pinned.tree()) ?? null);
     if (isOpenEntryRequest(message)) return ready.then(() => pinned.open(message.entryId));
     if (isTakeBackEntryRequest(message)) return ready.then(() => pinned.takeBack(message.entryId));
+    if (isUndoUnpinRequest(message)) {
+      return ready.then(async () => ({ entryId: await pinned.undoUnpin(message.entryId) }));
+    }
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
-    return undefined;
+    const action = sidebarAction(message, adapter, parts);
+    if (!action || isSidebarStateRequest(message)) return action && ready.then(action);
+    // Switching Space or collapsing a folder changes what the sidebar shows
+    // without a browser event, so every other sidebar action ends with an update.
+    return ready.then(action).finally(() => broadcast.changed());
   });
 
   await ready;

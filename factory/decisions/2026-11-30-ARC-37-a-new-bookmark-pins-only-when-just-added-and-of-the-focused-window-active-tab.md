@@ -1,0 +1,6 @@
+# 2026-11-30 · ARC-37 · A new bookmark is a pin only when it was added in the last 10 seconds and is of the URL of the focused browser window's active tab, in a Space's container and not private
+
+- Decided by: coding agent on ARC-37
+- Why: `bookmarks.onCreated` cannot tell Cmd+D, the star and the Bookmarks menu apart (ARC-13: all three pin), so the core filters on what they share: the bookmark's `dateAdded` is at most 10 seconds old, which keeps out Sync and imports, as both keep the time a bookmark was first added elsewhere; its URL is that of the active tab of the last focused browser window, and that window has focus, which keeps out the bookmark manager, a window of its own whose focus leaves no browser window focused; the tab is in a Space's container and not in a private window; a tab that is bound already keeps its entry, and the new bookmark stays where Firefox saved it; a bookmark that passes moves to the end of the tab's Space's folder unless it is already below it, and is then bound
+- Instead of: reacting to every new bookmark of a URL that is open in some tab, which would move bookmarks the user made in the bookmark manager or got through Sync out of the folder they belong in
+- Topics: pinning, bookmarks, data

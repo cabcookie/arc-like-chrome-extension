@@ -1,6 +1,6 @@
 // Tabs through Firefox's tabs and windows APIs.
 
-import type { Tab, TabAdapter } from "../../core/adapter";
+import type { ActiveTab, Tab, TabAdapter } from "../../core/adapter";
 import { firefox, type FirefoxTab } from "./firefox";
 
 /** Firefox's default container, for a tab that names none. */
@@ -35,6 +35,14 @@ export class FirefoxTabs implements TabAdapter {
 
   async all(): Promise<Tab[]> {
     return (await firefox.tabs.query({})).map(toTab);
+  }
+
+  async active(): Promise<ActiveTab | undefined> {
+    // The bookmark manager and other apps are no browser windows: while one
+    // has focus, the last focused browser window is not focused.
+    const window = await firefox.windows.getLastFocused({ populate: true });
+    const tab = window.focused ? window.tabs?.find((t) => t.active) : undefined;
+    return tab && { ...toTab(tab), private: window.incognito };
   }
 
   onRemoved(listener: (tabId: number) => void): void {

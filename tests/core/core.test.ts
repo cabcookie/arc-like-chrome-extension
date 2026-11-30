@@ -31,7 +31,7 @@ describe("the core", () => {
 
     expect(adapter.browser.children(OTHER_BOOKMARKS).map((n) => n.title)).toEqual(["Spaces"]);
     const work = await core.spaces.create({ name: "Work", color: "blue" });
-    expect(core.spaces.active()).toEqual(work);
+    expect(core.spaces.list()).toContainEqual(work);
   });
 
   it("creates a Space when the sidebar asks, once its Spaces have started", async () => {
@@ -42,7 +42,8 @@ describe("the core", () => {
     const core = await started;
 
     expect(space).toMatchObject({ name: "Work", color: "blue" });
-    expect(core.spaces.list()).toEqual([space]);
+    expect(core.spaces.list()).toContainEqual(space);
+    expect(core.spaces.list()).toHaveLength(2);
   });
 
   it("leaves a createSpace message with a wrong name or colour unanswered", () => {

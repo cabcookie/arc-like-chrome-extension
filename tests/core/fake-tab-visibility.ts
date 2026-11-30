@@ -14,12 +14,11 @@ export class FakeTabVisibility {
     browser.tabList.removed.push((id) => this.hidden.delete(id));
   }
 
-  /** The user makes the tab the active one, as a click on it would. */
+  /** The user makes the tab the active one and focuses its window, as a click on it would. */
   use(id: number): void {
-    const { tabList, tabs } = this.browser;
-    if (!tabList.open.has(id)) throw new Error(`No tab ${id}`);
-    for (const tab of tabList.open.values()) tab.active = tab.id === id;
-    tabs.focused = id;
+    // activate() refuses a tab that is not open, and reports the new active tab.
+    this.browser.tabList.activate(id);
+    this.browser.tabs.focused = id;
     this.lastUsed.set(id, ++this.clock);
   }
 

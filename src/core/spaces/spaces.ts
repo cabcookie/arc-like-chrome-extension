@@ -18,6 +18,9 @@ export interface SpaceObserver {
   deleting(space: Space): Promise<void>;
 }
 
+/** The Space the core creates when there is none, as the owner chose in ARC-24. */
+export const FIRST_SPACE = { name: "Personal", color: "blue" } as const;
+
 export class Spaces {
   private layout: StoredSpaces | undefined;
   private readonly observers: SpaceObserver[] = [];
@@ -35,6 +38,11 @@ export class Spaces {
     this.layout = layout;
     for (const space of layout.spaces) await this.repair(space);
     await this.save();
+  }
+
+  /** Creates the first Space when there is none, so the sidebar always has one to show. */
+  async ensureOne(): Promise<void> {
+    if (this.state().spaces.length === 0) await this.create({ ...FIRST_SPACE });
   }
 
   /** Registers an observer, which every switch and deletion awaits. */

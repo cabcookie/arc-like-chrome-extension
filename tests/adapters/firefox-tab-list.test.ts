@@ -8,6 +8,9 @@ const browser = vi.hoisted(() => ({
     get: vi.fn(),
     create: vi.fn(),
     remove: vi.fn(),
+    reload: vi.fn(),
+    update: vi.fn(),
+    onActivated: { addListener: vi.fn() },
     onCreated: { addListener: vi.fn() },
     onUpdated: { addListener: vi.fn() },
     onMoved: { addListener: vi.fn() },
@@ -149,5 +152,26 @@ describe("the Firefox adapter's open tabs", () => {
     registered(browser.tabs.onRemoved)(7, { windowId: 2, isWindowClosing: false });
 
     expect(listener).toHaveBeenCalledWith(7);
+  });
+
+  it("reports the tab that becomes the one its window shows", () => {
+    const listener = vi.fn();
+    tabList.onActivated(listener);
+
+    registered(browser.tabs.onActivated)({ tabId: 7, previousTabId: 6, windowId: 2 });
+
+    expect(listener).toHaveBeenCalledWith(7, 2);
+  });
+
+  it("reloads a tab", async () => {
+    await tabList.reload(7);
+
+    expect(browser.tabs.reload).toHaveBeenCalledWith(7);
+  });
+
+  it("makes a tab the one its window shows", async () => {
+    await tabList.activate(7);
+
+    expect(browser.tabs.update).toHaveBeenCalledWith(7, { active: true });
   });
 });
