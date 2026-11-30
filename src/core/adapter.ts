@@ -2,6 +2,7 @@
 // Each browser gets one implementation in src/adapters/; the core sees only
 // this interface, so a Chrome port swaps the adapter and keeps the core.
 
+import type { CopyUrlAdapter } from "./copy-url/adapter";
 import type { TabListAdapter } from "./tabs/adapter";
 
 /**
@@ -207,4 +208,5 @@ export interface BrowserAdapter {
   readonly lifecycle: LifecycleAdapter;
   readonly tabList: TabListAdapter;
   readonly commands: CommandAdapter;
+  readonly copyUrl: CopyUrlAdapter;
 }

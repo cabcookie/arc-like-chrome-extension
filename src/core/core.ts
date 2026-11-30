@@ -2,6 +2,7 @@
 // script and reaches the browser only through a BrowserAdapter.
 
 import type { BrowserAdapter } from "./adapter";
+import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
 import {
   isCoreRequest,
   isCreateSpaceRequest,
@@ -56,6 +57,9 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   adapter.onSidebarConnect((port) => broadcast.connect(port));
 
   adapter.commands.onCommand((name) => {
+    // The copy waits for nothing: Firefox allows the clipboard write only
+    // shortly after the key press (spikes/copy-url/).
+    if (name === COPY_URL_COMMAND) return copyUrl(adapter).then(() => undefined);
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
     return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());

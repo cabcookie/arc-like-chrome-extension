@@ -29,6 +29,7 @@ export interface FirefoxTab {
   cookieStoreId?: string;
   url?: string;
   title?: string;
+  incognito?: boolean;
   active?: boolean;
 }
 
@@ -91,7 +92,7 @@ export interface Firefox {
     create(details: { url: string; cookieStoreId: string; active: boolean }): Promise<FirefoxTab>;
     update(tabId: number, changes: { active: boolean } | { url: string }): Promise<FirefoxTab>;
     get(tabId: number): Promise<FirefoxTab>;
-    query(filter: Record<string, never>): Promise<FirefoxTab[]>;
+    query(filter: { active?: boolean; lastFocusedWindow?: boolean }): Promise<FirefoxTab[]>;
     onRemoved: Event<(tabId: number, removeInfo: { windowId: number; isWindowClosing: boolean }) => void>;
     onUpdated: Event<
       (tabId: number, changeInfo: { url?: string; title?: string }, tab: FirefoxTab) => void,
