@@ -52,8 +52,12 @@ export default defineConfig({
     };
   },
   hooks: {
-    // WXT drops version_name for Firefox; Firefox shows it, with the stage.
     "build:manifestGenerated": (_wxt, manifest) => {
+      // WXT takes the sidebar's title from its page's <title>; it carries the
+      // add-on's name, with the stage in alpha and beta (ARC-29).
+      if (manifest.sidebar_action) manifest.sidebar_action.default_title = manifest.name;
+      // WXT drops version_name for Firefox; the build keeps it for the Chrome
+      // port, though Firefox ignores it (docs/releases.md).
       const current = release();
       if (current && current.versionName !== current.version) {
         manifest.version_name = current.versionName;
