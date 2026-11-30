@@ -34,4 +34,12 @@ describe("the setup steps", () => {
       for (const place of step.places) expect(place.path, step.id).toContain("→");
     }
   });
+
+  it("place Ctrl+Tab's recent-order setting under Tabs and browsing in current Firefox, which hides the General pane", () => {
+    const step = setupSteps("stable").find((candidate) => candidate.id === "ctrl-tab");
+    const current = step?.places.find((place) => place.versions === CURRENT);
+    expect(current?.path).toBe(
+      "Settings → Tabs and browsing → Tabs → Interaction → Ctrl+Tab cycles through tabs in recently used order",
+    );
+  });
 });
