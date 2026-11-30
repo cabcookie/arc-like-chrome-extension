@@ -44,12 +44,16 @@ export const alphaReleases = (releases) =>
           url: asset.browser_download_url,
           ...(asset.digest && { hash: asset.digest }),
         },
-        order: [...parsed.base.split("."), parsed.number].map(Number),
       };
     })
     .filter(Boolean)
-    .sort((a, b) => b.order.reduce((order, part, i) => order || part - a.order[i], 0))
-    .map(({ order: _order, ...alpha }) => alpha);
+    .sort((a, b) => newer(b.version, a.version));
+
+/** Below zero when version `a` is older than `b`, by their numbers. */
+const newer = (a, b) => {
+  const [x, y] = [a, b].map((version) => version.split(".").map(Number));
+  return x.reduce((order, part, i) => order || part - y[i], 0);
+};
 
 /** Firefox's update manifest for the alpha add-on, oldest version first. */
 export const updateManifest = (alphas) =>
