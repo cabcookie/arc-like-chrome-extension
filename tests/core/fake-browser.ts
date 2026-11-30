@@ -1,11 +1,15 @@
 import type {
   BookmarkAdapter,
+  BookmarkListener,
+  BookmarkNode,
   BrowserAdapter,
   ContainerAdapter,
   MessageHandler,
   SpaceColor,
   StorageAdapter,
+  TabAdapter,
 } from "../../src/core/adapter";
+import { FakeTabs, FakeTabAdapter } from "./fake-tabs";
 
 export const OTHER_BOOKMARKS = "unfiled_____";
 
@@ -32,6 +36,11 @@ export class FakeBrowser {
   containers = new Map<string, FakeContainer>();
   nodes = new Map<string, FakeNode>();
   storage = new Map<string, unknown>();
+  tabs = new FakeTabs(this);
+  bookmarkListeners: BookmarkListener[] = [];
+  separators = new Set<string>();
+  /** Each node's place among its siblings: they are listed by it. */
+  private positions = new Map<string, number>();
   private nextId = 1;
 
   constructor() {
@@ -46,21 +55,77 @@ export class FakeBrowser {
     return `${prefix}${this.nextId++}`;
   }
 
-  /** Adds a node as the user would, outside the extension. */
+  /** Adds a node at the end of the parent, as the user would, outside the extension. */
   add(parentId: string, title: string, url?: string): string {
     const id = this.newId("bm");
+    this.positions.set(id, this.children(parentId).length);
     this.nodes.set(id, { id, parentId, title, url });
+    this.bookmarksChanged([]);
+    return id;
+  }
+
+  /** Adds a separator at the end of the parent, as the user would. */
+  addSeparator(parentId: string): string {
+    const id = this.add(parentId, "");
+    this.separators.add(id);
     return id;
   }
 
   children(parentId: string): FakeNode[] {
-    return [...this.nodes.values()].filter((n) => n.parentId === parentId);
+    return [...this.nodes.values()]
+      .filter((n) => n.parentId === parentId)
+      .sort((a, b) => (this.positions.get(a.id) ?? 0) - (this.positions.get(b.id) ?? 0));
+  }
+
+  /** Renames a node, as the user would. */
+  rename(id: string, title: string): void {
+    this.nodes.get(id)!.title = title;
+    this.bookmarksChanged([]);
+  }
+
+  /** Moves a node into a folder at an index (at its end without one). */
+  move(id: string, parentId: string, index?: number): void {
+    const node = this.nodes.get(id)!;
+    const from = this.children(node.parentId!).filter((n) => n.id !== id);
+    from.forEach((n, i) => this.positions.set(n.id, i));
+    const to = this.children(parentId).filter((n) => n.id !== id);
+    to.splice(index ?? to.length, 0, node);
+    node.parentId = parentId;
+    to.forEach((n, i) => this.positions.set(n.id, i));
+    this.bookmarksChanged([]);
   }
 
   /** Removes a node and everything below it, as the user would. */
   removeTree(id: string): void {
-    for (const child of this.children(id)) this.removeTree(child.id);
-    this.nodes.delete(id);
+    const removed: string[] = [];
+    const remove = (nodeId: string) => {
+      for (const child of this.children(nodeId)) remove(child.id);
+      this.nodes.delete(nodeId);
+      removed.push(nodeId);
+    };
+    remove(id);
+    this.bookmarksChanged(removed);
+  }
+
+  /** The node with everything below it, as the browser's bookmarks API gives it. */
+  subTree(id: string): BookmarkNode | undefined {
+    const node = this.nodes.get(id);
+    if (!node) return undefined;
+    const { title, parentId, url } = node;
+    if (this.separators.has(id)) return { id, parentId, title, kind: "separator" };
+    if (url !== undefined) return { id, parentId, title, kind: "bookmark", url };
+    const children = this.children(id).map((child) => this.subTree(child.id)!);
+    return { id, parentId, title, kind: "folder", children };
+  }
+
+  /** Firefox restarts: listeners are gone and every open tab gets a new id. */
+  restart(): void {
+    this.bookmarkListeners = [];
+    this.tabs.restart();
+  }
+
+  private bookmarksChanged(removedIds: string[]): void {
+    for (const listener of this.bookmarkListeners) listener(removedIds);
   }
 }
 
@@ -113,7 +178,8 @@ class FakeBookmarks implements BookmarkAdapter {
   }
 
   async renameFolder(id: string, title: string): Promise<void> {
-    this.folder(id).title = title;
+    this.folder(id);
+    this.browser.rename(id, title);
   }
 
   async removeFolderTree(id: string): Promise<void> {
@@ -124,6 +190,20 @@ class FakeBookmarks implements BookmarkAdapter {
   async folderExists(id: string): Promise<boolean> {
     const node = this.browser.nodes.get(id);
     return node !== undefined && node.url === undefined;
+  }
+
+  async subTree(id: string): Promise<BookmarkNode | undefined> {
+    return this.browser.subTree(id);
+  }
+
+  async move(id: string, { parentId, index }: { parentId: string; index?: number }): Promise<void> {
+    if (!this.browser.nodes.has(id)) throw new Error(`No bookmark ${id}`);
+    this.folder(parentId);
+    this.browser.move(id, parentId, index);
+  }
+
+  onChanged(listener: BookmarkListener): void {
+    this.browser.bookmarkListeners.push(listener);
   }
 }
 
@@ -145,11 +225,13 @@ export class FakeAdapter implements BrowserAdapter {
   private handler: MessageHandler | undefined;
   readonly containers: ContainerAdapter;
   readonly bookmarks: BookmarkAdapter;
+  readonly tabs: TabAdapter;
   readonly storage: StorageAdapter;
 
   constructor(readonly browser = new FakeBrowser()) {
     this.containers = new FakeContainers(browser);
     this.bookmarks = new FakeBookmarks(browser);
+    this.tabs = new FakeTabAdapter(browser);
     this.storage = new FakeStorage(browser);
   }
 
