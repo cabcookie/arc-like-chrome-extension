@@ -29,6 +29,7 @@ describe("the Space icons", () => {
 
     click($("nav .space.add[title='New Space']"));
 
+    expect($(".dialog h2")?.textContent).toBe("New Space");
     expect(channel.sent).toEqual([]);
   });
 });
