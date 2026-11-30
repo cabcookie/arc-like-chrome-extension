@@ -51,6 +51,19 @@ describe("the sidebar's state", () => {
     });
   });
 
+  it("gives an open entry its tab's favicon, once the tab has one", async () => {
+    const { adapter, browser, core, personal } = await twoSpaces();
+    const docs = browser.add(personal.folderId, "Docs", "https://docs.example/");
+    await core.pinned.open(docs);
+    const [tabId] = browser.tabs.open.keys();
+    browser.tabList.update(tabId!, { favIconUrl: "data:image/png;base64,AAAA" });
+    await settled();
+
+    await expect(adapter.send({ type: "sidebarState" })).resolves.toMatchObject({
+      pinned: { children: [{ id: docs, favIconUrl: "data:image/png;base64,AAAA" }] },
+    });
+  });
+
   it("switches to another Space when the sidebar asks, and shows that Space", async () => {
     const { adapter, browser, core, work } = await twoSpaces();
     const plan = browser.add(work.folderId, "Plan", "https://plan.example/");
