@@ -17,6 +17,7 @@ import type {
   SetFolderOpenRequest,
   SwitchSpaceRequest,
 } from "./messages";
+import type { SpaceRequest } from "./space-messages";
 import type { SidebarState } from "./state";
 
 /** Every action the sidebar panel sends to the core. */
@@ -35,7 +36,8 @@ export type SidebarRequest =
   | SwitchSpaceRequest
   | SetFolderOpenRequest
   | ReloadTabRequest
-  | NavigateTabRequest;
+  | NavigateTabRequest
+  | SpaceRequest;
 
 /** Every report the core sends the sidebar panel, over the port that carries its state. */
 export type SidebarReport = PinnedReport | UnpinnedReport | LinkCopiedReport;
