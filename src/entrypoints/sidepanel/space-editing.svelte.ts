@@ -39,15 +39,23 @@ export class SpaceEditing {
     this.menu = undefined;
   }
 
-  /** The open menu's items; Delete Space… does nothing on the last Space. */
+  /**
+   * The open menu's items (frame 14). Move left does nothing on the first
+   * Space, Move right on the last, and Delete Space… on the only one.
+   */
   items(): MenuItem[] {
     const space = this.menu?.space;
     if (!space) return [];
-    const last = this.spaces().length <= 1;
+    const count = this.spaces().length;
+    const at = this.spaces().findIndex((s) => s.id === space.id);
+    const move = (index: number) => () => void this.send({ type: "moveSpace", spaceId: space.id, index });
     return [
       { label: "Edit Space…", run: () => this.startEdit(space) },
       "line",
-      { label: "Delete Space…", destructive: true, disabled: last, run: () => void this.askDelete(space) },
+      { label: "Move left", disabled: at <= 0, run: move(at - 1) },
+      { label: "Move right", disabled: at < 0 || at >= count - 1, run: move(at + 1) },
+      "line",
+      { label: "Delete Space…", destructive: true, disabled: count <= 1, run: () => void this.askDelete(space) },
     ];
   }
 

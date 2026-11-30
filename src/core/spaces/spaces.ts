@@ -107,6 +107,22 @@ export class Spaces {
   }
 
   /**
+   * Moves a Space to `index`, its place in the order once it has moved; the
+   * other Spaces keep their order around it.
+   */
+  async move(id: string, index: number): Promise<void> {
+    const ids = this.list().map((s) => s.id);
+    const from = ids.indexOf(id);
+    if (from < 0) throw new Error(`No Space with id ${id}`);
+    if (!Number.isInteger(index) || index < 0 || index >= ids.length) {
+      throw new Error(`No place ${index} among ${ids.length} Spaces`);
+    }
+    ids.splice(from, 1);
+    ids.splice(index, 0, id);
+    await this.reorder(ids);
+  }
+
+  /**
    * Deletes a Space: closes its tabs and removes its container. Its bookmark
    * folder stays unless `deleteFolder` is true: the extension never deletes
    * bookmarks silently, so the caller asks the user first. When the Space is

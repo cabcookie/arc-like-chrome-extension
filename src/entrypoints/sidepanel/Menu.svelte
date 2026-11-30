@@ -68,9 +68,17 @@
         y: Math.min(Math.max(0, box.bottom - (window.innerHeight - EDGE)), Math.max(0, box.top - EDGE)),
       };
     }
+    // The element that had the focus, such as a Space's dot after the menu
+    // key, gets it back when the menu closes, unless something else took it.
+    const opener = document.activeElement;
     buttons()[0]?.focus();
     document.addEventListener("pointerdown", outside, true);
-    return () => document.removeEventListener("pointerdown", outside, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      const focus = document.activeElement;
+      const lost = !focus || focus === document.body || menu?.contains(focus);
+      if (lost && opener instanceof HTMLElement && opener !== document.body && opener.isConnected) opener.focus();
+    };
   });
 </script>
 
