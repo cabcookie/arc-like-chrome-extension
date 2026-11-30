@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { TemporaryTab } from "../../core/tabs/temporary";
+  import type { Dragging } from "./dragging.svelte";
   import Favicon from "./Favicon.svelte";
 
   let {
     tabs,
     activeTabId,
     mac,
+    dragging,
     onnew,
     onfocus,
     onclose,
@@ -13,6 +15,7 @@
     tabs: TemporaryTab[];
     activeTabId: number | undefined;
     mac: boolean;
+    dragging: Dragging;
     onnew: () => void;
     onfocus: (tabId: number) => void;
     onclose: (tabId: number) => void;
@@ -39,8 +42,12 @@
         <div
           class="row"
           class:active={tab.id === activeTabId}
+          class:dragging={dragging.draggedTab === tab.id}
           role="button"
           tabindex="0"
+          draggable="true"
+          ondragstart={(event) => dragging.startTab(tab.id, event)}
+          ondragend={() => dragging.end()}
           onclick={() => onfocus(tab.id)}
           onkeydown={(event) => keydown(event, tab.id)}
         >

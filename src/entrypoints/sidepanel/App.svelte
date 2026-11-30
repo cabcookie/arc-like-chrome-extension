@@ -93,10 +93,16 @@
     setFolderOpen: (folderId, open) => void send({ type: "setFolderOpen", folderId, open }),
   };
 
-  // A drop sends the move to the core; the tree the core sends back shows it.
+  // A drop sends the move or the pin to the core; the tree the core sends back
+  // shows it. A folder that takes a temporary tab opens to show it (frame 24).
   const dragging = new Dragging(
     () => current?.pinned,
-    (move) => void send({ type: "movePinned", ...move }),
+    (request) => {
+      void send(request);
+      if (request.type === "pinTab" && collapsed.has(request.parentId)) {
+        void send({ type: "setFolderOpen", folderId: request.parentId, open: true });
+      }
+    },
   );
 
   // The folder menu, naming a folder in place, and the delete confirmation.
@@ -177,7 +183,14 @@
     <div class="lists">
       <div class="pinned" role="presentation" oncontextmenu={pinnedMenu}>
         {#if current.pinned.children.length === 0 && !newAtTop}
-          <div class="empty-state">
+          <div
+            class="empty-state"
+            class:drop-into={dragging.atEnd()}
+            role="presentation"
+            ondragover={(event) => dragging.overEnd(event)}
+            ondragleave={(event) => dragging.leave(root, event)}
+            ondrop={(event) => dragging.drop(root, event)}
+          >
             <h2>Nothing pinned yet</h2>
             <p>Press <kbd>{mac ? "⌘D" : "Ctrl+D"}</kbd> on a tab to pin it here. Pinned tabs stay when you close them.</p>
           </div>
@@ -204,6 +217,7 @@
         tabs={current.temporary}
         activeTabId={activeTab?.tabId}
         {mac}
+        {dragging}
         onnew={() => void send({ type: "openTemporaryTab" })}
         onfocus={(tabId) => void send({ type: "focusTemporaryTab", tabId })}
         onclose={(tabId) => void send({ type: "closeTemporaryTab", tabId })}
