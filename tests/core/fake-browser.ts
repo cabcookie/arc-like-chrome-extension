@@ -38,6 +38,7 @@ export class FakeBrowser {
   storage = new Map<string, unknown>();
   tabs = new FakeTabs(this);
   bookmarkListeners: BookmarkListener[] = [];
+  separators = new Set<string>();
   /** Each node's place among its siblings: they are listed by it. */
   private positions = new Map<string, number>();
   private nextId = 1;
@@ -60,6 +61,13 @@ export class FakeBrowser {
     this.positions.set(id, this.children(parentId).length);
     this.nodes.set(id, { id, parentId, title, url });
     this.bookmarksChanged([]);
+    return id;
+  }
+
+  /** Adds a separator at the end of the parent, as the user would. */
+  addSeparator(parentId: string): string {
+    const id = this.add(parentId, "");
+    this.separators.add(id);
     return id;
   }
 
@@ -104,6 +112,7 @@ export class FakeBrowser {
     const node = this.nodes.get(id);
     if (!node) return undefined;
     const { title, parentId, url } = node;
+    if (this.separators.has(id)) return { id, parentId, title, kind: "separator" };
     if (url !== undefined) return { id, parentId, title, kind: "bookmark", url };
     const children = this.children(id).map((child) => this.subTree(child.id)!);
     return { id, parentId, title, kind: "folder", children };
