@@ -14,6 +14,7 @@ import type {
 } from "../../src/core/adapter";
 import { FakeTabs, FakeTabAdapter } from "./fake-tabs";
 import type { TabListAdapter } from "../../src/core/tabs/adapter";
+import type { CopyUrlAdapter, FocusedTab } from "../../src/core/copy-url/adapter";
 import { FakeTabList, FakeTabListAdapter } from "./fake-tab-list";
 
 export const OTHER_BOOKMARKS = "unfiled_____";
@@ -53,6 +54,14 @@ export class FakeBrowser {
   tabs = new FakeTabs(this);
   bookmarkListeners: BookmarkListener[] = [];
   commandListeners: ((name: string) => Promise<void> | void)[] = [];
+  /** The active tab of the focused window, or undefined when no window has focus. */
+  focusedTab: FocusedTab | undefined = undefined;
+  /** The clipboard's plain text. */
+  clipboard: string | undefined = undefined;
+  /** Whether the clipboard refuses writes, as Firefox does without user activation. */
+  clipboardRefuses = false;
+  /** Every report the core sent to the sidebar, in order. */
+  sidebarReports: unknown[] = [];
   separators = new Set<string>();
   /** Each node's place among its siblings: they are listed by it. */
   private positions = new Map<string, number>();
@@ -255,6 +264,20 @@ class FakeCommands implements CommandAdapter {
   }
 }
 
+class FakeCopyUrl implements CopyUrlAdapter {
+  constructor(private readonly browser: FakeBrowser) {}
+
+  async focusedTab(): Promise<FocusedTab | undefined> {
+    const tab = this.browser.focusedTab;
+    return tab && { ...tab };
+  }
+
+  async writeText(text: string): Promise<void> {
+    if (this.browser.clipboardRefuses) throw new Error("Clipboard write was blocked");
+    this.browser.clipboard = text;
+  }
+}
+
 class FakeStorage implements StorageAdapter {
   constructor(private readonly items: Map<string, unknown>) {}
 
@@ -295,6 +318,7 @@ export class FakeAdapter implements BrowserAdapter {
   readonly lifecycle: LifecycleAdapter;
   readonly tabList: TabListAdapter;
   readonly commands: CommandAdapter;
+  readonly copyUrl: CopyUrlAdapter;
 
   constructor(readonly browser = new FakeBrowser()) {
     this.containers = new FakeContainers(browser);
@@ -305,6 +329,11 @@ export class FakeAdapter implements BrowserAdapter {
     this.lifecycle = new FakeLifecycle(browser);
     this.tabList = new FakeTabListAdapter(browser.tabList);
     this.commands = new FakeCommands(browser);
+    this.copyUrl = new FakeCopyUrl(browser);
+  }
+
+  async notifySidebar(report: unknown): Promise<void> {
+    this.browser.sidebarReports.push(structuredClone(report));
   }
 
   onMessage(handler: MessageHandler): void {
