@@ -50,3 +50,21 @@ describe("after the extension reloads", () => {
     expect(binding?.title).toBe("Claude Code");
   });
 });
+
+describe("when the tab drifts after the reload, before the new core starts", () => {
+  it("gets its page's own title back once the core starts", async () => {
+    const setup = await pinnedStarted();
+    const entryId = setup.add("ARC-77 session", ENTRY_URL);
+    await setup.pinned.open(entryId);
+    const [tabId] = setup.browser.tabs.open.keys();
+    setup.browser.tabs.navigate(tabId!, ENTRY_URL, "Claude Code");
+    await expect.poll(() => setup.browser.tabs.open.get(tabId!)?.title).toBe("ARC-77 session");
+    setup.browser.reloadExtension();
+    setup.browser.tabs.navigate(tabId!, "https://claude.ai/code/session_2");
+
+    const { browser } = await pinnedStarted(new FakeAdapter(setup.browser));
+
+    await expect.poll(() => browser.tabs.open.get(tabId!)?.title).toBe("Claude Code");
+    expect(browser.tabTitles.calls.at(-1)).toEqual({ op: "restore", tabId });
+  });
+});

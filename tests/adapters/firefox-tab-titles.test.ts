@@ -47,6 +47,18 @@ describe("the Firefox adapter's tab titles", () => {
     expect(browser.scripting.executeScript).toHaveBeenCalledWith({ target: { tabId: 7 }, func: restoreInPage });
   });
 
+  it("hands the restore script the name the page shows and the kept title, for a page whose script's state is gone (ARC-77)", async () => {
+    browser.scripting.executeScript.mockResolvedValue([{ result: undefined }]);
+
+    await new FirefoxAdapter().tabTitles.restore(7, { name: "ARC-76 session", ownTitle: "Claude Code" });
+
+    expect(browser.scripting.executeScript).toHaveBeenCalledWith({
+      target: { tabId: 7 },
+      func: restoreInPage,
+      args: ["ARC-76 session", "Claude Code"],
+    });
+  });
+
   it("resolves where Firefox runs no script, so the tab keeps its title", async () => {
     browser.scripting.executeScript.mockRejectedValue(new Error("Missing host permission for the tab"));
 

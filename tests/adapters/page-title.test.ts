@@ -102,6 +102,20 @@ describe("after the extension reloaded (ARC-77)", () => {
     expect(document.title).toBe("(1) Claude Code");
   });
 
+  it("gives a page whose script's state is gone the kept title back on a restore that names what it shows", () => {
+    restoreInPage("ARC-76 session", "Claude Code");
+
+    expect(document.title).toBe("Claude Code");
+  });
+
+  it("leaves a page whose script's state is gone as it is when it shows another title", () => {
+    document.title = "Pull request #12";
+
+    restoreInPage("ARC-76 session", "Claude Code");
+
+    expect(document.title).toBe("Pull request #12");
+  });
+
   it("ignores the kept title on a page that shows its own title", () => {
     document.title = "Pull request #12";
     nameInPage("ARC-76 session", "Claude Code");
