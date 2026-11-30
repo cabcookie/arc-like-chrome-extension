@@ -3,6 +3,7 @@
   import type { SidebarChannel, SidebarRequest } from "../../core/sidebar/channel";
   import type { SidebarState } from "../../core/sidebar/state";
   import Header from "./Header.svelte";
+  import { reuseUnchanged } from "./reuse";
   import SpaceIcons from "./SpaceIcons.svelte";
   import TemporaryTabs from "./TemporaryTabs.svelte";
   import TreeNode, { type TreeActions } from "./TreeNode.svelte";
@@ -11,11 +12,13 @@
   // the state the core sends and sends the user's actions back.
   let { channel, mac }: { channel: SidebarChannel; mac: boolean } = $props();
 
-  let current: SidebarState | undefined = $state();
+  // Raw: the state is replaced whole, never changed in place, and its unchanged
+  // parts keep their objects (reuse.ts), so only what changed is redrawn.
+  let current: SidebarState | undefined = $state.raw();
   let windowId: number | undefined = $state();
 
   onMount(() => {
-    channel.onState((next) => (current = next));
+    channel.onState((next) => (current = reuseUnchanged(current, next)));
     void channel.windowId().then((id) => (windowId = id));
   });
 
