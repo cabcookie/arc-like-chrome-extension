@@ -10,6 +10,8 @@ export class FakeTabList {
   moved: Listener<OpenTab>[] = [];
   removed: Listener<number>[] = [];
   activated: ((tabId: number, windowId: number) => void)[] = [];
+  /** The tabs reloaded, in order. */
+  reloaded: number[] = [];
   /** When set, the next create() fails, as Firefox does for a page it refuses. */
   failNextCreate = false;
   private nextId = 1;
@@ -101,6 +103,10 @@ export class FakeTabListAdapter implements TabListAdapter {
 
   async remove(tabId: number): Promise<void> {
     this.tabs.close(tabId);
+  }
+
+  async reload(tabId: number): Promise<void> {
+    this.tabs.reloaded.push(tabId);
   }
 
   onCreated(listener: (tab: OpenTab) => void): void {

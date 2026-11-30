@@ -37,6 +37,8 @@ export interface TabListAdapter {
   create(details: NewTab): Promise<OpenTab>;
   /** Closes a tab. */
   remove(tabId: number): Promise<void>;
+  /** Loads the tab's page again. */
+  reload(tabId: number): Promise<void>;
   /** Registers a listener for every new tab. */
   onCreated(listener: (tab: OpenTab) => void): void;
   /** Registers a listener for every change of a tab's URL, title or favicon. */
