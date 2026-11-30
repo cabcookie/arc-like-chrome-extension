@@ -2,17 +2,17 @@
 // Firefox clears when it restarts and when the extension reloads or updates.
 
 import type { StorageAdapter } from "../../core/adapter";
-import { firefox, type StorageArea } from "./firefox";
+import { firefox } from "./firefox";
 
 export class FirefoxStorage implements StorageAdapter {
-  constructor(private readonly area: StorageArea = firefox.storage.local) {}
+  constructor(private readonly area: "local" | "session" = "local") {}
 
   async get(key: string): Promise<unknown> {
-    const items = await this.area.get(key);
+    const items = await firefox.storage[this.area].get(key);
     return items[key];
   }
 
   async set(key: string, value: unknown): Promise<void> {
-    await this.area.set({ [key]: value });
+    await firefox.storage[this.area].set({ [key]: value });
   }
 }

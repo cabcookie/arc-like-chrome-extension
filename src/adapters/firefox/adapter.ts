@@ -14,7 +14,7 @@ export class FirefoxAdapter implements BrowserAdapter {
   readonly bookmarks = new FirefoxBookmarks();
   readonly tabs = new FirefoxTabs();
   readonly storage = new FirefoxStorage();
-  readonly session = new FirefoxStorage(firefox.storage.session);
+  readonly session = new FirefoxStorage("session");
   readonly lifecycle = new FirefoxLifecycle();
   readonly tabList = new FirefoxTabList();
 
