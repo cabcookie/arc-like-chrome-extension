@@ -33,4 +33,23 @@ describe("the core", () => {
     const work = await core.spaces.create({ name: "Work", color: "blue" });
     expect(core.spaces.active()).toEqual(work);
   });
+
+  it("creates a Space when the sidebar asks, once its Spaces have started", async () => {
+    const adapter = new FakeAdapter();
+    const started = startCore(adapter);
+
+    const space = await adapter.send({ type: "createSpace", name: "Work", color: "blue" });
+    const core = await started;
+
+    expect(space).toMatchObject({ name: "Work", color: "blue" });
+    expect(core.spaces.list()).toEqual([space]);
+  });
+
+  it("leaves a createSpace message with a wrong name or colour unanswered", () => {
+    const adapter = new FakeAdapter();
+    startCore(adapter);
+
+    expect(adapter.send({ type: "createSpace", name: 7, color: "blue" })).toBeUndefined();
+    expect(adapter.send({ type: "createSpace", name: "Work", color: "mauve" })).toBeUndefined();
+  });
 });
