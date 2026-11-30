@@ -23,6 +23,7 @@
     --accent: #0061e0;
     --danger: #c50042;
     --danger-text: #ffffff;
+    --accent-text: #ffffff;
     --scrim: rgb(21 20 26 / 0.28);
     --shadow: 0 4px 16px rgb(21 20 26 / 0.18);
     --page-bg: #eeeef2;
@@ -42,6 +43,7 @@
       --accent: #00ddff;
       --danger: #ff848b;
       --danger-text: #1c1b22;
+      --accent-text: #1c1b22;
       --scrim: rgb(0 0 0 / 0.45);
       --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
       --page-bg: #15141a;
@@ -63,6 +65,7 @@
     --accent: #00ddff;
     --danger: #ff848b;
     --danger-text: #1c1b22;
+    --accent-text: #1c1b22;
     --scrim: rgb(0 0 0 / 0.45);
     --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
     --page-bg: #15141a;
@@ -229,6 +232,7 @@
   }
   .dialog h2 { font-size: 14px; margin: 0 0 8px; }
   .dialog p { margin: 0 0 8px; color: var(--text-muted); }
+  .dialog .warning { color: var(--danger); font-weight: 600; }
   .dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
   .button { height: 28px; padding: 0 12px; border-radius: 6px; background: var(--field); }
   .button.danger { background: var(--danger); color: var(--danger-text); font-weight: 600; }
@@ -249,13 +253,80 @@
   }
   .toast span { flex: 1; }
   .toast button { color: inherit; font-weight: 600; text-decoration: underline; }
+  /* Link copied: the copy button shows a check, and a short label under it. */
+  .header { position: relative; }
+  .icon-button.done { color: var(--accent); }
+  .bubble {
+    position: absolute;
+    top: 38px;
+    right: 30px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 12px;
+    white-space: nowrap;
+    box-shadow: var(--shadow);
+  }
+  /* Menus: the sidebar's own, opened by right-click or the ⋯ button. */
+  .anchor { position: relative; }
+  .menu {
+    position: absolute;
+    z-index: 1;
+    min-width: 168px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .menu button { display: flex; width: 100%; height: 28px; align-items: center; padding: 0 8px; border-radius: 4px; text-align: start; }
+  .menu button:hover, .menu button.hovered { background: var(--hover); }
+  .menu .destructive { color: var(--danger); }
+  .menu hr { margin: 4px 2px; border: 0; border-top: 1px solid var(--line); }
+  .row .actions.shown { display: flex; }
+
+  /* Naming a folder in place: a field inside the row. */
+  .inline-field {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--surface);
+    box-shadow: 0 0 0 2px var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .placeholder { color: var(--text-closed); }
+  .selected-text { background: var(--accent); color: var(--bg); padding: 0 1px; }
+  /* Creating and editing a Space: a card over the sidebar, with a name and a colour. */
+  .field-label { display: block; margin: 0 0 4px; font-weight: 600; font-size: 12px; color: var(--text-muted); }
+  .field {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    margin: 0 0 12px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: var(--field);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 2px; }
+  .swatch { width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
+  .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c); }
+  .button.primary { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .space.pressed { background: var(--selected); }
 </style>
 </head>
 <body>
 
 <header class="intro" data-annotation>
-  <h1>Sidebar proposal (ARC-22)</h1>
-  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px. Page titles, folder and Space names, addresses and favicons are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
+  <h1>Sidebar proposal (ARC-22, ARC-26)</h1>
+  <p>Frames 1 to 5 are approved (ARC-24, ARC-25); frames 6 to 12 are new and wait for approval.</p>
+  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px. Page titles, folder names, addresses, favicons and every Space name but the first Space's, “Personal”, are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
   <p>The sidebar follows Firefox's theme, light or dark. To see the other one, pick it here:</p>
   <fieldset class="theme">
     <legend>Theme</legend>
@@ -357,7 +428,7 @@
       <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
       <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
     </div>
-    <div class="space-name" data-sample>Personal</div>
+    <div class="space-name">Personal</div>
     <div class="lists">
       <div class="empty-state">
         <h2>Nothing pinned yet</h2>
@@ -372,7 +443,7 @@
     </nav>
   </div>
   <figcaption data-annotation>
-    <b>A fresh install.</b> One Space, nothing pinned, no tab open in it yet. The Space's name is sample data; <code>sidebar.md</code> lists it as an open point.
+    <b>A fresh install.</b> One Space, “Personal”, in blue; nothing pinned, no tab open in it yet.
   </figcaption>
 </figure>
 
@@ -424,7 +495,7 @@
       <div class="dialog" role="alertdialog" aria-labelledby="delete-space-title">
         <h2 id="delete-space-title">Delete the Space “<var data-name="space">Club</var>”?</h2>
         <p>Its tabs close, and you are logged out of every site you used in it.</p>
-        <p>Its <var data-name="count">12</var> pinned tabs stay in Firefox’s bookmarks, in Other Bookmarks › Spaces › <var data-name="space">Club</var>.</p>
+        <p class="warning">Its <var data-name="count">12</var> pinned tabs are deleted with it. You cannot undo this.</p>
         <div class="buttons"><button class="button">Cancel</button><button class="button danger">Delete Space</button></div>
       </div>
     </div>
@@ -436,7 +507,7 @@
     </nav>
   </div>
   <figcaption data-annotation>
-    <b>Deleting a Space.</b> The proposal keeps the Space's bookmark folder, so no pinned tab is lost; the user deletes the folder in Firefox's bookmarks if they want it gone.
+    <b>Deleting a Space.</b> The Space's bookmark folder is deleted with it, with every pinned tab in it (ARC-25); the confirmation says how many. Its container goes too, with its cookies and logins.
   </figcaption>
 </figure>
 
@@ -469,7 +540,255 @@
     </nav>
   </div>
   <figcaption data-annotation>
-    <b>Unpinning, with undo.</b> <kbd>⌘D</kbd> on a pinned tab moved “Calendar” to the temporary tabs. The bar stays for 5 seconds; Undo pins it again in the same place.
+    <b>Unpinning, with undo.</b> <kbd>⌘D</kbd> on the pinned tab “Calendar” opened Firefox's Edit bookmark panel, and its Remove button unpinned the tab: it moved to the temporary tabs, and this bar followed. The bar stays for 5 seconds; Undo pins it again in the same place.
+  </figcaption>
+</figure>
+
+<!-- 6. Link copied -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button done" title="Copy link"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+      <div class="bubble" role="status" data-state="link-copied">Link copied</div>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry open"><div class="row active"><span class="favicon" data-sample style="--c:#6b4fbb">D</span><span class="open-dot"></span><span class="title" data-sample>Add-ons · MDN</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Link copied.</b> After a click on Copy link, or <kbd>⌥⇧C</kbd> anywhere: the button shows a check and “Link copied” shows under it, both for 2 seconds.
+  </figcaption>
+</figure>
+
+<!-- 7. Folder actions -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+        <li class="folder" aria-expanded="false"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Add-on project</span></div></li>
+        <li class="folder anchor" aria-expanded="true">
+          <div class="row active"><svg class="chevron" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Team</span>
+            <span class="actions shown"><button class="icon-button" title="Folder actions"><svg viewBox="0 0 16 16"><circle cx="4" cy="8" r=".75"/><circle cx="8" cy="8" r=".75"/><circle cx="12" cy="8" r=".75"/></svg></button></span></div>
+          <div class="menu" role="menu" data-state="folder-menu" style="top: 32px; right: 4px;">
+            <button role="menuitem">New folder</button>
+            <button role="menuitem">Rename folder</button>
+            <hr>
+            <button role="menuitem" class="destructive hovered" data-state="folder-delete-empty">Delete folder</button>
+          </div>
+        </li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Folder actions.</b> Right-click a folder, or click the ⋯ that shows on hover. The empty folder “Team” is deleted at once, without a question; a folder that holds pinned tabs asks first (frame 3). Right-click elsewhere in the pinned tabs offers New folder only, which makes a folder at the top.
+  </figcaption>
+</figure>
+
+<!-- 8. A new folder -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+        <li class="folder" aria-expanded="true">
+          <div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Team</span></div>
+          <ul>
+            <li class="folder" data-state="folder-new"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="inline-field" role="textbox" aria-label="Folder name"><span class="placeholder">Folder name</span></span></div></li>
+          </ul>
+        </li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>A new folder,</b> made with New folder on “Team”, so it sits inside it. The name is typed in place: Enter keeps it, Esc or an empty name removes the new folder again.
+  </figcaption>
+</figure>
+
+<!-- 9. Renaming a folder -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+        <li class="folder" aria-expanded="false" data-state="folder-rename"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="inline-field" role="textbox" aria-label="Folder name"><span class="selected-text" data-sample>Team</span></span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Renaming a folder.</b> The same field, with the old name selected. Enter keeps the new name, Esc keeps the old one.
+  </figcaption>
+</figure>
+
+<!-- 10. Creating a Space -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+      </ul>
+    </div>
+    <div class="scrim">
+      <div class="dialog" role="dialog" aria-labelledby="space-new-title" data-state="space-new">
+        <h2 id="space-new-title">New Space</h2>
+        <span class="field-label">Name</span>
+        <div class="field" role="textbox"><span data-sample>Family</span></div>
+        <span class="field-label">Colour</span>
+        <div class="swatches" role="radiogroup" aria-label="Colour">
+          <span class="swatch" role="radio" aria-checked="false" title="Blue" data-colour="blue" style="--c:#37adff"></span>
+          <span class="swatch" role="radio" aria-checked="true" title="Turquoise" data-colour="turquoise" style="--c:#00c79a"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Green" data-colour="green" style="--c:#51cd00"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Yellow" data-colour="yellow" style="--c:#ffcb00"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Orange" data-colour="orange" style="--c:#ff9f00"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Red" data-colour="red" style="--c:#ff613d"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Pink" data-colour="pink" style="--c:#ff4bda"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Purple" data-colour="purple" style="--c:#af51f5"></span>
+        </div>
+        <div class="buttons"><button class="button">Cancel</button><button class="button primary">Create Space</button></div>
+      </div>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add pressed" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Creating a Space,</b> after a click on the plus. The colours are Firefox's container colours; the first one no other Space uses is picked already. Enter or Create Space makes the Space and switches to it; it gets its own container and its own folder.
+  </figcaption>
+</figure>
+
+<!-- 11. The Space menu -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>example.org/club/schedule</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Club</div>
+    <div class="lists"></div>
+    <nav class="spaces anchor" aria-label="Spaces">
+      <button class="space" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space active" aria-current="true" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+      <div class="menu" role="menu" data-state="space-menu" style="bottom: 40px; left: 104px;">
+        <button role="menuitem" class="hovered">Edit Space…</button>
+        <hr>
+        <button role="menuitem" class="destructive">Delete Space…</button>
+      </div>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>The Space menu,</b> after a right-click on a Space's dot. Edit Space… renames and recolours it; Delete Space… asks first (frame 4).
+  </figcaption>
+</figure>
+
+<!-- 12. Editing a Space -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>example.org/club/schedule</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Club</div>
+    <div class="lists"></div>
+    <div class="scrim">
+      <div class="dialog" role="dialog" aria-labelledby="space-edit-title" data-state="space-edit">
+        <h2 id="space-edit-title">Edit Space</h2>
+        <span class="field-label">Name</span>
+        <div class="field" role="textbox"><span data-sample>Club</span></div>
+        <span class="field-label">Colour</span>
+        <div class="swatches" role="radiogroup" aria-label="Colour">
+          <span class="swatch" role="radio" aria-checked="false" title="Blue" data-colour="blue" style="--c:#37adff"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Turquoise" data-colour="turquoise" style="--c:#00c79a"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Green" data-colour="green" style="--c:#51cd00"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Yellow" data-colour="yellow" style="--c:#ffcb00"></span>
+          <span class="swatch" role="radio" aria-checked="true" title="Orange" data-colour="orange" style="--c:#ff9f00"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Red" data-colour="red" style="--c:#ff613d"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Pink" data-colour="pink" style="--c:#ff4bda"></span>
+          <span class="swatch" role="radio" aria-checked="false" title="Purple" data-colour="purple" style="--c:#af51f5"></span>
+        </div>
+        <div class="buttons"><button class="button">Cancel</button><button class="button primary">Save</button></div>
+      </div>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space active" aria-current="true" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Editing a Space:</b> its name and its colour, in the same card. Save changes the container's name and colour too, and the name of the Space's folder in Firefox's bookmarks.
   </figcaption>
 </figure>
 
