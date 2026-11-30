@@ -206,6 +206,17 @@ test("an added expected value is no weakening", (t) => {
   assert.equal(repo.check().status, 0);
 });
 
+test("test code inside a string is no test, no skip and no assertion", (t) => {
+  const repo = repository(t, {
+    "tests/cases.test.mjs": `const removed = ['it("old")', "expect(a).toBe(1)"];\n`,
+  });
+  repo.commit({
+    "tests/cases.test.mjs": `const added = ['it.skip("new")', "xit(", "{ skip: true }"];\n`,
+  });
+  const result = repo.check();
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test("a change outside the test files is never flagged", (t) => {
   const repo = repository(t, { "src/core.ts": 'export const a = () => expect(1).toBe(1);\nit("x");\n' });
   repo.commit({ "src/core.ts": "export const a = 1;\n" });
