@@ -1,22 +1,28 @@
 import type { Tab, TabAdapter } from "../../src/core/adapter";
 import type { FakeBrowser } from "./fake-browser";
 
-/** The fake browser's open tabs, with the one that has focus. */
+/**
+ * The fake browser's open tabs, with the one that has focus. Every tab is
+ * also in the browser's tab list, as Firefox's one tabs API shows the same
+ * tabs to every part of the adapter.
+ */
 export class FakeTabs {
   open = new Map<number, Tab>();
   focused: number | undefined;
   removedListeners: ((tabId: number) => void)[] = [];
   updatedListeners: ((tab: Tab) => void)[] = [];
-  private nextId = 1;
 
-  constructor(private readonly browser: FakeBrowser) {}
+  constructor(private readonly browser: FakeBrowser) {
+    browser.tabList.removed.push((id) => this.forget(id));
+  }
 
   /** Opens a tab, as the user or the extension would. */
   add(url: string, containerId: string): Tab {
     if (containerId !== "firefox-default" && !this.browser.containers.has(containerId)) {
       throw new Error(`No container ${containerId}`);
     }
-    const tab: Tab = { id: this.nextId++, windowId: 1, containerId, url };
+    const listed = this.browser.tabList.add(url, containerId === "firefox-default" ? undefined : containerId);
+    const tab: Tab = { id: listed.id, windowId: 1, containerId, url };
     this.open.set(tab.id, tab);
     return { ...tab };
   }
@@ -30,27 +36,33 @@ export class FakeTabs {
     if (!tab) throw new Error(`No tab ${id}`);
     const shown: Tab = { ...tab, url, ...(title === undefined ? {} : { title }) };
     this.open.set(id, shown);
+    this.browser.tabList.update(id, title === undefined ? { url } : { url, title });
     for (const listener of this.updatedListeners) listener({ ...shown });
   }
 
   /** Closes a tab, as the user would with Cmd+W. */
   close(id: number): void {
-    if (!this.open.delete(id)) throw new Error(`No tab ${id}`);
-    if (this.focused === id) this.focused = undefined;
-    for (const listener of this.removedListeners) listener(id);
+    if (!this.open.has(id)) throw new Error(`No tab ${id}`);
+    this.browser.tabList.close(id);
   }
 
   /** Each tab gets a new id, as after a restart of Firefox; listeners are gone. */
   restart(): void {
+    const ids = this.browser.tabList.renumber();
     const tabs = [...this.open.values()];
     this.open.clear();
     this.removedListeners = [];
     this.updatedListeners = [];
-    this.nextId += 100;
     for (const tab of tabs) {
-      const id = this.nextId++;
+      const id = ids.get(tab.id)!;
       this.open.set(id, { ...tab, id });
     }
+  }
+
+  private forget(id: number): void {
+    if (!this.open.delete(id)) return;
+    if (this.focused === id) this.focused = undefined;
+    for (const listener of this.removedListeners) listener(id);
   }
 }
 

@@ -1,0 +1,48 @@
+// The part of the browser adapter that reports open tabs and opens and closes
+// them, for the temporary tabs and the adoption of tabs (requirements 2, 9).
+
+/** An open tab, as the temporary tabs see it. */
+export interface OpenTab {
+  /** The browser's id for the tab, valid until the browser restarts. */
+  id: number;
+  windowId: number;
+  /** The tab's position in its window, from 0. */
+  index: number;
+  /** Whether the tab is the active one in its window. */
+  active: boolean;
+  /**
+   * The container the tab is in (Firefox's `cookieStoreId`), or undefined when
+   * it is in the browser's default store, outside every container.
+   */
+  containerId: string | undefined;
+  url: string;
+  title: string;
+  favIconUrl: string | undefined;
+}
+
+/** Where and how to open a new tab. */
+export interface NewTab {
+  containerId: string;
+  /** The page to open; the browser's new tab page without one. */
+  url?: string;
+  windowId?: number;
+  index?: number;
+  active: boolean;
+}
+
+export interface TabListAdapter {
+  /** Every open tab. */
+  all(): Promise<OpenTab[]>;
+  /** Opens a tab and returns it. */
+  create(details: NewTab): Promise<OpenTab>;
+  /** Closes a tab. */
+  remove(tabId: number): Promise<void>;
+  /** Registers a listener for every new tab. */
+  onCreated(listener: (tab: OpenTab) => void): void;
+  /** Registers a listener for every change of a tab's URL, title or favicon. */
+  onUpdated(listener: (tab: OpenTab) => void): void;
+  /** Registers a listener for every tab moved within or between windows. */
+  onMoved(listener: (tab: OpenTab) => void): void;
+  /** Registers a listener for every tab that closes. */
+  onRemoved(listener: (tabId: number) => void): void;
+}
