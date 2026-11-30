@@ -1,5 +1,6 @@
-// Tests of the alpha plan (ARC-8): a push to main makes an alpha only when it
-// changes the product since the last alpha, and then names the next tag.
+// Tests of the alpha plan (ARC-8, ARC-65): a run on main makes an alpha only
+// when the product changed since the last alpha and the alpha budget allows
+// one, and then names the next tag.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { lastAlphaTag, planAlpha } from "./plan.mjs";
+import { ALPHA_INTERVAL_MINUTES, lastAlphaTag, planAlpha } from "./plan.mjs";
 
 const PLAN = join(dirname(fileURLToPath(import.meta.url)), "plan.mjs");
 
@@ -42,6 +43,42 @@ test("the last alpha is the highest alpha tag by version, then by number", () =>
     "v0.1.0-alpha.10",
   );
   assert.equal(lastAlphaTag(["v0.10.0-alpha.1", "v0.9.0-alpha.7"]), "v0.10.0-alpha.1");
+});
+
+test("alphas keep 90 minutes apart, so at most 16 a day use addons.mozilla.org's 24 submissions", () => {
+  assert.equal(ALPHA_INTERVAL_MINUTES, 90);
+  assert.equal(Math.ceil((24 * 60) / ALPHA_INTERVAL_MINUTES), 16);
+});
+
+const change = { base: "0.1.0", tags: ["v0.1.0-alpha.2"], changedPaths: ["src/a.ts"] };
+const at = (time) => new Date(`2026-12-01T${time}:00Z`);
+
+test("a product change within 90 minutes of the last alpha waits until they have passed", () => {
+  assert.deepEqual(planAlpha({ ...change, lastAlphaAt: at("10:00"), now: at("11:00") }), {
+    release: false,
+    waitUntil: "2026-12-01T11:30:00.000Z",
+    reason: "budget",
+  });
+  assert.equal(planAlpha({ ...change, lastAlphaAt: at("10:00"), now: at("11:30") }).release, true);
+  assert.equal(planAlpha({ ...change, lastAlphaAt: at("08:00"), now: at("11:00") }).tag, "v0.1.0-alpha.3");
+});
+
+test("after a throttled signing, the next alpha waits until addons.mozilla.org accepts it again", () => {
+  assert.deepEqual(
+    planAlpha({ ...change, lastAlphaAt: at("08:00"), throttledUntil: at("13:05"), now: at("11:00") }),
+    { release: false, waitUntil: "2026-12-01T13:05:00.000Z", reason: "throttled" },
+  );
+  assert.equal(
+    planAlpha({ ...change, lastAlphaAt: at("08:00"), throttledUntil: at("10:59"), now: at("11:00") }).release,
+    true,
+  );
+});
+
+test("without a product change there is nothing to wait for", () => {
+  assert.deepEqual(
+    planAlpha({ ...change, changedPaths: ["docs/releases.md"], lastAlphaAt: at("10:59"), now: at("11:00") }),
+    { release: false },
+  );
 });
 
 /** A git repository in a temporary folder, with `files` committed. */
