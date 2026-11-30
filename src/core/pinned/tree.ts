@@ -15,6 +15,8 @@ export interface PinnedEntry {
   open: boolean;
   /** The bound tab's id; set only while the entry is open. */
   tabId?: number;
+  /** The bound tab's favicon, when it has one; the sidebar's state sets it. */
+  favIconUrl?: string;
   /** Whether the bound tab shows another page than the entry's (requirement 4). */
   drifted: boolean;
   /** The page the drifted bound tab shows; set only while the entry is drifted. */

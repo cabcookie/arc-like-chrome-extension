@@ -99,6 +99,11 @@ export class TemporaryTabs {
     return tabId;
   }
 
+  /** The favicon of any open tab, when it has one. */
+  favicon(tabId: number): string | undefined {
+    return this.tabs.get(tabId)?.favIconUrl;
+  }
+
   /** The tab each window shows, with its address, by window id. */
   activeTabs(): { windowId: number; tabId: number; url: string }[] {
     return [...this.tabs.values()]

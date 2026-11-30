@@ -2,7 +2,7 @@
 
 import type { SpaceColor } from "../adapter";
 import type { Pinned } from "../pinned/pinned";
-import type { PinnedFolder } from "../pinned/tree";
+import type { PinnedFolder, PinnedNode } from "../pinned/tree";
 import type { Spaces } from "../spaces/spaces";
 import type { FolderState } from "./folders";
 import type { TemporaryTab, TemporaryTabs } from "../tabs/temporary";
@@ -43,9 +43,19 @@ export async function sidebarState({ spaces, pinned, temporaryTabs, folders }: S
   return {
     spaces: spaces.list().map(({ id, name, color }) => ({ id, name, color })),
     activeSpaceId: active.id,
-    pinned: tree,
+    pinned: withFavicons(tree, (tabId) => temporaryTabs.favicon(tabId)),
     collapsed: folders.list(),
     temporary: temporaryTabs.list(),
     activeTabs: temporaryTabs.activeTabs(),
   };
+}
+
+/** The tree with each open entry's favicon, read from its bound tab. */
+function withFavicons(folder: PinnedFolder, favicon: (tabId: number) => string | undefined): PinnedFolder {
+  const children = folder.children.map((node): PinnedNode => {
+    if (node.kind === "folder") return withFavicons(node, favicon);
+    const favIconUrl = node.tabId === undefined ? undefined : favicon(node.tabId);
+    return favIconUrl === undefined ? node : { ...node, favIconUrl };
+  });
+  return { ...folder, children };
 }
