@@ -251,3 +251,34 @@ describe("undoing an import", () => {
     await expect(adapter.send({ type: "undoImport", importId })).rejects.toThrow();
   });
 });
+
+// ARC-63: the Space's folder can be gone when an import starts, for example
+// after Firefox's first-run import of its default bookmarks erased it.
+describe("importing into a Space whose folder is gone", () => {
+  it("recreates the Space's folder under the root folder and copies into it", async () => {
+    const { adapter, browser, core, work, source } = await withFolder();
+    browser.removeTree(work.folderId);
+
+    await adapter.send({ type: "importFolder", spaceId: work.id, folderId: source });
+
+    const repaired = core.spaces.list().find((s) => s.id === work.id)!;
+    expect(repaired.folderId).not.toBe(work.folderId);
+    expect(browser.nodes.get(repaired.folderId)).toMatchObject({ title: "Work", parentId: core.spaces.rootFolderId() });
+    expect(titles(browser.subTree(repaired.folderId))).toEqual(["Team wiki", "Travel", "Expenses"]);
+  });
+
+  it("recreates the root folder too, and still leaves the imported folder as it was", async () => {
+    const { adapter, browser, core, work, source } = await withFolder();
+    const before = structuredClone(browser.subTree(source));
+    browser.removeTree(core.spaces.rootFolderId());
+
+    await adapter.send({ type: "importFolder", spaceId: work.id, folderId: source });
+
+    const roots = browser.children(OTHER_BOOKMARKS).filter((n) => n.title === "Spaces" && n.url === undefined);
+    expect(roots).toHaveLength(1);
+    const repaired = core.spaces.list().find((s) => s.id === work.id)!;
+    expect(browser.nodes.get(repaired.folderId)?.parentId).toBe(roots[0]!.id);
+    expect(titles(browser.subTree(repaired.folderId))).toEqual(["Team wiki", "Travel", "Expenses"]);
+    expect(browser.subTree(source)).toEqual(before);
+  });
+});
