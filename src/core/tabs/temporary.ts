@@ -3,6 +3,7 @@
 
 import type { BrowserAdapter } from "../adapter";
 import type { Spaces } from "../spaces/spaces";
+import type { OpenTab } from "./adapter";
 
 /** A temporary tab, as the sidebar lists it. */
 export interface TemporaryTab {
@@ -20,18 +21,51 @@ export interface BoundTabIds {
 /** No tab is bound: what the core passes until pinned entries bind tabs. */
 export const NO_BOUND_TABS: BoundTabIds = { has: () => false };
 
+const toTemporary = ({ id, title, url, favIconUrl }: OpenTab): TemporaryTab => ({
+  id,
+  title,
+  url,
+  favIconUrl,
+});
+
 export class TemporaryTabs {
+  /** Every open tab, by id, as the last event told. */
+  private readonly open = new Map<number, OpenTab>();
+  private readonly started: Promise<void>;
+  private markStarted!: () => void;
+
+  /**
+   * Registers the tab listeners at once, so no event is lost; events that
+   * come before start() has read the open tabs are applied after it.
+   */
   constructor(
     private readonly adapter: BrowserAdapter,
     private readonly spaces: Spaces,
     private readonly bound: BoundTabIds = NO_BOUND_TABS,
-  ) {}
+  ) {
+    this.started = new Promise((resolve) => (this.markStarted = resolve));
+    const { tabList } = adapter;
+    const put = (tab: OpenTab) => void this.started.then(() => this.open.set(tab.id, tab));
+    tabList.onCreated(put);
+    tabList.onUpdated(put);
+    tabList.onMoved(put);
+    tabList.onRemoved((tabId) => void this.started.then(() => this.open.delete(tabId)));
+  }
 
   /** Reads the open tabs. Call once, after the Spaces have started. */
-  async start(): Promise<void> {}
+  async start(): Promise<void> {
+    for (const tab of await this.adapter.tabList.all()) this.open.set(tab.id, tab);
+    this.markStarted();
+  }
 
   /** The active Space's temporary tabs, newest first. */
   list(): TemporaryTab[] {
-    return [];
+    const containerId = this.spaces.active()?.containerId;
+    if (containerId === undefined) return [];
+    // Tab ids grow as tabs open, so the highest id is the newest tab.
+    return [...this.open.values()]
+      .filter((tab) => tab.containerId === containerId && !this.bound.has(tab.id))
+      .sort((a, b) => b.id - a.id)
+      .map(toTemporary);
   }
 }
