@@ -51,6 +51,19 @@ export class FakeTabList {
     for (const listener of this.removed) listener(id);
   }
 
+  /** Gives every tab a new id, as a restart of Firefox does; returns the new id of each. */
+  renumber(): Map<number, number> {
+    const ids = new Map<number, number>();
+    const tabs = [...this.open.values()];
+    this.open.clear();
+    this.nextId += 100;
+    for (const tab of tabs) {
+      ids.set(tab.id, this.nextId);
+      this.open.set(this.nextId, { ...tab, id: this.nextId++ });
+    }
+    return ids;
+  }
+
   private get(id: number): OpenTab {
     const tab = this.open.get(id);
     if (!tab) throw new Error(`No tab ${id}`);

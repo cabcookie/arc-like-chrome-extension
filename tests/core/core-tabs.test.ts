@@ -56,14 +56,23 @@ describe("the core's temporary tabs", () => {
     expect(core.adoption.enabled()).toBe(true);
   });
 
-  it("leaves out the bound tabs it is given", async () => {
+  it("leaves out the bound tab of an entry it opened, and lists it again once unpinned", async () => {
     const adapter = new FakeAdapter();
-    const core = await startCore(adapter, { boundTabs: { has: (id) => id === 1 } });
+    const core = await startCore(adapter);
     const work = await core.spaces.create({ name: "Work", color: "blue" });
-    adapter.browser.tabList.add("https://bound.example/", work.containerId);
+    const docs = adapter.browser.add(work.folderId, "Docs", "https://docs.example/");
     adapter.browser.tabList.add("https://temporary.example/", work.containerId);
+    await core.pinned.open(docs);
     await settled();
 
     expect(core.temporaryTabs.list().map((t) => t.url)).toEqual(["https://temporary.example/"]);
+
+    adapter.browser.removeTree(docs);
+    await settled();
+
+    expect(core.temporaryTabs.list().map((t) => t.url)).toEqual([
+      "https://docs.example/",
+      "https://temporary.example/",
+    ]);
   });
 });
