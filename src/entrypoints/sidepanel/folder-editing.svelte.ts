@@ -5,7 +5,7 @@
 
 import type { CreateFolderRequest, DeleteFolderRequest, RenameFolderRequest, SetFolderOpenRequest } from "../../core/sidebar/messages";
 import type { PinnedFolder } from "../../core/pinned/tree";
-import type { MenuItem } from "./Menu.svelte";
+import type { MenuItem } from "./menu-item";
 import { pinnedIn } from "./folder-words";
 
 type FolderRequest = CreateFolderRequest | RenameFolderRequest | DeleteFolderRequest | SetFolderOpenRequest;

@@ -1,13 +1,9 @@
-<script module lang="ts">
-  /** A menu item, or "line": the thin line that sets destructive items apart. */
-  export type MenuItem = { label: string; destructive?: boolean; run: () => void } | "line";
-</script>
-
 <script lang="ts">
   // The sidebar's own menu (ARC-48, frame 7 of the mock-up approved in
   // ARC-35): a small card at the pointer, with destructive items in red below
   // a line. Arrows move, Enter runs, Esc and a click outside close it.
   import { onMount } from "svelte";
+  import type { MenuItem } from "./menu-item";
 
   let {
     items,

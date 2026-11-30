@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
-import Menu, { type MenuItem } from "../../src/entrypoints/sidepanel/Menu.svelte";
+import Menu from "../../src/entrypoints/sidepanel/Menu.svelte";
+import type { MenuItem } from "../../src/entrypoints/sidepanel/menu-item";
 import { click } from "./fake-channel";
 import { mountAlone, press } from "./mount";
 
