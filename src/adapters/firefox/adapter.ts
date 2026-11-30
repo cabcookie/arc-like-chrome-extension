@@ -5,11 +5,13 @@ import { FirefoxBookmarks } from "./bookmarks";
 import { FirefoxContainers } from "./containers";
 import { firefox } from "./firefox";
 import { FirefoxStorage } from "./storage";
+import { FirefoxTabs } from "./tabs";
 import { FirefoxTabList } from "./tab-list";
 
 export class FirefoxAdapter implements BrowserAdapter {
   readonly containers = new FirefoxContainers();
   readonly bookmarks = new FirefoxBookmarks();
+  readonly tabs = new FirefoxTabs();
   readonly storage = new FirefoxStorage();
   readonly tabList = new FirefoxTabList();
 

@@ -33,7 +33,7 @@ describe("the Firefox build", () => {
     });
   });
 
-  it("asks only for the permissions Spaces and their tabs need, all approved in ARC-11", () => {
+  it("asks only for the permissions Spaces, pinned entries and temporary tabs need, all approved in ARC-11", () => {
     expect([...((manifest.permissions as string[] | undefined) ?? [])].sort()).toEqual([
       "bookmarks",
       "contextualIdentities",

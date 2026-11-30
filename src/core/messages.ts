@@ -7,6 +7,12 @@ export type CoreRequest = { type: "getState" };
 /** Asks the core to create a Space; the answer is the new Space. */
 export type CreateSpaceRequest = { type: "createSpace"; name: string; color: SpaceColor };
 
+/** Asks for the active Space's pinned tree; the answer is the tree, or null without a Space. */
+export type PinnedTreeRequest = { type: "pinnedTree" };
+
+/** Asks the core to open a pinned entry as its bound tab, or focus that tab. */
+export type OpenEntryRequest = { type: "openEntry"; entryId: string };
+
 export interface CoreState {
   name: string;
 }
@@ -26,4 +32,12 @@ export function isCreateSpaceRequest(message: unknown): message is CreateSpaceRe
     typeof message.name === "string" &&
     (SPACE_COLORS as readonly unknown[]).includes(message.color)
   );
+}
+
+export function isPinnedTreeRequest(message: unknown): message is PinnedTreeRequest {
+  return ofType(message, "pinnedTree");
+}
+
+export function isOpenEntryRequest(message: unknown): message is OpenEntryRequest {
+  return ofType(message, "openEntry") && typeof message.entryId === "string";
 }
