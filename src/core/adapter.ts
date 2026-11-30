@@ -95,8 +95,12 @@ export interface BookmarkAdapter {
   folderExists(id: string): Promise<boolean>;
   /** The node with everything below it, or undefined when there is none. */
   subTree(id: string): Promise<BookmarkNode | undefined>;
+  /** Every bookmark, folder and separator, below the browser's root folder, which is the node returned. */
+  tree(): Promise<BookmarkNode>;
   /** Creates a bookmark in a folder, at an index in it (at its end without one), and returns its id. */
   create(bookmark: { parentId: string; index?: number; title: string; url: string }): Promise<string>;
+  /** Removes a bookmark, a separator or an empty folder; a folder that holds anything is refused. */
+  remove(id: string): Promise<void>;
   /** Moves a node into a folder, at an index in it (at its end without one). */
   move(id: string, destination: { parentId: string; index?: number }): Promise<void>;
   /** Registers a listener for every bookmark change. */

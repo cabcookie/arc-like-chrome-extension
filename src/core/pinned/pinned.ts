@@ -10,6 +10,7 @@ import type { Spaces } from "../spaces/spaces";
 import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
 import { drifted } from "./drift";
 import { pinSpace } from "./pin-filter";
+import { copyContents, deleteCopies, importableFolder, importableFolders, ImportUndos, type ImportFolder } from "./import";
 import { UNDO_MS, Undos } from "./undo";
 import { findBelow, toPinnedTree, type PinnedEntry, type PinnedFolder, type PinnedNode } from "./tree";
 
@@ -55,6 +56,12 @@ export class Pinned {
   private readonly session: BrowserSession;
   /** The unpins that can still be undone. */
   private readonly undos = new Undos();
+  /** The imports that can still be undone. */
+  private readonly imports = new ImportUndos();
+  /** The bookmarks an import created whose creation the browser has not reported yet: they are no pins. */
+  private readonly copies = new Set<string>();
+  /** While an import or its undo runs, its many bookmark changes tell the listeners once, at its end. */
+  private quiet = false;
 
   /**
    * Registers the core's listeners at once, so an event that wakes the
@@ -68,7 +75,7 @@ export class Pinned {
     adapter.bookmarks.onChanged(() => {
       this.changes++;
       this.cached = undefined;
-      this.changed();
+      if (!this.quiet) this.changed();
     });
     adapter.bookmarks.onRemoved((removed) => {
       if (removed.removedIds.some((id) => this.bindings.has(id))) void this.serial(() => this.unpin(removed));
@@ -227,7 +234,7 @@ export class Pinned {
    * closed and unchanged (ARC-40).
    */
   private async pin(bookmark: CreatedBookmark): Promise<void> {
-    if (this.bindings.has(bookmark.id)) return;
+    if (this.bindings.has(bookmark.id) || this.copies.delete(bookmark.id)) return;
     const tab = await this.adapter.tabs.active();
     const space = pinSpace(bookmark, tab, this.spaces.list(), Date.now());
     if (!tab || !space) return;
@@ -265,6 +272,54 @@ export class Pinned {
       }
       return id;
     });
+  }
+
+  /** The bookmark folders an import can copy: every folder outside "Spaces" (ARC-59). */
+  async importableFolders(): Promise<ImportFolder[]> {
+    return importableFolders(await this.adapter.bookmarks.tree(), this.spaces.rootFolderId());
+  }
+
+  /**
+   * Copies a folder outside "Spaces" to the end of a Space's folder, as its
+   * contents, and keeps the copies for an undo of 5 seconds. The Space need
+   * not be the active one. Returns the import's id, the number of bookmarks
+   * copied, and the undo's end.
+   */
+  importFolder(spaceId: string, folderId: string): Promise<{ importId: string; count: number; undoUntil: number }> {
+    return this.serial(() =>
+      this.quietly(async () => {
+        const space = this.spaces.list().find((s) => s.id === spaceId);
+        if (!space) throw new Error(`No Space with id ${spaceId}`);
+        const { bookmarks } = this.adapter;
+        const skip = this.spaces.rootFolderId();
+        const source = importableFolder(await bookmarks.tree(), folderId, skip);
+        const copies = await copyContents(bookmarks, source, space.folderId, skip, (id) => this.copies.add(id));
+        const { importId, count, until } = this.imports.add(space.folderId, copies, Date.now());
+        return { importId, count, undoUntil: until };
+      }),
+    );
+  }
+
+  /** Deletes the copies an import made, within 5 seconds of it, and nothing else. */
+  undoImport(importId: string): Promise<void> {
+    return this.serial(() =>
+      this.quietly(async () => {
+        const imported = this.imports.take(importId, Date.now());
+        if (!imported) throw new Error(`There is no undo for ${importId}, or its time is up`);
+        await deleteCopies(this.adapter.bookmarks, imported);
+      }),
+    );
+  }
+
+  /** Runs the work with the change listeners held, and tells them once at its end. */
+  private async quietly<T>(work: () => Promise<T>): Promise<T> {
+    this.quiet = true;
+    try {
+      return await work();
+    } finally {
+      this.quiet = false;
+      this.changed();
+    }
   }
 
   /**

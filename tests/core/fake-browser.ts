@@ -26,6 +26,9 @@ import { FakeTabVisibility, FakeTabVisibilityAdapter } from "./fake-tab-visibili
 
 export const OTHER_BOOKMARKS = "unfiled_____";
 
+/** Firefox's root folder, which holds the toolbar, the menu and Other Bookmarks. */
+export const ROOT = "root________";
+
 interface FakeContainer {
   name: string;
   color: SpaceColor;
@@ -276,6 +279,18 @@ class FakeBookmarks implements BookmarkAdapter {
 
   async subTree(id: string): Promise<BookmarkNode | undefined> {
     return this.browser.subTree(id);
+  }
+
+  async tree(): Promise<BookmarkNode> {
+    const children = this.browser.children(ROOT).map((child) => this.browser.subTree(child.id)!);
+    return { id: ROOT, parentId: undefined, title: "", kind: "folder", children };
+  }
+
+  async remove(id: string): Promise<void> {
+    const node = this.browser.nodes.get(id);
+    if (!node) throw new Error(`No bookmark ${id}`);
+    if (this.browser.children(id).length > 0) throw new Error(`The folder ${id} is not empty`);
+    this.browser.removeTree(id);
   }
 
   async create({ parentId, index, title, url }: { parentId: string; index?: number; title: string; url: string }): Promise<string> {

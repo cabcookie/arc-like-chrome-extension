@@ -51,6 +51,17 @@ export class FirefoxBookmarks implements BookmarkAdapter {
     );
   }
 
+  async tree(): Promise<BookmarkNode> {
+    const [root] = await firefox.bookmarks.getTree();
+    if (!root) throw new Error("Firefox gave no bookmark tree");
+    return toNode(root);
+  }
+
+  async remove(id: string): Promise<void> {
+    // remove() rejects for a folder that is not empty.
+    await firefox.bookmarks.remove(id);
+  }
+
   async create(bookmark: { parentId: string; index?: number; title: string; url: string }): Promise<string> {
     return (await firefox.bookmarks.create(bookmark)).id;
   }

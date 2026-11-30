@@ -92,6 +92,8 @@ export interface Firefox {
     removeTree(id: string): Promise<void>;
     get(id: string): Promise<BookmarkTreeNode[]>;
     getSubTree(id: string): Promise<BookmarkTreeNode[]>;
+    getTree(): Promise<BookmarkTreeNode[]>;
+    remove(id: string): Promise<void>;
     move(id: string, destination: { parentId: string; index?: number }): Promise<BookmarkTreeNode>;
     onCreated: Event<(id: string, node: BookmarkTreeNode) => void>;
     onChanged: Event<(id: string, changes: { title?: string; url?: string }) => void>;

@@ -72,13 +72,19 @@ describe("creating a Space", () => {
 });
 
 describe("the Space menu", () => {
-  it("opens on a right-click on a Space's dot, with Edit Space…, the moves, a line and Delete Space… in red", async () => {
+  it("opens on a right-click on a Space's dot, with Edit Space…, the import, the moves, a line and Delete Space… in red", async () => {
     const { $, dot, items } = await sidebar();
 
     const event = rightClick(dot("Club"), 104, 480);
 
     expect(event.defaultPrevented).toBe(true);
-    expect(items().map((i) => i.textContent)).toEqual(["Edit Space…", "Move left", "Move right", "Delete Space…"]);
+    expect(items().map((i) => i.textContent)).toEqual([
+      "Edit Space…",
+      "Import bookmark folder…",
+      "Move left",
+      "Move right",
+      "Delete Space…",
+    ]);
     expect($("[role=menu] hr:last-of-type")?.nextElementSibling?.classList.contains("destructive")).toBe(true);
     expect($("[role=menu]")?.getAttribute("aria-label")).toBe("Club");
   });

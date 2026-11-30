@@ -178,6 +178,13 @@ const DOC_FACTS = {
     "the Space menu's Move right": /“Move right”/,
     "that the menu key or Shift+F10 opens the Space menu": /menu key or <kbd>Shift\+F10<\/kbd>/,
     "that the Space keys follow the order": /keys follow the new order/,
+    // ARC-59: importing a bookmark folder (frames 14 to 16, choices 15 to 17), in the words of docs/design/sidebar.md.
+    "the import section": /Import a bookmark folder/,
+    "the Space menu's Import bookmark folder…": /“Import bookmark folder…”/,
+    "that the folder's bookmarks are copied to the end of the pinned tabs": /copied to the end of the Space's pinned tabs/,
+    "that the folder stays unchanged": /The folder stays where it is, unchanged/,
+    "that separators and smart folders are left out": /Separators and smart folders are left out/,
+    "that the import can be undone for 5 seconds": /“Undo” for 5 seconds/,
     "the folder menu's New folder": /“New folder”/,
     "the folder menu's Rename folder": /“Rename folder”/,
     "the folder menu's Delete folder": /“Delete folder”/,

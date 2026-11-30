@@ -2,6 +2,7 @@
 
 import type { BrowserAdapter } from "../adapter";
 import { addressTarget } from "./address";
+import { isImportableFoldersRequest, isImportFolderRequest, isUndoImportRequest } from "./import-messages";
 import {
   isCloseEntryTabRequest,
   isCloseTemporaryTabRequest,
@@ -42,6 +43,9 @@ export function sidebarAction(
   if (isDeleteFolderRequest(message)) {
     return () => pinned.deleteFolder(message.id, { confirmed: message.confirmed === true });
   }
+  if (isImportableFoldersRequest(message)) return () => pinned.importableFolders();
+  if (isImportFolderRequest(message)) return () => pinned.importFolder(message.spaceId, message.folderId);
+  if (isUndoImportRequest(message)) return () => pinned.undoImport(message.importId);
   if (isCloseEntryTabRequest(message)) return () => pinned.closeTab(message.entryId);
   if (isCloseTemporaryTabRequest(message)) return () => temporaryTabs.close(message.tabId);
   if (isFocusTemporaryTabRequest(message)) return () => temporaryTabs.focus(message.tabId);

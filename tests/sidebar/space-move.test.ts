@@ -41,14 +41,21 @@ const LEFT = 5;
 const RIGHT = 21;
 
 describe("Move left and Move right in the Space menu (frame 14)", () => {
-  it("follow Edit Space… below a line, before the line and Delete Space…", async () => {
+  it("follow Edit Space… and Import bookmark folder… below a line, before the line and Delete Space…", async () => {
     const { $$, items, menuFor } = await sidebar();
 
     menuFor("Private");
 
-    expect(items().map((i) => i.textContent)).toEqual(["Edit Space…", "Move left", "Move right", "Delete Space…"]);
+    expect(items().map((i) => i.textContent)).toEqual([
+      "Edit Space…",
+      "Import bookmark folder…",
+      "Move left",
+      "Move right",
+      "Delete Space…",
+    ]);
     expect($$("[role=menu] > *").map((e) => (e.tagName === "HR" ? "line" : e.textContent))).toEqual([
       "Edit Space…",
+      "Import bookmark folder…",
       "line",
       "Move left",
       "Move right",
