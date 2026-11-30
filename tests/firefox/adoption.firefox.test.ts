@@ -45,8 +45,11 @@ async function eventually<T>(check: () => Promise<T | undefined>): Promise<T | u
 
 it("adopts a tab that opens in the default container into the active Space, and lists it", async () => {
   const space = (await firefox.sendToCore({ type: "createSpace", name: "Work", color: "blue" })) as {
+    id: string;
     containerId: string;
   };
+  // The core starts with "Personal"; the test works in its own Space.
+  await firefox.sendToCore({ type: "switchSpace", spaceId: space.id });
 
   const original = await sidebar.evaluate<FirefoxTab>(
     `browser.tabs.create({ url: ${JSON.stringify(pageUrl)} })`,
