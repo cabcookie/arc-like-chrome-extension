@@ -111,7 +111,7 @@ flowchart TD
 
 The background script owns all state; the sidebar only shows it and sends actions, so closing the panel loses nothing. Only the adapter touches `browser.*`, which keeps the core testable without a browser and makes the Chrome port an adapter swap plus a new Space design.
 
-- **Data:** pinned entries and folders are real bookmarks in the Space's folder; Space settings and the tab-to-entry bindings live in `storage.local`, rebuilt from open tabs after a restart.
+- **Data:** pinned entries and folders are real bookmarks in the Space's folder; Space settings and the tab-to-entry bindings live in `storage.local`, rebuilt from open tabs after a restart. Firefox Sync carries the bookmarks to the user's other devices, Firefox for iOS included (as plain bookmarks; iOS runs no extensions). The extension has no sync of its own; NoCentralDB is reconsidered later.
 - **Stack (proposed, open question 11):** TypeScript, WXT, Svelte, Vitest, web-ext with headless Firefox, pnpm.
 - **Gate:** `pnpm gates` runs type check, lint, unit tests, the decision log check and the extension build.
 
