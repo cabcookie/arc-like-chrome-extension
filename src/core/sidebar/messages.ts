@@ -10,10 +10,21 @@ export type SidebarStateRequest = { type: "sidebarState" };
 /** Asks the core to make another Space the active one. */
 export type SwitchSpaceRequest = { type: "switchSpace"; spaceId: string };
 
+/** Asks the core to remember a folder as expanded (open) or collapsed. */
+export type SetFolderOpenRequest = { type: "setFolderOpen"; folderId: string; open: boolean };
+
 export function isSidebarStateRequest(message: unknown): message is SidebarStateRequest {
   return ofType(message, "sidebarState");
 }
 
 export function isSwitchSpaceRequest(message: unknown): message is SwitchSpaceRequest {
   return ofType(message, "switchSpace") && typeof message.spaceId === "string";
+}
+
+export function isSetFolderOpenRequest(message: unknown): message is SetFolderOpenRequest {
+  return (
+    ofType(message, "setFolderOpen") &&
+    typeof message.folderId === "string" &&
+    typeof message.open === "boolean"
+  );
 }

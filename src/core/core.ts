@@ -12,7 +12,8 @@ import {
 } from "./messages";
 import { Pinned } from "./pinned/pinned";
 import { Spaces } from "./spaces/spaces";
-import { isSidebarStateRequest, isSwitchSpaceRequest } from "./sidebar/messages";
+import { FolderState } from "./sidebar/folders";
+import { isSetFolderOpenRequest, isSidebarStateRequest, isSwitchSpaceRequest } from "./sidebar/messages";
 import { sidebarState } from "./sidebar/state";
 import { Adoption } from "./tabs/adoption";
 import { isOpenTemporaryTabRequest, isTemporaryTabsRequest } from "./tabs/messages";
@@ -39,11 +40,12 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     has: (tabId) => pinned.isBoundTab(tabId),
   });
   const adoption = new Adoption(adapter, spaces);
-  const parts = { spaces, pinned, temporaryTabs };
+  const folders = new FolderState(adapter.storage);
+  const parts = { spaces, pinned, temporaryTabs, folders };
   const ready = spaces
     .start()
     .then(() => spaces.ensureOne())
-    .then(() => Promise.all([pinned.start(), temporaryTabs.start(), adoption.start()]));
+    .then(() => Promise.all([pinned.start(), temporaryTabs.start(), adoption.start(), folders.start()]));
 
   adapter.onMessage((message) => {
     if (isCoreRequest(message)) return Promise.resolve(state);
@@ -57,6 +59,9 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
     if (isSidebarStateRequest(message)) return ready.then(() => sidebarState(parts));
     if (isSwitchSpaceRequest(message)) return ready.then(() => spaces.switchTo(message.spaceId));
+    if (isSetFolderOpenRequest(message)) {
+      return ready.then(() => folders.setOpen(message.folderId, message.open));
+    }
     return undefined;
   });
 
