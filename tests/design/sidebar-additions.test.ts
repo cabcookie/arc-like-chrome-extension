@@ -114,4 +114,14 @@ describe("docs/design/sidebar.html, part 2", () => {
     expect(html).toMatch(/class="space active"[^>]*--c:#37adff/);
     expect(choice(3)).toMatch(/Decided/);
   });
+
+  // ARC-14: copying the URL defaults to Option+Shift+C, since Cmd+Shift+C is
+  // Firefox's own key.
+  it("names Option+Shift+C as the key that copies the link, never Cmd+Shift+C", () => {
+    for (const text of [read(), markdown()]) {
+      expect(text).not.toMatch(/⌘⇧C|Ctrl\+Shift\+C/);
+    }
+    expect(read()).toContain("<kbd>⌥⇧C</kbd>");
+    expect(markdown()).toMatch(/⌥⇧C \(Alt\+Shift\+C on Windows and Linux\)/);
+  });
 });
