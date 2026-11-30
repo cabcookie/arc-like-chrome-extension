@@ -132,10 +132,10 @@ describe("docs/design/sidebar.html, part 4", () => {
 
 describe("docs/design/sidebar.md, choices 20 and on", () => {
   it.each([20, 21, 22, 24, 25, 26, 27])(
-    "lists choice %i with its alternative and a recommendation",
+    "lists choice %i with its alternative and the owner's decision",
     (n) => {
       expect(choice(n)).toMatch(/alternative/i);
-      expect(choice(n)).toMatch(/recommend/i);
+      expect(choice(n)).toMatch(/Decided by Carsten, 2026-11-30 \(ARC-70\)/);
     },
   );
 
