@@ -127,10 +127,7 @@ export class Pinned {
 
   /** The active Space's folder as a tree, or undefined while there is no active Space. */
   tree(): Promise<PinnedFolder | undefined> {
-    return this.serial(async () => {
-      const space = this.spaces.active();
-      return space && this.read(space, { fresh: false });
-    });
+    return this.serial(async () => (this.spaces.active() ? this.readActive({ fresh: false }) : undefined));
   }
 
   /** Opens the entry as its bound tab, or focuses the bound tab when it is open. */
@@ -288,13 +285,12 @@ export class Pinned {
   importFolder(spaceId: string, folderId: string): Promise<{ importId: string; count: number; undoUntil: number }> {
     return this.serial(() =>
       this.quietly(async () => {
-        const space = this.spaces.list().find((s) => s.id === spaceId);
-        if (!space) throw new Error(`No Space with id ${spaceId}`);
+        const spaceFolderId = await this.spaces.folderOf(spaceId);
         const { bookmarks } = this.adapter;
         const skip = this.spaces.rootFolderId();
         const source = importableFolder(await bookmarks.tree(), folderId, skip);
-        const copies = await copyContents(bookmarks, source, space.folderId, skip, (id) => this.copies.add(id));
-        const { importId, count, until } = this.imports.add(space.folderId, copies, Date.now());
+        const copies = await copyContents(bookmarks, source, spaceFolderId, skip, (id) => this.copies.add(id));
+        const { importId, count, until } = this.imports.add(spaceFolderId, copies, Date.now());
         return { importId, count, undoUntil: until };
       }),
     );
@@ -399,9 +395,16 @@ export class Pinned {
 
   /** The active Space's folder, read fresh: an action never relies on a stale tree. */
   private async activeTree(): Promise<PinnedFolder> {
-    const tree = await this.read(this.activeSpace(), { fresh: true });
+    const tree = await this.readActive({ fresh: true });
     if (!tree) throw new Error("The active Space's folder is gone");
     return tree;
+  }
+
+  /** The active Space's folder; when it is gone, the Spaces recover their folders and it is read once more (ARC-63). */
+  private async readActive({ fresh }: { fresh: boolean }): Promise<PinnedFolder | undefined> {
+    const tree = await this.read(this.activeSpace(), { fresh });
+    if (tree || !(await this.spaces.recover())) return tree;
+    return this.read(this.activeSpace(), { fresh: true });
   }
 
   private activeSpace(): Space {
