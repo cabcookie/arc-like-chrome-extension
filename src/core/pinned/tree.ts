@@ -13,6 +13,8 @@ export interface PinnedEntry {
   url: string;
   /** Whether the entry has a bound tab; a closed entry has none. */
   open: boolean;
+  /** The bound tab's id; set only while the entry is open. */
+  tabId?: number;
   /** Whether the bound tab shows another page than the entry's (requirement 4). */
   drifted: boolean;
   /** The page the drifted bound tab shows; set only while the entry is drifted. */
@@ -48,11 +50,11 @@ export function toPinnedTree(
 }
 
 function toEntry(id: string, title: string, url: string, binding: Binding | undefined): PinnedEntry {
-  if (!binding || !drifted(url, binding.url)) {
-    return { kind: "entry", id, title, url, open: binding !== undefined, drifted: false };
-  }
+  if (!binding) return { kind: "entry", id, title, url, open: false, drifted: false };
+  const { tabId } = binding;
+  if (!drifted(url, binding.url)) return { kind: "entry", id, title, url, open: true, tabId, drifted: false };
   const current = { title: binding.title ?? binding.url, url: binding.url };
-  return { kind: "entry", id, title, url, open: true, drifted: true, current };
+  return { kind: "entry", id, title, url, open: true, tabId, drifted: true, current };
 }
 
 /** The node with this id below the folder, at any depth; never the folder itself. */
