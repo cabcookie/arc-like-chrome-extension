@@ -79,3 +79,16 @@ test("the landing page links to every other page", () => {
     assert.ok(html.includes(`href="${path}"`), `no link to ${path}`);
   }
 });
+
+test("the landing page footer names the licence and links to LICENSE in the repository", () => {
+  const html = read("site/index.html");
+  const footer = html.match(/<footer>([\s\S]*?)<\/footer>/);
+  assert.ok(footer, "the landing page has no footer");
+  assert.match(footer[1], /Licensed under the Apache License 2\.0/);
+  assert.ok(
+    footer[1].includes(
+      'href="https://github.com/cabcookie/browse-like-with-arc/blob/main/LICENSE"',
+    ),
+    "the footer does not link to LICENSE",
+  );
+});
