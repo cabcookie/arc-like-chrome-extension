@@ -1,5 +1,9 @@
 # Publishes the website in site/ to GitHub Pages (ARC-7). The site is plain
-# HTML and CSS, so site/ is published as it is, after its tests pass.
+# HTML and CSS, so site/ is published as it is, after its tests pass, with
+# the release pages written in at every deploy from the GitHub releases
+# (ARC-8): the alpha update manifest, the newest alpha on the install page
+# and the alpha release notes. It deploys again after every successful Alpha
+# run, so a new alpha reaches the website without a commit to main.
 name: Pages
 
 on:
@@ -11,6 +15,10 @@ on:
       - "scripts/site.test.mjs"
       - "scripts/site-check.mjs"
       - "scripts/site-check.test.mjs"
+      - "scripts/release/**"
+  workflow_run:
+    workflows: [Alpha]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +32,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -34,10 +43,16 @@ jobs:
         with:
           node-version: 22
       - name: Check the site
-        run: node --test scripts/site.test.mjs scripts/site-check.test.mjs
+        run: node --test scripts/site.test.mjs scripts/site-check.test.mjs scripts/release/site.test.mjs
+      - name: Fetch the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > releases.json
+      - name: Write the release pages
+        run: node scripts/release/site.mjs --releases releases.json --out _site
       - uses: actions/configure-pages@v5.0.0
       - uses: actions/upload-pages-artifact@v3.0.1
         with:
-          path: site
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4.0.5
