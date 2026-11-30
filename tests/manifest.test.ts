@@ -12,7 +12,7 @@ describe("the Firefox build", () => {
   let outputDir: string;
 
   beforeAll(async () => {
-    const output = await build({ outDir, logLevel: 1 });
+    const output = await build({ outDir });
     outputDir = join(outDir, "firefox-mv3");
     expect(output.manifest).toBeDefined();
     manifest = JSON.parse(

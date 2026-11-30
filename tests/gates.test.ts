@@ -14,7 +14,7 @@ describe("pnpm gates", () => {
       "pnpm typecheck",
       "pnpm lint",
       "pnpm test",
-      "pnpm decisions --check",
+      "node scripts/decisions.mjs --check",
       "pnpm build",
     ]);
   });
