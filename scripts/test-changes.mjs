@@ -7,9 +7,10 @@
 // origin/main, else main), so uncommitted changes count too, and prints every
 // flagged change and every reason, for pm to read in review.
 
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+
+import { git, resolveBase } from "./git-base.mjs";
 
 /** Files under a tests/ folder, and every *.test.* or *.spec.* script. */
 const TEST_FILE = /(?:^|\/)tests\/|\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -37,9 +38,6 @@ const SKIPS_TEST = "skips a test";
 const WEAKENS_ASSERTION = "removes an assertion or changes an expected value";
 
 export const isTestFile = (path) => TEST_FILE.test(path);
-
-const git = (args) =>
-  execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
 /** Parses `git diff -U0` output into removed and added lines with paths and line numbers. */
 export const parseDiff = (diff) => {
@@ -171,15 +169,6 @@ export const parseReasons = (log) =>
       .map((reason) => ({ commit, reason }));
   });
 
-const exists = (ref) => {
-  try {
-    git(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 const fail = (message) => {
   console.error(`repo:test-changes: ${message}`);
   process.exit(1);
@@ -190,17 +179,11 @@ const describe = ({ path, line, kind, text }) =>
 
 const main = () => {
   const { values } = parseArgs({ options: { base: { type: "string" } } });
-  const base = values.base ?? ["origin/main", "main"].find(exists);
-  if (!base || !exists(base)) {
-    fail(
-      `cannot find the base "${base ?? "origin/main"}" to compare with; run \`git fetch origin main\` (in CI: check out with fetch-depth 0)`,
-    );
-  }
-  let mergeBase;
+  let base, mergeBase;
   try {
-    mergeBase = git(["merge-base", base, "HEAD"]).trim();
-  } catch {
-    fail(`no common history with "${base}"; run \`git fetch --unshallow\` or \`git fetch origin main\``);
+    ({ base, mergeBase } = resolveBase(values.base));
+  } catch (error) {
+    fail(error.message);
   }
   const diff = git(["diff", "-M", "-U0", "--no-color", "--no-ext-diff", mergeBase, "--"]);
   const changes = findTestChanges(diff, (path) => git(["show", `${mergeBase}:${path}`]));
