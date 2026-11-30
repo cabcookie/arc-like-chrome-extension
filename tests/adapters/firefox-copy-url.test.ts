@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // The Firefox adapter's part for copying the URL (ARC-38), with the `browser`
 // object and the clipboard replaced by mocks.
 const browser = vi.hoisted(() => ({
-  runtime: { sendMessage: vi.fn() },
   tabs: { query: vi.fn() },
 }));
 
@@ -51,31 +50,5 @@ describe("the Firefox adapter's clipboard", () => {
     writeText.mockRejectedValue(new DOMException("blocked", "NotAllowedError"));
 
     await expect(new FirefoxAdapter().copyUrl.writeText("https://example.com/")).rejects.toThrow("blocked");
-  });
-});
-
-describe("the Firefox adapter's reports to the sidebar", () => {
-  const report = { type: "linkCopied", url: "https://example.com/" };
-
-  it("sends a report as a runtime message", async () => {
-    browser.runtime.sendMessage.mockResolvedValue(undefined);
-
-    await new FirefoxAdapter().notifySidebar(report);
-
-    expect(browser.runtime.sendMessage).toHaveBeenCalledWith(report);
-  });
-
-  it("resolves when no sidebar is open to receive it", async () => {
-    browser.runtime.sendMessage.mockRejectedValue(
-      new Error("Could not establish connection. Receiving end does not exist."),
-    );
-
-    await expect(new FirefoxAdapter().notifySidebar(report)).resolves.toBeUndefined();
-  });
-
-  it("rejects on any other failure", async () => {
-    browser.runtime.sendMessage.mockRejectedValue(new Error("Message manager disconnected"));
-
-    await expect(new FirefoxAdapter().notifySidebar(report)).rejects.toThrow("disconnected");
   });
 });

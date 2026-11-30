@@ -64,8 +64,6 @@ export class FakeBrowser {
   clipboard: string | undefined = undefined;
   /** Whether the clipboard refuses writes, as Firefox does without user activation. */
   clipboardRefuses = false;
-  /** Every report the core sent to the sidebar, in order. */
-  sidebarReports: unknown[] = [];
   separators = new Set<string>();
   /** Each node's place among its siblings: they are listed by it. */
   private positions = new Map<string, number>();
@@ -370,10 +368,6 @@ export class FakeAdapter implements BrowserAdapter {
     this.tabList = new FakeTabListAdapter(browser.tabList);
     this.commands = new FakeCommands(browser);
     this.copyUrl = new FakeCopyUrl(browser);
-  }
-
-  async notifySidebar(report: unknown): Promise<void> {
-    this.browser.sidebarReports.push(structuredClone(report));
   }
 
   onMessage(handler: MessageHandler): void {

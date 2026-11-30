@@ -10,7 +10,7 @@ async function pressCopyUrl(focusedTab: { url: string | undefined; private: bool
   adapter.browser.clipboard = "what the user copied before";
   adapter.browser.focusedTab = focusedTab;
   await adapter.browser.pressCommand("copy-url");
-  return adapter.browser;
+  return { clipboard: adapter.browser.clipboard, reports: adapter.reports };
 }
 
 describe("copying the current URL", () => {
@@ -48,13 +48,13 @@ describe("telling the sidebar", () => {
   it("reports the copied link to the sidebar", async () => {
     const browser = await pressCopyUrl({ url: "https://example.com/", private: false });
 
-    expect(browser.sidebarReports).toEqual([{ type: "linkCopied", url: "https://example.com/" }]);
+    expect(browser.reports).toEqual([{ type: "linkCopied", url: "https://example.com/" }]);
   });
 
   it("reports nothing when nothing was copied", async () => {
     const browser = await pressCopyUrl({ url: "about:blank", private: false });
 
-    expect(browser.sidebarReports).toEqual([]);
+    expect(browser.reports).toEqual([]);
   });
 
   it("reports nothing when the browser refused the clipboard write", async () => {
@@ -64,7 +64,7 @@ describe("telling the sidebar", () => {
     adapter.browser.clipboardRefuses = true;
 
     await expect(adapter.browser.pressCommand("copy-url")).rejects.toThrow();
-    expect(adapter.browser.sidebarReports).toEqual([]);
+    expect(adapter.reports).toEqual([]);
   });
 });
 

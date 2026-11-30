@@ -44,6 +44,6 @@ export async function copyUrl(adapter: BrowserAdapter): Promise<string | undefin
   if (url === undefined) return undefined;
   await adapter.copyUrl.writeText(url);
   const report: LinkCopiedReport = { type: "linkCopied", url };
-  await adapter.notifySidebar(report);
+  adapter.report(report);
   return url;
 }

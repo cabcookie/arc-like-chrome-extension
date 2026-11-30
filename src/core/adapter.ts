@@ -180,8 +180,6 @@ export interface CommandAdapter {
 export interface BrowserAdapter {
   /** Registers the handler for messages the sidebar sends to the core. */
   onMessage(handler: MessageHandler): void;
-  /** Sends a report to the sidebar; resolves, and the report is lost, when no sidebar is open. */
-  notifySidebar(report: unknown): Promise<void>;
   /**
    * Sends a report from the core to the sidebar, if it is open; nothing
    * happens while no page of the extension listens.

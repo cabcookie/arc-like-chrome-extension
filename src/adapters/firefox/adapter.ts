@@ -11,9 +11,6 @@ import { FirefoxStorage } from "./storage";
 import { FirefoxTabs } from "./tabs";
 import { FirefoxTabList } from "./tab-list";
 
-/** Firefox's error when no extension page listens for a runtime message. */
-const NO_RECEIVER = "Receiving end does not exist";
-
 export class FirefoxAdapter implements BrowserAdapter {
   readonly containers = new FirefoxContainers();
   readonly bookmarks = new FirefoxBookmarks();
@@ -27,15 +24,6 @@ export class FirefoxAdapter implements BrowserAdapter {
 
   onMessage(handler: MessageHandler): void {
     firefox.runtime.onMessage.addListener((message: unknown) => handler(message));
-  }
-
-  async notifySidebar(report: unknown): Promise<void> {
-    try {
-      await firefox.runtime.sendMessage(report);
-    } catch (error) {
-      // Without an open sidebar, no page listens, and the report is lost.
-      if (!(error instanceof Error && error.message.includes(NO_RECEIVER))) throw error;
-    }
   }
 
   report(message: unknown): void {
