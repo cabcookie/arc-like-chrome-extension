@@ -66,14 +66,16 @@ describe("switching Spaces", () => {
   });
 
   it("never hides a tab outside every Space: default container, other containers, private windows", async () => {
-    const { browser, core, home } = await threeSpaces();
-    const outside = browser.tabs.add("https://default.example/", "firefox-default").id;
+    const { browser, core, home, w1, w2 } = await threeSpaces();
+    // about:blank, so adoption (ARC-21) leaves the tab in the default container.
+    const outside = browser.tabs.add("about:blank", "firefox-default").id;
     browser.containers.set("firefox-container-99", { name: "Shopping", color: "red", icon: "cart" });
     const otherContainer = browser.tabs.add("https://shop.example/", "firefox-container-99").id;
     const privateTab = browser.tabList.add("https://private.example/", "firefox-private").id;
 
     await core.spaces.switchTo(home.id);
 
+    expect(browser.tabVisibility.hiddenIds()).toEqual([w1, w2]);
     for (const id of [outside, otherContainer, privateTab]) {
       expect(browser.tabVisibility.hidden.has(id), `tab ${id}`).toBe(false);
     }
