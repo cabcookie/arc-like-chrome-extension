@@ -87,6 +87,11 @@ export interface Firefox {
    */
   sendToCore(message: unknown): Promise<unknown>;
   /**
+   * Switches to a Space that has no tab yet. The switch opens a new tab in the
+   * Space (ARC-39); this closes it again, so the test starts there with none.
+   */
+  switchToEmptySpace(space: { id: string; containerId: string }): Promise<void>;
+  /**
    * Reloads the extension, as an update does while Firefox runs on, and
    * resolves once the new core answers. Firefox closes the extension's pages.
    */
@@ -195,6 +200,13 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
       await pressKey(session, await keyboard, combo);
     },
     sendToCore,
+    async switchToEmptySpace({ id, containerId }) {
+      await sendToCore({ type: "switchSpace", spaceId: id });
+      const page = await messenger!;
+      await page.evaluate(
+        `browser.tabs.query({ cookieStoreId: ${JSON.stringify(containerId)} }).then((tabs) => browser.tabs.remove(tabs.map((t) => t.id)))`,
+      );
+    },
     async reloadExtension() {
       messenger ??= openPage(extensionUrl("sidepanel.html"));
       const page = await messenger;

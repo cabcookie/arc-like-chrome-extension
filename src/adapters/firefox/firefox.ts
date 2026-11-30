@@ -31,6 +31,10 @@ export interface FirefoxTab {
   title?: string;
   incognito?: boolean;
   active?: boolean;
+  /** Whether an extension hid the tab (tabHide). */
+  hidden?: boolean;
+  /** When the tab was last active, in milliseconds since the epoch. */
+  lastAccessed?: number;
 }
 
 export interface FirefoxWindow {
@@ -92,6 +96,9 @@ export interface Firefox {
     create(details: { url: string; cookieStoreId: string; active: boolean }): Promise<FirefoxTab>;
     update(tabId: number, changes: { active: boolean } | { url: string }): Promise<FirefoxTab>;
     get(tabId: number): Promise<FirefoxTab>;
+    /** Hides the tabs and resolves with the ids it hid; needs tabHide. */
+    hide(tabIds: number[]): Promise<number[]>;
+    show(tabIds: number[]): Promise<void>;
     query(filter: { active?: boolean; lastFocusedWindow?: boolean }): Promise<FirefoxTab[]>;
     onRemoved: Event<(tabId: number, removeInfo: { windowId: number; isWindowClosing: boolean }) => void>;
     onUpdated: Event<

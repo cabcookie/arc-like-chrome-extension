@@ -66,6 +66,7 @@ export class FakeTabs {
   /** Each tab gets a new id, as after a restart of Firefox; listeners are gone. */
   restart(): void {
     const ids = this.browser.tabList.renumber();
+    this.browser.tabVisibility.renumber(ids);
     const tabs = [...this.open.values()];
     this.open.clear();
     this.dropListeners();
@@ -90,10 +91,9 @@ export class FakeTabAdapter implements TabAdapter {
   }
 
   async focus(tab: Tab): Promise<void> {
-    if (!this.browser.tabs.open.has(tab.id)) throw new Error(`No tab ${tab.id}`);
-    this.browser.tabs.focused = tab.id;
-    // Firefox reports the tab that becomes the active one, as for a click on it.
-    this.browser.tabList.activate(tab.id);
+    // Firefox reports the tab that becomes the active one, as for a click on
+    // it; use() does, and refuses a tab that is not open.
+    this.browser.tabVisibility.use(tab.id);
   }
 
   async get(id: number): Promise<Tab | undefined> {

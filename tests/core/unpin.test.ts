@@ -15,6 +15,8 @@ async function withBoundEntry() {
   const work = await core.spaces.create({ name: "Work", color: "blue" });
   // The core starts with "Personal"; the test works in its own Space.
   await core.spaces.switchTo(work.id);
+  // The switch opened a new tab in the empty Space (ARC-39); the test needs none.
+  for (const id of [...browser.tabList.open.keys()]) browser.tabList.close(id);
   const reading = browser.add(work.folderId, "Reading");
   const first = browser.add(reading, "First", "https://first.example/");
   const guide = browser.add(reading, "Guide", "https://docs.example/guide");
