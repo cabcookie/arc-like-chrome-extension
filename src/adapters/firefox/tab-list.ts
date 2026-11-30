@@ -1,23 +1,100 @@
 // Open tabs through Firefox's tabs API, for the temporary tabs and adoption.
 
+import { browser } from "wxt/browser";
 import type { NewTab, OpenTab, TabListAdapter } from "../../core/tabs/adapter";
+
+/** Firefox's default cookie store: a tab outside every container. */
+const DEFAULT_CONTAINER = "firefox-default";
+
+/** A tab as Firefox's tabs API gives it; fields are missing without permission. */
+interface FirefoxTab {
+  id?: number;
+  windowId?: number;
+  index: number;
+  active: boolean;
+  cookieStoreId?: string;
+  url?: string;
+  title?: string;
+  favIconUrl?: string;
+}
+
+interface Event<Listener, Extra = never> {
+  addListener(listener: Listener, extra?: Extra): void;
+}
+
+/** The part of Firefox's tabs API this file uses, typed as Firefox documents it. */
+interface FirefoxTabsApi {
+  query(filter: Record<string, never>): Promise<FirefoxTab[]>;
+  get(tabId: number): Promise<FirefoxTab>;
+  create(details: {
+    cookieStoreId: string;
+    url?: string;
+    windowId?: number;
+    index?: number;
+    active: boolean;
+  }): Promise<FirefoxTab>;
+  remove(tabId: number): Promise<void>;
+  onCreated: Event<(tab: FirefoxTab) => void>;
+  onUpdated: Event<
+    (tabId: number, changes: object, tab: FirefoxTab) => void,
+    { properties: ("url" | "title" | "favIconUrl")[] }
+  >;
+  onMoved: Event<(tabId: number) => Promise<void>>;
+  onAttached: Event<(tabId: number) => Promise<void>>;
+  onRemoved: Event<(tabId: number) => void>;
+}
+
+const tabs = (browser as unknown as { tabs: FirefoxTabsApi }).tabs;
+
+const toOpenTab = (tab: FirefoxTab): OpenTab => ({
+  id: tab.id ?? -1,
+  windowId: tab.windowId ?? -1,
+  index: tab.index,
+  active: tab.active,
+  containerId:
+    tab.cookieStoreId === undefined || tab.cookieStoreId === DEFAULT_CONTAINER
+      ? undefined
+      : tab.cookieStoreId,
+  url: tab.url ?? "",
+  title: tab.title ?? "",
+  favIconUrl: tab.favIconUrl,
+});
 
 export class FirefoxTabList implements TabListAdapter {
   async all(): Promise<OpenTab[]> {
-    return [];
+    return (await tabs.query({})).map(toOpenTab);
   }
 
-  async create(_details: NewTab): Promise<OpenTab> {
-    throw new Error("Not built yet");
+  async create({ containerId, ...details }: NewTab): Promise<OpenTab> {
+    return toOpenTab(await tabs.create({ cookieStoreId: containerId, ...details }));
   }
 
-  async remove(_tabId: number): Promise<void> {}
+  async remove(tabId: number): Promise<void> {
+    await tabs.remove(tabId);
+  }
 
-  onCreated(_listener: (tab: OpenTab) => void): void {}
+  onCreated(listener: (tab: OpenTab) => void): void {
+    tabs.onCreated.addListener((tab) => listener(toOpenTab(tab)));
+  }
 
-  onUpdated(_listener: (tab: OpenTab) => void): void {}
+  onUpdated(listener: (tab: OpenTab) => void): void {
+    tabs.onUpdated.addListener((_tabId, _changes, tab) => listener(toOpenTab(tab)), {
+      properties: ["url", "title", "favIconUrl"],
+    });
+  }
 
-  onMoved(_listener: (tab: OpenTab) => void): void {}
+  onMoved(listener: (tab: OpenTab) => void): void {
+    // Both events give only the tab's id; the tab is read again after them.
+    const moved = async (tabId: number) => {
+      // get() rejects when the tab closed in the meantime; its removal is reported.
+      const tab = await tabs.get(tabId).catch(() => undefined);
+      if (tab) listener(toOpenTab(tab));
+    };
+    tabs.onMoved.addListener(moved);
+    tabs.onAttached.addListener(moved);
+  }
 
-  onRemoved(_listener: (tabId: number) => void): void {}
+  onRemoved(listener: (tabId: number) => void): void {
+    tabs.onRemoved.addListener((tabId) => listener(tabId));
+  }
 }
