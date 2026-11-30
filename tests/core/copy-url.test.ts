@@ -43,3 +43,27 @@ describe("leaving the clipboard as it was", () => {
     expect(browser.clipboard).toBe("what the user copied before");
   });
 });
+
+describe("telling the sidebar", () => {
+  it("reports the copied link to the sidebar", async () => {
+    const browser = await pressCopyUrl({ url: "https://example.com/", private: false });
+
+    expect(browser.sidebarReports).toEqual([{ type: "linkCopied", url: "https://example.com/" }]);
+  });
+
+  it("reports nothing when nothing was copied", async () => {
+    const browser = await pressCopyUrl({ url: "about:blank", private: false });
+
+    expect(browser.sidebarReports).toEqual([]);
+  });
+
+  it("reports nothing when the browser refused the clipboard write", async () => {
+    const adapter = new FakeAdapter();
+    await startCore(adapter);
+    adapter.browser.focusedTab = { url: "https://example.com/", private: false };
+    adapter.browser.clipboardRefuses = true;
+
+    await expect(adapter.browser.pressCommand("copy-url")).rejects.toThrow();
+    expect(adapter.browser.sidebarReports).toEqual([]);
+  });
+});
