@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { flushSync } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UnpinnedReport } from "../../src/core/messages";
 import { click, render } from "./fake-channel";
@@ -18,6 +19,12 @@ const unpinned = (entryId: string, undoUntil = NOW + 5_000): UnpinnedReport => (
   title: "Calendar",
   undoUntil,
 });
+
+/** Time passes, and Svelte draws what it changed. */
+function advance(ms: number): void {
+  vi.advanceTimersByTime(ms);
+  flushSync();
+}
 
 /** The sidebar, open, with the clock stopped at NOW. */
 async function sidebar() {
@@ -58,20 +65,20 @@ describe("the unpin undo bar", () => {
     const { bar, channel } = await sidebar();
     channel.report(unpinned("b1"));
 
-    vi.advanceTimersByTime(4_999);
+    advance(4_999);
     expect(bar()).not.toBeNull();
 
-    vi.advanceTimersByTime(1);
+    advance(1);
     expect(bar()).toBeNull();
   });
 
   it("is replaced by a new unpin, which gets its own 5 seconds", async () => {
     const { bar, channel, $$ } = await sidebar();
     channel.report(unpinned("b1"));
-    vi.advanceTimersByTime(3_000);
+    advance(3_000);
 
     channel.report(unpinned("b2", NOW + 8_000));
-    vi.advanceTimersByTime(4_000);
+    advance(4_000);
 
     expect($$(".toast")).toHaveLength(1);
     click(bar()?.querySelector("button"));

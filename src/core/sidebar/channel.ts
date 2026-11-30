@@ -2,7 +2,7 @@
 // implements it, so the panel, like the core, never calls browser APIs itself.
 
 import type { LinkCopiedReport } from "../copy-url/copy-url";
-import type { OpenEntryRequest, PinnedReport, TakeBackEntryRequest, UnpinnedReport } from "../messages";
+import type { OpenEntryRequest, PinnedReport, TakeBackEntryRequest, UndoUnpinRequest, UnpinnedReport } from "../messages";
 import type { OpenTemporaryTabRequest } from "../tabs/messages";
 import type {
   CloseEntryTabRequest,
@@ -19,6 +19,7 @@ import type { SidebarState } from "./state";
 export type SidebarRequest =
   | OpenEntryRequest
   | TakeBackEntryRequest
+  | UndoUnpinRequest
   | CloseEntryTabRequest
   | OpenTemporaryTabRequest
   | CloseTemporaryTabRequest

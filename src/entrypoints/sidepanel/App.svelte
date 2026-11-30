@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import type { SidebarChannel, SidebarRequest } from "../../core/sidebar/channel";
+  import { onDestroy, onMount } from "svelte";
+  import type { UnpinnedReport } from "../../core/messages";
+  import type { SidebarChannel, SidebarReport, SidebarRequest } from "../../core/sidebar/channel";
   import type { SidebarState } from "../../core/sidebar/state";
   import Header from "./Header.svelte";
   import { reuseUnchanged } from "./reuse";
   import SpaceIcons from "./SpaceIcons.svelte";
   import TemporaryTabs from "./TemporaryTabs.svelte";
   import TreeNode, { type TreeActions } from "./TreeNode.svelte";
+  import UndoBar from "./UndoBar.svelte";
 
   // The sidebar keeps no state of its own (GENESIS.md, architecture): it shows
   // the state the core sends and sends the user's actions back.
@@ -16,8 +18,23 @@
   // parts keep their objects (reuse.ts), so only what changed is redrawn.
   let current: SidebarState | undefined = $state.raw();
   let windowId: number | undefined = $state();
+  // The last unpin, while it can be undone; a new unpin replaces it.
+  let undo: UnpinnedReport | undefined = $state.raw();
+  let undoTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function showUndo(report: UnpinnedReport | undefined): void {
+    clearTimeout(undoTimer);
+    const left = report ? report.undoUntil - Date.now() : 0;
+    undo = left > 0 ? report : undefined;
+    if (undo) undoTimer = setTimeout(() => showUndo(undefined), left);
+  }
+
+  // A pin and a copied link show nothing yet: "Link copied" waits for the
+  // owner's approval (ARC-35).
+  const onReport = (report: SidebarReport) => report.type === "unpinned" && showUndo(report);
 
   onMount(() => {
+    channel.onReport(onReport);
     channel.onState((next) => (current = reuseUnchanged(current, next)));
     void channel.windowId().then((id) => (windowId = id));
   });
@@ -30,6 +47,13 @@
     return channel.send(request).catch((error: unknown) => {
       console.warn("Browse-like-with-Arc: the core refused an action", request, error);
     });
+  }
+
+  onDestroy(() => clearTimeout(undoTimer));
+
+  function undoUnpin(): void {
+    if (undo) void send({ type: "undoUnpin", entryId: undo.entryId });
+    showUndo(undefined);
   }
 
   const actions: TreeActions = {
@@ -77,6 +101,9 @@
         onclose={(tabId) => void send({ type: "closeTemporaryTab", tabId })}
       />
     </div>
+    {#if undo}
+      <UndoBar onundo={undoUnpin} />
+    {/if}
     <SpaceIcons
       spaces={current.spaces}
       activeSpaceId={current.activeSpaceId}
