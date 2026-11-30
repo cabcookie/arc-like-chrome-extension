@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, tick } from "svelte";
   import type { UnpinnedReport } from "../../core/messages";
   import type { SidebarChannel, SidebarReport, SidebarRequest } from "../../core/sidebar/channel";
   import type { SidebarState } from "../../core/sidebar/state";
@@ -17,6 +17,7 @@
   import SpaceIcons from "./SpaceIcons.svelte";
   import { deleteSpaceWords } from "./space-words";
   import TemporaryTabs from "./TemporaryTabs.svelte";
+  import { TreeKeys } from "./tree-keys.svelte";
   import TreeNode, { type TreeActions } from "./TreeNode.svelte";
   import UndoBar from "./UndoBar.svelte";
 
@@ -49,7 +50,10 @@
 
   onMount(() => {
     channel.onReport(onReport);
-    channel.onState((next) => (current = reuseUnchanged(current, next)));
+    channel.onState((next) => {
+      current = reuseUnchanged(current, next);
+      void tick().then(() => keys.treeShown());
+    });
     void channel.windowId().then((id) => (windowId = id));
   });
 
@@ -91,6 +95,19 @@
     () => current?.pinned,
     (folderId) => collapsed.has(folderId),
     (request) => void send(request),
+  );
+
+  // The keyboard in the pinned tabs: the focused row, ↑ ↓ → ←, and moves with ⌥.
+  let tree: HTMLElement | undefined = $state();
+  const keys = new TreeKeys(
+    () => current?.pinned,
+    () => collapsed,
+    (request) => void send(request),
+    (id) => {
+      const item = tree?.querySelector<HTMLElement>(`[role="treeitem"][data-id=${JSON.stringify(id)}]`);
+      item?.focus();
+      return item != null;
+    },
   );
 
   // The Space menu, the New Space and Edit Space card, and the delete confirmation.
@@ -138,9 +155,9 @@
             <p>Press <kbd>{mac ? "⌘D" : "Ctrl+D"}</kbd> on a tab to pin it here. Pinned tabs stay when you close them.</p>
           </div>
         {:else}
-          <ul class="tree" role="tree" aria-label="Pinned tabs">
+          <ul class="tree" role="tree" aria-label="Pinned tabs" bind:this={tree}>
             {#each current.pinned.children as node (node.id)}
-              <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} {dragging} {editing} />
+              <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} {dragging} {editing} {keys} />
             {/each}
             {#if newAtTop}<NewFolderRow {editing} />{/if}
           </ul>
@@ -154,6 +171,7 @@
           ></div>
         {/if}
       </div>
+      <span class="visually-hidden" role="status">{#key keys.announcement.count}{keys.announcement.words}{/key}</span>
       <div class="divider" role="separator"></div>
       <TemporaryTabs
         tabs={current.temporary}
