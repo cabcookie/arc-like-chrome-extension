@@ -48,13 +48,15 @@ const buildFor = async (release: string | undefined): Promise<Build> => {
   return { dir, manifest };
 };
 
-/** `web-ext lint` on a build: its errors and warnings. */
-const lint = async (dir: string) => {
-  const result = (await webExt.cmd.lint(
-    { sourceDir: dir, output: "json", selfHosted: false, boring: true },
+/**
+ * `web-ext lint` on a build: its errors and warnings. Alpha and beta are
+ * self-hosted, so they may carry an update_url; stable may not.
+ */
+const lint = async (dir: string, selfHosted: boolean) => {
+  return webExt.cmd.lint(
+    { sourceDir: dir, output: "json", selfHosted, boring: true },
     { shouldExitProgram: false },
-  )) as { errors: { code: string }[]; warnings: { code: string }[] };
-  return result;
+  );
 };
 
 describe("the release channels", () => {
@@ -123,7 +125,7 @@ describe("the release channels", () => {
 
   for (const channel of Object.keys(TAGS) as (keyof typeof TAGS)[]) {
     it(`pass web-ext lint on the ${channel} build`, async () => {
-      const result = await lint(get(channel).dir);
+      const result = await lint(get(channel).dir, channel !== "stable");
       expect(result.errors).toEqual([]);
       expect(result.warnings.map((warning) => warning.code)).not.toContain(
         "MISSING_DATA_COLLECTION_PERMISSIONS",
