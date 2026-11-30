@@ -26,10 +26,11 @@ export interface FirefoxTab {
   windowId?: number;
   cookieStoreId?: string;
   url?: string;
+  title?: string;
 }
 
-interface Event<Listener> {
-  addListener(listener: Listener): void;
+interface Event<Listener, Filter = never> {
+  addListener(listener: Listener, filter?: Filter): void;
 }
 
 export interface Firefox {
@@ -57,10 +58,14 @@ export interface Firefox {
   };
   tabs: {
     create(details: { url: string; cookieStoreId: string; active: boolean }): Promise<FirefoxTab>;
-    update(tabId: number, changes: { active: boolean }): Promise<FirefoxTab>;
+    update(tabId: number, changes: { active: boolean } | { url: string }): Promise<FirefoxTab>;
     get(tabId: number): Promise<FirefoxTab>;
     query(filter: Record<string, never>): Promise<FirefoxTab[]>;
     onRemoved: Event<(tabId: number, removeInfo: { windowId: number; isWindowClosing: boolean }) => void>;
+    onUpdated: Event<
+      (tabId: number, changeInfo: { url?: string; title?: string }, tab: FirefoxTab) => void,
+      { properties: ("url" | "title")[] }
+    >;
   };
   windows: {
     update(windowId: number, changes: { focused: boolean }): Promise<unknown>;

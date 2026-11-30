@@ -15,10 +15,13 @@ export interface Binding {
   tabId: number;
   /**
    * The bound tab's URL as last known, which finds the tab again after a
-   * restart. The entry's URL when the tab opens; drift (requirement 4) is
-   * where a bound tab's URL moves away from it.
+   * restart. The entry's URL when the tab opens; it follows the tab as it
+   * navigates, and differs from the entry's URL while the tab drifted
+   * (requirement 4).
    */
   url: string;
+  /** The bound tab's title as last known, once the tab reported one. */
+  title?: string;
   /** The container the bound tab is in: its Space's. */
   containerId: string;
 }
@@ -35,6 +38,7 @@ function isBinding(value: unknown): value is Binding {
     typeof binding.entryId === "string" &&
     typeof binding.tabId === "number" &&
     typeof binding.url === "string" &&
+    (binding.title === undefined || typeof binding.title === "string") &&
     typeof binding.containerId === "string"
   );
 }

@@ -10,6 +10,7 @@ export class FakeTabs {
   open = new Map<number, Tab>();
   focused: number | undefined;
   removedListeners: ((tabId: number) => void)[] = [];
+  updatedListeners: ((tab: Tab) => void)[] = [];
 
   constructor(private readonly browser: FakeBrowser) {
     browser.tabList.removed.push((id) => this.forget(id));
@@ -26,6 +27,19 @@ export class FakeTabs {
     return { ...tab };
   }
 
+  /**
+   * The tab shows another page, as after the user followed a link, went back
+   * or a redirect; Firefox reports the new URL and title.
+   */
+  navigate(id: number, url: string, title?: string): void {
+    const tab = this.open.get(id);
+    if (!tab) throw new Error(`No tab ${id}`);
+    const shown: Tab = { ...tab, url, ...(title === undefined ? {} : { title }) };
+    this.open.set(id, shown);
+    this.browser.tabList.update(id, title === undefined ? { url } : { url, title });
+    for (const listener of this.updatedListeners) listener({ ...shown });
+  }
+
   /** Closes a tab, as the user would with Cmd+W. */
   close(id: number): void {
     if (!this.open.has(id)) throw new Error(`No tab ${id}`);
@@ -38,6 +52,7 @@ export class FakeTabs {
     const tabs = [...this.open.values()];
     this.open.clear();
     this.removedListeners = [];
+    this.updatedListeners = [];
     for (const tab of tabs) {
       const id = ids.get(tab.id)!;
       this.open.set(id, { ...tab, id });
@@ -72,7 +87,15 @@ export class FakeTabAdapter implements TabAdapter {
     return [...this.browser.tabs.open.values()].map((tab) => ({ ...tab }));
   }
 
+  async navigate(id: number, url: string): Promise<void> {
+    this.browser.tabs.navigate(id, url);
+  }
+
   onRemoved(listener: (tabId: number) => void): void {
     this.browser.tabs.removedListeners.push(listener);
+  }
+
+  onUpdated(listener: (tab: Tab) => void): void {
+    this.browser.tabs.updatedListeners.push(listener);
   }
 }

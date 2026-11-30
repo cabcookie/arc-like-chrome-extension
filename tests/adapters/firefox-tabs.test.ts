@@ -20,6 +20,7 @@ const browser = vi.hoisted(() => {
       get: vi.fn(),
       query: vi.fn(),
       onRemoved: event(),
+      onUpdated: event(),
     },
     windows: { update: vi.fn() },
   };
@@ -121,6 +122,12 @@ describe("the Firefox adapter's tabs", () => {
     expect(browser.windows.update).toHaveBeenCalledWith(3, { focused: true });
   });
 
+  it("navigates a tab to a URL", async () => {
+    await tabs.navigate(7, "https://docs.example/");
+
+    expect(browser.tabs.update).toHaveBeenCalledWith(7, { url: "https://docs.example/" });
+  });
+
   it("gets a tab by id, and none for a closed one", async () => {
     browser.tabs.get.mockResolvedValueOnce(firefoxTab);
     browser.tabs.get.mockRejectedValueOnce(new Error("Invalid tab ID: 8"));
@@ -143,5 +150,16 @@ describe("the Firefox adapter's tabs", () => {
     listenerOf(browser.tabs.onRemoved)(7, { windowId: 3, isWindowClosing: false });
 
     expect(listener).toHaveBeenCalledWith(7);
+  });
+
+  it("calls the listener with the tab as it is now when its URL or title changes, and asks Firefox for nothing else", () => {
+    const listener = vi.fn();
+    tabs.onUpdated(listener);
+
+    const [registered, filter] = browser.tabs.onUpdated.addListener.mock.calls[0]!;
+    expect(filter).toEqual({ properties: ["url", "title"] });
+    (registered as (...args: unknown[]) => void)(7, { title: "A post" }, { ...firefoxTab, title: "A post" });
+
+    expect(listener).toHaveBeenCalledWith({ ...tab, title: "A post" });
   });
 });
