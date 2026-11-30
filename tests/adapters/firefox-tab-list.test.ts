@@ -9,6 +9,7 @@ const browser = vi.hoisted(() => ({
     create: vi.fn(),
     remove: vi.fn(),
     reload: vi.fn(),
+    update: vi.fn(),
     onActivated: { addListener: vi.fn() },
     onCreated: { addListener: vi.fn() },
     onUpdated: { addListener: vi.fn() },
@@ -166,5 +167,11 @@ describe("the Firefox adapter's open tabs", () => {
     await tabList.reload(7);
 
     expect(browser.tabs.reload).toHaveBeenCalledWith(7);
+  });
+
+  it("makes a tab the one its window shows", async () => {
+    await tabList.activate(7);
+
+    expect(browser.tabs.update).toHaveBeenCalledWith(7, { active: true });
   });
 });
