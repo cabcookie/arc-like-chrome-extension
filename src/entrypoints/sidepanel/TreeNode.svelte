@@ -1,0 +1,101 @@
+<script module lang="ts">
+  /** What a node asks the sidebar to do; the sidebar sends it on to the core. */
+  export interface TreeActions {
+    open(entryId: string): void;
+    closeTab(entryId: string): void;
+    takeBack(entryId: string): void;
+    setFolderOpen(folderId: string, open: boolean): void;
+  }
+</script>
+
+<script lang="ts">
+  import type { PinnedNode } from "../../core/pinned/tree";
+  import Favicon from "./Favicon.svelte";
+  import TreeNode from "./TreeNode.svelte";
+
+  let {
+    node,
+    collapsed,
+    activeTabId,
+    actions,
+  }: {
+    node: PinnedNode;
+    collapsed: ReadonlySet<string>;
+    /** The tab the sidebar's window shows, highlighted wherever it is. */
+    activeTabId: number | undefined;
+    actions: TreeActions;
+  } = $props();
+
+  const expanded = $derived(node.kind === "folder" && !collapsed.has(node.id));
+
+  function activate(event: KeyboardEvent, action: () => void) {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      action();
+    }
+  }
+
+  /** Runs a row's button without the click reaching the row. */
+  const only = (action: () => void) => (event: MouseEvent) => {
+    event.stopPropagation();
+    action();
+  };
+</script>
+
+{#if node.kind === "folder"}
+  {@const toggle = () => actions.setFolderOpen(node.id, !expanded)}
+  <li class="folder" data-id={node.id} role="treeitem" aria-expanded={expanded} aria-selected="false">
+    <div class="row" role="presentation" onclick={toggle} onkeydown={(event) => activate(event, toggle)}>
+      <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true">
+        {#if expanded}<path d="M3 4.5l3 3 3-3" />{:else}<path d="M4.5 3l3 3-3 3" />{/if}
+      </svg>
+      <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true"
+        ><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" /></svg
+      >
+      <span class="title">{node.title}</span>
+    </div>
+    {#if expanded}
+      <ul role="group">
+        {#each node.children as child (child.id)}
+          <TreeNode node={child} {collapsed} {activeTabId} {actions} />
+        {/each}
+      </ul>
+    {/if}
+  </li>
+{:else}
+  {@const open = () => actions.open(node.id)}
+  {@const active = node.open && node.tabId !== undefined && node.tabId === activeTabId}
+  <li
+    class="entry"
+    class:open={node.open && !node.drifted}
+    class:closed={!node.open}
+    class:drifted={node.drifted}
+    data-id={node.id}
+    role="treeitem"
+    aria-selected={active}
+  >
+    <div class="row" class:active role="presentation" onclick={open} onkeydown={(event) => activate(event, open)}>
+      <Favicon url={node.favIconUrl} title={node.title} />
+      {#if node.open}<span class="open-dot"></span>{/if}
+      <span class="title">{node.drifted ? node.current?.title : node.title}</span>
+      {#if node.drifted}
+        <span class="drift-marker" title="Moved away from the pinned page">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4v3.5a2 2 0 0 0 2 2h7" /><path d="M9.5 7l2.5 2.5L9.5 12" /></svg>
+        </span>
+      {/if}
+      {#if node.open}
+        <span class="actions">
+          {#if node.drifted}
+            <button class="icon-button" title="Back to the pinned page" onclick={only(() => actions.takeBack(node.id))}>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4L3 7l3 3" /><path d="M3 7h6.5a3.5 3.5 0 0 1 0 7H8" /></svg>
+            </button>
+          {/if}
+          <button class="icon-button hover-only" title="Close tab" onclick={only(() => actions.closeTab(node.id))}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
+          </button>
+        </span>
+      {/if}
+    </div>
+  </li>
+{/if}

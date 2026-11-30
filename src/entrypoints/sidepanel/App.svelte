@@ -1,19 +1,83 @@
 <script lang="ts">
-  const name = "Browse-like-with-Arc";
+  import { onMount } from "svelte";
+  import type { SidebarChannel, SidebarRequest } from "../../core/sidebar/channel";
+  import type { SidebarState } from "../../core/sidebar/state";
+  import Header from "./Header.svelte";
+  import SpaceIcons from "./SpaceIcons.svelte";
+  import TemporaryTabs from "./TemporaryTabs.svelte";
+  import TreeNode, { type TreeActions } from "./TreeNode.svelte";
+
+  // The sidebar keeps no state of its own (GENESIS.md, architecture): it shows
+  // the state the core sends and sends the user's actions back.
+  let { channel, mac }: { channel: SidebarChannel; mac: boolean } = $props();
+
+  let current: SidebarState | undefined = $state();
+  let windowId: number | undefined = $state();
+
+  onMount(() => {
+    channel.onState((next) => (current = next));
+    void channel.windowId().then((id) => (windowId = id));
+  });
+
+  const activeTab = $derived(current?.activeTabs.find((tab) => tab.windowId === windowId));
+  const activeSpace = $derived(current?.spaces.find((space) => space.id === current?.activeSpaceId));
+  const collapsed = $derived(new Set(current?.collapsed));
+
+  function send(request: SidebarRequest): Promise<unknown> {
+    return channel.send(request).catch((error: unknown) => {
+      console.warn("Browse-like-with-Arc: the core refused an action", request, error);
+    });
+  }
+
+  const actions: TreeActions = {
+    open: (entryId) => void send({ type: "openEntry", entryId }),
+    closeTab: (entryId) => void send({ type: "closeEntryTab", entryId }),
+    takeBack: (entryId) => void send({ type: "takeBackEntry", entryId }),
+    setFolderOpen: (folderId, open) => void send({ type: "setFolderOpen", folderId, open }),
+  };
+
+  async function navigate(text: string): Promise<boolean> {
+    if (!activeTab) return false;
+    return (await send({ type: "navigateTab", tabId: activeTab.tabId, text })) === true;
+  }
 </script>
 
-<main>
-  <h1>{name}</h1>
-</main>
-
-<style>
-  main {
-    font-family: system-ui, sans-serif;
-    padding: 0.75rem;
-  }
-
-  h1 {
-    font-size: 1rem;
-    margin: 0;
-  }
-</style>
+{#if current}
+  <div class="sidebar">
+    <Header
+      url={activeTab?.url}
+      onnavigate={navigate}
+      oncopy={() => activeTab && void channel.copy(activeTab.url)}
+      onreload={() => activeTab && void send({ type: "reloadTab", tabId: activeTab.tabId })}
+    />
+    <div class="space-name">{activeSpace?.name}</div>
+    <div class="lists">
+      {#if current.pinned.children.length === 0}
+        <div class="empty-state">
+          <h2>Nothing pinned yet</h2>
+          <p>Press <kbd>{mac ? "⌘D" : "Ctrl+D"}</kbd> on a tab to pin it here. Pinned tabs stay when you close them.</p>
+        </div>
+      {:else}
+        <ul class="tree" role="tree" aria-label="Pinned tabs">
+          {#each current.pinned.children as node (node.id)}
+            <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} />
+          {/each}
+        </ul>
+      {/if}
+      <div class="divider" role="separator"></div>
+      <TemporaryTabs
+        tabs={current.temporary}
+        activeTabId={activeTab?.tabId}
+        {mac}
+        onnew={() => void send({ type: "openTemporaryTab" })}
+        onfocus={(tabId) => void send({ type: "focusTemporaryTab", tabId })}
+        onclose={(tabId) => void send({ type: "closeTemporaryTab", tabId })}
+      />
+    </div>
+    <SpaceIcons
+      spaces={current.spaces}
+      activeSpaceId={current.activeSpaceId}
+      onswitch={(spaceId) => void send({ type: "switchSpace", spaceId })}
+    />
+  </div>
+{/if}
