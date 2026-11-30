@@ -3,7 +3,7 @@
 // The alpha is unsigned, so no budget or throttle holds it back.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -56,16 +56,13 @@ test("the plan keeps no alpha budget: a product change makes an alpha right afte
 
 /**
  * A git repository in a temporary folder, with `files` committed, and a
- * stand-in for `gh release view` that answers that every release was
- * published at `published` (set with `publish`).
+ * stand-in for `gh` that notes every call in .bin/calls.
  */
 const repository = () => {
   const dir = mkdtempSync(join(tmpdir(), "arc-plan-"));
   const bin = join(dir, ".bin");
   mkdirSync(bin);
-  const publish = (time) =>
-    writeFileSync(join(bin, "gh"), `#!/bin/sh\necho "$*" >> "${bin}/calls"\necho ${time.toISOString()}\n`, { mode: 0o755 });
-  publish(new Date(Date.now() - 24 * 3_600_000));
+  writeFileSync(join(bin, "gh"), `#!/bin/sh\necho "$*" >> "${bin}/calls"\n`, { mode: 0o755 });
   const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
   git("init", "--quiet", "--initial-branch=main");
   git("config", "user.email", "test@example.com");
@@ -84,8 +81,7 @@ const repository = () => {
       encoding: "utf8",
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
     });
-  const calls = () => readFileSync(join(bin, "calls"), "utf8");
-  return { dir, git, commit, plan, publish, calls };
+  return { dir, git, commit, plan };
 };
 
 test("the command plans from the changes since the last alpha tag, as GitHub output lines", () => {
@@ -112,7 +108,6 @@ test("the command plans from git alone, without asking GitHub when the last alph
     repo.commit({ "package.json": '{ "version": "0.1.0" }', "src/a.ts": "1" });
     repo.git("tag", "v0.1.0-alpha.1");
     repo.commit({ "src/a.ts": "2" });
-    repo.publish(new Date());
     assert.match(repo.plan(), /^release=true\ntag=v0\.1\.0-alpha\.2\n/);
     assert.equal(existsSync(join(repo.dir, ".bin", "calls")), false);
   } finally {
