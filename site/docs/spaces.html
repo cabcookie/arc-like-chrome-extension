@@ -47,8 +47,41 @@
 
       <h2>Your first Space</h2>
       <p>
-        After install, the extension creates one Space, "Personal", in blue. Creating, renaming,
-        recolouring and deleting Spaces in the sidebar is coming in a later alpha.
+        After install, the extension creates one Space, "Personal", in blue. You can rename,
+        recolour and delete it like any other Space.
+      </p>
+
+      <h2>Create a Space</h2>
+      <p>
+        Click the plus after the dots at the bottom of the sidebar. The “New Space” card opens
+        with a name field and a row of colours; the first colour no other Space uses is already
+        chosen. Type a name, pick a colour, and click “Create Space” or press Enter. Cancel or
+        Esc closes the card and creates nothing. The sidebar switches to the new Space.
+      </p>
+      <p>
+        The colours are Firefox's container colours: Blue, Turquoise, Green, Yellow, Orange,
+        Red, Pink and Purple.
+      </p>
+
+      <h2>Rename or recolour a Space</h2>
+      <p>
+        Right-click the Space's dot and choose “Edit Space…”. The “Edit Space” card shows the
+        Space's name and colour. Change either, and click “Save” or press Enter. Renaming a Space
+        renames its bookmark folder too, so the folder keeps the Space's name.
+      </p>
+
+      <h2>Delete a Space</h2>
+      <p>
+        Right-click the Space's dot and choose “Delete Space…”. The sidebar asks first, and says
+        what goes: its tabs close, and you are logged out of every site you used in it, because
+        its container goes with it. When the Space has pinned tabs, a line in red says how many,
+        and that these pinned tabs are deleted with it: the Space's bookmark folder is deleted
+        with every folder and pinned tab in it. You cannot undo this. Choose “Delete Space” to go
+        ahead, or Cancel to keep everything as it was.
+      </p>
+      <p>
+        The sidebar then switches to another Space. The last Space cannot be deleted: in its
+        menu, “Delete Space…” is grey.
       </p>
 
       <h2>Switch Spaces</h2>
@@ -97,14 +130,52 @@
         with their folders. Clicking one opens it, or brings its tab forward when it is already
         open. Closing its tab keeps the entry, shown in grey. Pin a tab with ⌘D (Ctrl+D on
         Windows and Linux); the <a href="shortcuts.html">shortcuts page</a> explains pinning and
-        unpinning. Folders open and close with a click and stay that way. To add folders, use
-        Firefox's bookmark manager inside the Space's folder; folder actions in the sidebar are
-        coming in a later alpha.
+        unpinning. Folders open and close with a click and stay that way.
       </p>
       <p>
         <strong>Temporary tabs</strong> are the lower list: every other tab of the Space, newest
         at the top. Closing one removes it from the list. New tab at the top of the list opens a
         tab in the active Space.
+      </p>
+
+      <h2>Folders</h2>
+      <p>
+        Right-click a folder, or click the ⋯ button that shows when you point at it, to open its
+        menu:
+      </p>
+      <ul>
+        <li>
+          <strong>“New folder”</strong> adds a folder inside it. A field for the name shows in
+          its row; Enter keeps the name, and Esc or an empty name creates nothing. To add a
+          folder at the top of the pinned tabs, right-click anywhere else in them: the menu then
+          offers only “New folder”.
+        </li>
+        <li>
+          <strong>“Rename folder”</strong> shows the same field with the old name selected.
+          Enter keeps the new name; Esc keeps the old one.
+        </li>
+        <li>
+          <strong>“Delete folder”</strong>, in red, deletes the folder. An empty folder goes at
+          once. When the folder holds pinned tabs, the sidebar asks first and says how many it
+          holds, counting the folders inside it; they are deleted with it. Their open tabs stay
+          open, as temporary tabs.
+        </li>
+      </ul>
+      <p>
+        Folders are bookmark folders inside the Space's folder, so Firefox's bookmark manager and
+        Firefox Sync show them too.
+      </p>
+
+      <h2>The address field</h2>
+      <p>
+        The address field at the top of the sidebar shows the address of the current tab. Click
+        it and type. An address opens in the current tab. Other words search with Firefox's
+        default search engine in the same tab. The extension never picks or changes the engine;
+        you choose it in Firefox's settings. Esc leaves the field and changes nothing.
+      </p>
+      <p>
+        Next to the field, the copy button copies the current address, and the sidebar shows
+        “Link copied” under it for 2 seconds; the reload button reloads the tab.
       </p>
 
       <h2>Drift</h2>
