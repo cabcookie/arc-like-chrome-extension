@@ -1,6 +1,7 @@
 import { defineConfig } from "wxt";
 import { CHANNELS, NAME } from "./scripts/release/channels.mjs";
 import { parseTag } from "./scripts/release/version.mjs";
+import { COPY_URL_COMMAND } from "./src/core/copy-url/copy-url";
 import { SPACE_KEY_COUNT, spaceKeyCommand } from "./src/core/spaces/keys";
 
 /**
@@ -51,8 +52,18 @@ export default defineConfig({
       name: channel ? channel.name : NAME,
       description: "Brings the Arc browser's sidebar workflow to Firefox.",
       ...(current && { version: current.version }),
-      // The Space keys (ARC-36), declared with spaceKeyCommands() above.
-      commands: spaceKeyCommands(),
+      // The keyboard commands: the Space keys (ARC-36), declared with
+      // spaceKeyCommands() above, and copying the current URL.
+      commands: {
+        ...spaceKeyCommands(),
+        // Requirement 7 (ARC-38), with the owner's default key (ARC-14):
+        // Option+Shift+C on macOS, where a manifest's Alt is Option, and
+        // Alt+Shift+C on Windows and Linux.
+        [COPY_URL_COMMAND]: {
+          description: "Copy the current URL",
+          suggested_key: { default: "Alt+Shift+C" },
+        },
+      },
       // Approved by the owner in ARC-11; each feature adds only what it needs.
       // Spaces (ARC-19): their bookmark folders, their containers, their layout.
       // Pinned entries and temporary tabs (ARC-20, ARC-21): `cookies` opens a

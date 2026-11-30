@@ -1,0 +1,33 @@
+[
+  {
+    "firefox": "161.0",
+    "permissions": [
+      "tabs"
+    ],
+    "pressed": {
+      "activeUrl": "data:text/html,<title>probe</title>probe",
+      "clipboard": "data:text/html,<title>probe</title>probe"
+    },
+    "log": [
+      "console.log: \"ARC38 no key press clipboard.writeText: NotAllowedError: Clipboard write was blocked due to lack of user activation.\"",
+      "console.log: \"ARC38 command copy-url fired, active tab data:text/html,<title>probe</title>probe\"",
+      "console.log: \"ARC38 command clipboard.writeText: ok\""
+    ]
+  },
+  {
+    "firefox": "161.0",
+    "permissions": [
+      "tabs",
+      "clipboardWrite"
+    ],
+    "pressed": {
+      "activeUrl": "data:text/html,<title>probe</title>probe",
+      "clipboard": "data:text/html,<title>probe</title>probe"
+    },
+    "log": [
+      "console.log: \"ARC38 no key press clipboard.writeText: ok\"",
+      "console.log: \"ARC38 command copy-url fired, active tab data:text/html,<title>probe</title>probe\"",
+      "console.log: \"ARC38 command clipboard.writeText: ok\""
+    ]
+  }
+]
