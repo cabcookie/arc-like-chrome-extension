@@ -1,6 +1,8 @@
 // The active Space's folder as the sidebar shows it: folders and pinned
 // entries, in the folder's order (GENESIS.md, requirement 1).
 
+import type { BookmarkNode } from "../adapter";
+
 /** A bookmark in the Space's folder. */
 export interface PinnedEntry {
   kind: "entry";
@@ -19,3 +21,22 @@ export interface PinnedFolder {
 }
 
 export type PinnedNode = PinnedEntry | PinnedFolder;
+
+/**
+ * Turns the Space's folder, as the adapter reads it, into the pinned tree.
+ * Separators are left out; `isOpen` tells which entries have a bound tab.
+ */
+export function toPinnedTree(
+  folder: BookmarkNode,
+  isOpen: (entryId: string) => boolean,
+): PinnedFolder {
+  const children: PinnedNode[] = [];
+  for (const child of folder.children ?? []) {
+    if (child.kind === "folder") children.push(toPinnedTree(child, isOpen));
+    else if (child.kind === "bookmark" && child.url !== undefined) {
+      const { id, title, url } = child;
+      children.push({ kind: "entry", id, title, url, open: isOpen(id) });
+    }
+  }
+  return { kind: "folder", id: folder.id, title: folder.title, children };
+}
