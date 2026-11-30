@@ -33,7 +33,7 @@ export function dropPlace(row: DropRow, y: number, height: number): DropPlace {
 }
 
 /** The folder that holds the node, and the node's index in it. */
-function locate(folder: PinnedFolder, id: string): { parent: PinnedFolder; index: number } | undefined {
+export function locate(folder: PinnedFolder, id: string): { parent: PinnedFolder; index: number } | undefined {
   const index = folder.children.findIndex((child) => child.id === id);
   if (index >= 0) return { parent: folder, index };
   for (const child of folder.children) {
