@@ -94,6 +94,14 @@ describe("the Firefox adapter's bookmarks", () => {
     expect(browser.bookmarks.removeTree).toHaveBeenCalledWith("f1");
   });
 
+  it("changes a bookmark's title, and its URL when one is given (ARC-72)", async () => {
+    await bookmarks.updateBookmark("b1", { title: "Guide" });
+    await bookmarks.updateBookmark("b1", { title: "Guide", url: "https://docs.example/v2" });
+
+    expect(browser.bookmarks.update).toHaveBeenCalledWith("b1", { title: "Guide" });
+    expect(browser.bookmarks.update).toHaveBeenCalledWith("b1", { title: "Guide", url: "https://docs.example/v2" });
+  });
+
   it("tells whether a folder exists, and not a bookmark with that id", async () => {
     browser.bookmarks.get.mockResolvedValueOnce([{ id: "f1", type: "folder" }]);
     browser.bookmarks.get.mockResolvedValueOnce([{ id: "b1", type: "bookmark", url: "https://example.com/" }]);
