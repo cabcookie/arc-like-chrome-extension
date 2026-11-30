@@ -120,6 +120,9 @@ const DOC_FACTS = {
   "docs/shortcuts.html": {
     // ARC-56: ⌥⇧C shows "Link copied" for 2 seconds (ARC-50).
     "Link copied after Option+Shift+C": /Option\+Shift\+C<\/kbd>.*?“Link copied” for 2 seconds/,
+    // ARC-56: the unpin undo bar (ARC-46), in the words of docs/design/sidebar.md.
+    "the Unpinned bar after an unpin": /a bar “Unpinned” with “Undo” shows above the Space icons for 5 seconds/,
+    "that Undo pins the tab again": /Undo pins the tab again/,
     // ARC-47: Ctrl+Tab stays in the active Space (ARC-39).
     "a Ctrl+Tab row": /<td data-label="macOS"><kbd>Ctrl\+Tab<\/kbd>/,
     "Firefox's setting": /Ctrl\+Tab cycles through tabs in recently used order/,
@@ -175,11 +178,14 @@ const NO_LONGER_COMING = {
     "creating and editing Spaces": /Spaces in the sidebar is coming/,
     "folder actions": /folder actions in the sidebar are coming/,
   },
+  "docs/shortcuts.html": {
+    "the unpin undo": /An Undo in the sidebar is coming/,
+  },
 };
 
 for (const [path, claims] of Object.entries(NO_LONGER_COMING)) {
   for (const [claim, phrase] of Object.entries(claims)) {
-    test(`the documentation page ${path} no longer says ${claim} are coming later`, () => {
+    test(`the documentation page ${path} no longer announces ${claim} as coming later`, () => {
       assert.doesNotMatch(read(`site/${path}`).replace(/\s+/g, " "), phrase);
     });
   }
