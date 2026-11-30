@@ -59,6 +59,8 @@ describe("the sidebar, with 500 pinned entries", () => {
       { type: "focusTemporaryTab", tabId: tabs[0]!.id },
       { type: "closeTemporaryTab", tabId: tabs[1]!.id },
       { type: "reloadTab", tabId: tabs[0]!.id },
+      { type: "movePinned", id: entries[499], parentId: folders[1], index: 0 },
+      { type: "movePinned", id: folders[2], parentId: space.folderId, index: 0 },
       { type: "switchSpace", spaceId: work.id },
       { type: "switchSpace", spaceId: space.id },
     ];
