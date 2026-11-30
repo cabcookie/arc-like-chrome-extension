@@ -5,10 +5,13 @@ import { addressToUrl } from "./address";
 import {
   isCloseEntryTabRequest,
   isCloseTemporaryTabRequest,
+  isCreateFolderRequest,
+  isDeleteFolderRequest,
   isFocusTemporaryTabRequest,
   isMovePinnedRequest,
   isNavigateTabRequest,
   isReloadTabRequest,
+  isRenameFolderRequest,
   isSetFolderOpenRequest,
   isSidebarStateRequest,
   isSwitchSpaceRequest,
@@ -30,6 +33,11 @@ export function sidebarAction(
   if (isSetFolderOpenRequest(message)) return () => folders.setOpen(message.folderId, message.open);
   if (isMovePinnedRequest(message)) {
     return () => pinned.move(message.id, { parentId: message.parentId, index: message.index });
+  }
+  if (isCreateFolderRequest(message)) return () => pinned.createFolder(message.parentId, message.title.trim());
+  if (isRenameFolderRequest(message)) return () => pinned.renameFolder(message.id, message.title.trim());
+  if (isDeleteFolderRequest(message)) {
+    return () => pinned.deleteFolder(message.id, { confirmed: message.confirmed === true });
   }
   if (isCloseEntryTabRequest(message)) return () => pinned.closeTab(message.entryId);
   if (isCloseTemporaryTabRequest(message)) return () => temporaryTabs.close(message.tabId);
