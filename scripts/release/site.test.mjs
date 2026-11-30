@@ -1,6 +1,8 @@
-// Tests of the release pages of the website (ARC-8): the alpha update
-// manifest, the install link and the release notes, written into the site at
-// every deploy from the repository's GitHub releases.
+// Tests of the release pages of the website (ARC-8, ARC-57, ARC-66): the
+// install links and the release notes of alpha and beta, and the beta's
+// update manifest, written into the site at every deploy from the
+// repository's GitHub releases. The alpha is unsigned and has no update
+// manifest.
 import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,7 +42,7 @@ const release = (tag, { body = "### Added\n\n- Something.\n", draft = false, xpi
     : [],
 });
 
-test("the alpha releases are the published alpha tags with a signed file, newest first", () => {
+test("the alpha releases are the published alpha tags with an .xpi, newest first", () => {
   const alphas = alphaReleases([
     release("v0.1.0-alpha.1"),
     release("v0.1.0-alpha.10"),
@@ -68,28 +70,6 @@ test("the alpha releases are the published alpha tags with a signed file, newest
   });
 });
 
-test("the update manifest lists every alpha under the alpha add-on id, with its signed file and hash", () => {
-  const alphas = alphaReleases([release("v0.1.0-alpha.1"), release("v0.1.0-alpha.2", { digest: null })]);
-  assert.deepEqual(updateManifest(alphas), {
-    addons: {
-      [CHANNELS.alpha.id]: {
-        updates: [
-          {
-            version: "0.1.0.1",
-            update_link: `${REPO}/releases/download/v0.1.0-alpha.1/browse-like-with-arc-0.1.0-alpha.1.xpi`,
-            update_hash: "sha256:ab12",
-          },
-          {
-            version: "0.1.0.2",
-            update_link: `${REPO}/releases/download/v0.1.0-alpha.2/browse-like-with-arc-0.1.0-alpha.2.xpi`,
-          },
-        ],
-      },
-    },
-  });
-  assert.deepEqual(updateManifest([]), { addons: {} });
-});
-
 test("the install section links to the newest alpha on the website, its release and its notes", () => {
   const [latest] = alphaReleases([release("v0.1.0-alpha.4")]);
   const html = installSection(latest);
@@ -97,6 +77,8 @@ test("the install section links to the newest alpha on the website, its release 
   assert.ok(html.includes(`href="${REPO}/releases/tag/v0.1.0-alpha.4"`), html);
   assert.ok(html.includes('href="release-notes.html#v0.1.0-alpha.4"'), html);
   assert.match(html, /0\.1\.0-alpha\.4/);
+  assert.match(html, /It is unsigned and does not update on its own\./);
+  assert.doesNotMatch(html, /up to date/);
   assert.match(installSection(undefined), /No alpha yet/);
 });
 
@@ -110,7 +92,7 @@ test("the notes section has one entry per alpha, newest first, with its notes as
   assert.match(notesSection([]), /No alpha yet/);
 });
 
-test("writeSite fills the site's alpha places, writes the update manifest and puts the newest alpha on the website", async () => {
+test("writeSite fills the site's alpha places and puts the newest alpha on the website, with no alpha update manifest", async () => {
   const out = mkdtempSync(join(tmpdir(), "arc-site-"));
   const fetched = [];
   try {
@@ -124,10 +106,7 @@ test("writeSite fills the site's alpha places, writes the update manifest and pu
       },
     });
     const read = (path) => readFileSync(join(out, path), "utf8");
-    assert.deepEqual(
-      Object.keys(JSON.parse(read("updates/alpha.json")).addons[CHANNELS.alpha.id].updates),
-      ["0", "1"],
-    );
+    assert.equal(existsSync(join(out, "updates/alpha.json")), false);
     assert.deepEqual(JSON.parse(read("updates/beta.json")), { addons: {} });
     assert.ok(read("install.html").includes('href="downloads/browse-like-with-arc-0.1.0-alpha.2.xpi"'));
     assert.ok(!read("install.html").includes("<!-- alpha:"));
@@ -141,12 +120,11 @@ test("writeSite fills the site's alpha places, writes the update manifest and pu
   }
 });
 
-test("writeSite without alphas leaves the update manifest empty and says there is no alpha yet", async () => {
+test("writeSite without alphas says there is no alpha yet", async () => {
   const out = mkdtempSync(join(tmpdir(), "arc-site-"));
   try {
     cpSync(join(ROOT, "site"), out, { recursive: true });
     await writeSite({ site: join(ROOT, "site"), out, releases: [], download: async () => assert.fail("no download") });
-    assert.deepEqual(JSON.parse(readFileSync(join(out, "updates/alpha.json"), "utf8")), { addons: {} });
     assert.match(readFileSync(join(out, "install.html"), "utf8"), /No alpha yet/);
   } finally {
     rmSync(out, { recursive: true, force: true });
@@ -192,6 +170,7 @@ test("the beta install and notes sections name the beta, or say there is none ye
   const install = installSection(betas[0], "beta");
   assert.ok(install.includes('href="downloads/browse-like-with-arc-0.1.0-beta.2.xpi"'), install);
   assert.match(install, /The newest beta is <strong>0\.1\.0-beta\.2<\/strong>/);
+  assert.match(install, /Firefox keeps it up to date on its own\./);
   assert.match(installSection(undefined, "beta"), /No beta yet/);
   assert.ok(notesSection(betas, "beta").includes('<article id="v0.1.0-beta.2">'));
   assert.match(notesSection([], "beta"), /No beta yet/);
@@ -210,7 +189,7 @@ test("writeSite writes the beta update manifest, install link, notes and file ne
     const beta = JSON.parse(read("updates/beta.json"));
     assert.deepEqual(Object.keys(beta.addons), [CHANNELS.beta.id]);
     assert.deepEqual(beta.addons[CHANNELS.beta.id].updates.map((u) => u.version), ["0.1.0.1", "0.1.0.2"]);
-    assert.deepEqual(Object.keys(JSON.parse(read("updates/alpha.json")).addons), [CHANNELS.alpha.id]);
+    assert.equal(existsSync(join(out, "updates/alpha.json")), false);
     const install = read("install.html");
     assert.ok(install.includes('href="downloads/browse-like-with-arc-0.1.0-beta.2.xpi"'), install);
     assert.ok(install.includes('href="downloads/browse-like-with-arc-0.1.0-alpha.3.xpi"'), install);
