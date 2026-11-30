@@ -30,7 +30,8 @@ describe("on a folder of 500 entries", () => {
   });
 
   it(`answers each action in under ${BUDGET_MS} ms`, async () => {
-    const { pinned, space, folders, entries } = await fiveHundredEntries();
+    const { pinned, browser, space, folders, entries } = await fiveHundredEntries();
+    const temporary = browser.tabs.add("https://temporary.example/", space.containerId);
     await pinned.tree();
 
     const actions: [string, () => Promise<unknown>][] = [
@@ -40,6 +41,7 @@ describe("on a folder of 500 entries", () => {
       ["createFolder", () => pinned.createFolder(space.folderId, "New")],
       ["renameFolder", () => pinned.renameFolder(folders[0]!, "Renamed")],
       ["editEntry", () => pinned.editEntry(entries[250]!, { title: "Renamed", url: "https://example.com/new" })],
+      ["pinTab", () => pinned.pinTab(temporary.id, { parentId: folders[2]!, index: 10 })],
       ["deleteFolder", () => pinned.deleteFolder(folders[1]!, { confirmed: true })],
       ["tree after a change", () => pinned.tree()],
     ];
