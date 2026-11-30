@@ -100,3 +100,26 @@ describe("the menu", () => {
     expect([...first.ran, ...second.ran]).toEqual([]);
   });
 });
+
+// ARC-49: an item that does nothing here, such as Delete Space… on the last Space.
+describe("a disabled menu item", () => {
+  it("shows grey and runs nothing on a click or Enter", () => {
+    const ran: string[] = [];
+    const onclose = vi.fn();
+    const items: MenuItem[] = [
+      { label: "Edit Space…", run: () => ran.push("edit") },
+      "line",
+      { label: "Delete Space…", destructive: true, disabled: true, run: () => ran.push("delete") },
+    ];
+    const { $$ } = mountAlone(Menu, { items, x: 40, y: 60, label: "Personal", onclose });
+    const deleteItem = $$<HTMLButtonElement>("[role=menuitem]")[1];
+
+    expect(deleteItem?.getAttribute("aria-disabled")).toBe("true");
+    click(deleteItem);
+    deleteItem?.focus();
+    press(deleteItem, "Enter");
+
+    expect(ran).toEqual([]);
+    expect(onclose).not.toHaveBeenCalled();
+  });
+});
