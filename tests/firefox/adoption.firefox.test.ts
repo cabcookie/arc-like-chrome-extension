@@ -1,10 +1,11 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { startFirefox, type Firefox, type Page } from "./harness";
+import { extensionUrl, startFirefox, type Firefox, type Page } from "./harness";
 
 // Temporary tabs and adoption in a real Firefox (ARC-21): a tab that opens in
-// Firefox's default container is reopened in the active Space's container.
+// Firefox's default container is reopened in the active Space's container,
+// unless the options page turned that off (ARC-60).
 let firefox: Firefox;
 let sidebar: Page;
 let server: Server;
@@ -113,4 +114,41 @@ it("adopts a new tab on Firefox's new tab page into the active Space, as one new
   expect(await firefox.sendToCore({ type: "temporaryTabs" })).toContainEqual(
     expect.objectContaining({ id: tabs![0]!.id }),
   );
+});
+
+it("leaves a tab outside every Space once the options page turned adoption off", async () => {
+  const space = (await firefox.sendToCore({ type: "createSpace", name: "Off", color: "red" })) as {
+    id: string;
+    containerId: string;
+  };
+  await firefox.switchToEmptySpace(space);
+  const options = await firefox.openTab(extensionUrl("options.html"));
+  const ready = await eventually(() =>
+    options.evaluate<true | undefined>(
+      "document.querySelector('input[type=checkbox]')?.disabled === false || undefined",
+    ),
+  );
+  expect(ready).toBe(true);
+  expect(await options.evaluate("document.querySelector('input[type=checkbox]').checked")).toBe(true);
+
+  await options.evaluate("document.querySelector('input[type=checkbox]').click()");
+  expect(
+    await eventually(async () => {
+      const { on } = (await firefox.sendToCore({ type: "adoptionSetting" })) as { on: boolean };
+      return on ? undefined : true;
+    }),
+  ).toBe(true);
+  const url = `${pageUrl}?off`;
+  const original = await sidebar.evaluate<FirefoxTab>(`browser.tabs.create({ url: ${JSON.stringify(url)} })`);
+  // Adoption swaps a tab within a few hundred milliseconds (ARC-43); give it a second.
+  await new Promise((done) => setTimeout(done, 1000));
+
+  const all = await sidebar.evaluate<FirefoxTab[]>("browser.tabs.query({})");
+  expect(all.filter((tab) => tab.url === url)).toEqual([
+    expect.objectContaining({ id: original.id, cookieStoreId: "firefox-default" }),
+  ]);
+  expect(await firefox.sendToCore({ type: "temporaryTabs" })).not.toContainEqual(
+    expect.objectContaining({ id: original.id }),
+  );
+  await options.close();
 });
