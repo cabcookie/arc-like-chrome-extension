@@ -2,7 +2,7 @@
 // under the root folder "Spaces" in Other Bookmarks (GENESIS.md, requirement 9).
 // Every browser call goes through the adapter.
 
-import type { BrowserAdapter } from "../adapter";
+import type { BrowserAdapter, SpaceColor } from "../adapter";
 import { readLayout, writeLayout, type Space, type StoredSpaces } from "./stored";
 
 export const ROOT_FOLDER_TITLE = "Spaces";
@@ -22,13 +22,52 @@ export class Spaces {
 
   /** The Spaces in their order. */
   list(): Space[] {
-    return [...this.state().spaces].sort((a, b) => a.order - b.order);
+    return [...this.state().spaces]
+      .sort((a, b) => a.order - b.order)
+      .map((s) => ({ ...s }));
   }
 
   /** The active Space, or undefined while there is none. */
   active(): Space | undefined {
     const { activeSpaceId, spaces } = this.state();
-    return spaces.find((s) => s.id === activeSpaceId);
+    const space = spaces.find((s) => s.id === activeSpaceId);
+    return space && { ...space };
+  }
+
+  /** Creates a Space with its own container and bookmark folder. */
+  async create({ name, color }: { name: string; color: SpaceColor }): Promise<Space> {
+    const layout = this.state();
+    const containerId = await this.adapter.containers.create(name, color);
+    const folderId = await this.adapter.bookmarks.createFolder(this.rootId(), name);
+    const order = Math.max(-1, ...layout.spaces.map((s) => s.order)) + 1;
+    const space: Space = { id: crypto.randomUUID(), name, color, order, containerId, folderId };
+    layout.spaces.push(space);
+    layout.activeSpaceId ??= space.id;
+    await this.save();
+    return { ...space };
+  }
+
+  /** Makes another Space the active one. */
+  async switchTo(id: string): Promise<void> {
+    this.find(id);
+    this.state().activeSpaceId = id;
+    await this.save();
+  }
+
+  private find(id: string): Space {
+    const space = this.state().spaces.find((s) => s.id === id);
+    if (!space) throw new Error(`No Space with id ${id}`);
+    return space;
+  }
+
+  private rootId(): string {
+    const { rootFolderId } = this.state();
+    if (rootFolderId === undefined) throw new Error("The root folder is unknown");
+    return rootFolderId;
+  }
+
+  private async save(): Promise<void> {
+    await writeLayout(this.adapter.storage, this.state());
   }
 
   private state(): StoredSpaces {
