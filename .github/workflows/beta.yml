@@ -1,0 +1,74 @@
+# The beta channel (ARC-57, GENESIS.md "Releases and website"): pm cuts
+# release/X.Y from main and, once the owner approves, pushes a tag
+# vX.Y.Z-beta.N on it (docs/releases.md). The plan checks the tag against its
+# branch, package.json, the last beta and the curated notes in
+# release-notes/X.Y.md (scripts/release/beta.mjs) and stops the run when one
+# does not fit; then the job builds the beta for that tag, lints it, signs it
+# through addons.mozilla.org's unlisted channel with the alpha's secrets, and
+# creates a GitHub prerelease with the signed file and the curated notes. The
+# Pages workflow runs after it and lists the beta on the website.
+#
+# On every pull request the same job runs dry: it plans the next beta of
+# package.json, builds and lints it, and shows the signing command without
+# the secrets, so a broken beta build shows before a tag is pushed.
+name: Beta
+
+on:
+  push:
+    tags: ["v*-beta.*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.event_name == 'push' && 'beta' || format('beta-dry-run-{0}', github.ref) }}
+  cancel-in-progress: false
+
+jobs:
+  beta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+      - name: Plan the beta
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            node scripts/release/beta.mjs --tag "$TAG" >> "$GITHUB_OUTPUT"
+          else
+            node scripts/release/beta.mjs --dry-run >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install dependencies
+        run: |
+          npm install --global pnpm@10.28.0
+          pnpm install --frozen-lockfile
+      - name: Build
+        env:
+          ARC_RELEASE: ${{ steps.plan.outputs.tag }}
+        run: pnpm build
+      - name: Lint
+        run: pnpm exec web-ext lint --self-hosted --source-dir .output/firefox-mv3
+      - name: Sign (dry run)
+        if: github.event_name != 'push'
+        run: node scripts/release/sign.mjs --dry-run --source-dir .output/firefox-mv3 --artifacts-dir web-ext-artifacts
+      - name: Sign
+        if: github.event_name == 'push'
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: node scripts/release/sign.mjs --source-dir .output/firefox-mv3 --artifacts-dir web-ext-artifacts
+      - name: Release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          NOTES: ${{ steps.plan.outputs.notes }}
+        run: gh release create "$TAG" web-ext-artifacts/*.xpi --verify-tag --title "$TAG" --notes-file "$NOTES" --prerelease
