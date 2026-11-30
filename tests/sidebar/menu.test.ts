@@ -37,6 +37,25 @@ describe("the menu", () => {
     expect($("[role=menu]")?.style.top).toBe("60px");
   });
 
+  it("stays inside the sidebar when it opens near its right or bottom edge", () => {
+    const happy = (window as unknown as { happyDOM: { setInnerWidth(w: number): void; setInnerHeight(h: number): void } }).happyDOM;
+    happy.setInnerWidth(288);
+    happy.setInnerHeight(600);
+    const box = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const left = parseFloat(this.style.left) || 0;
+      const top = parseFloat(this.style.top) || 0;
+      return { left, top, right: left + 168, bottom: top + 100, width: 168, height: 100, x: left, y: top } as DOMRect;
+    });
+    try {
+      const { $ } = mountAlone(Menu, { items: [{ label: "New folder", run: () => {} }], x: 280, y: 560, label: "Folder actions", onclose: () => {} });
+
+      expect($("[role=menu]")?.style.left).toBe("116px");
+      expect($("[role=menu]")?.style.top).toBe("496px");
+    } finally {
+      box.mockRestore();
+    }
+  });
+
   it("runs an item on a click, and closes", () => {
     const { buttons, ran, onclose } = menu();
 
