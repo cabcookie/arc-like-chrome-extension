@@ -46,13 +46,18 @@ export class FakeTabs {
     this.browser.tabList.close(id);
   }
 
+  /** The core's listeners are gone, as when its background script stops. */
+  dropListeners(): void {
+    this.removedListeners = [];
+    this.updatedListeners = [];
+  }
+
   /** Each tab gets a new id, as after a restart of Firefox; listeners are gone. */
   restart(): void {
     const ids = this.browser.tabList.renumber();
     const tabs = [...this.open.values()];
     this.open.clear();
-    this.removedListeners = [];
-    this.updatedListeners = [];
+    this.dropListeners();
     for (const tab of tabs) {
       const id = ids.get(tab.id)!;
       this.open.set(id, { ...tab, id });
