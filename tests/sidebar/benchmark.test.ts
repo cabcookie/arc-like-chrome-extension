@@ -58,3 +58,23 @@ describe("the sidebar panel, with 500 pinned entries", () => {
     expect(ms).toBeLessThan(BUDGET_MS);
   });
 });
+
+describe("dragging in the sidebar panel, with 500 pinned entries (ARC-45)", () => {
+  it(`sends the move on a drop in under ${BUDGET_MS} ms`, async () => {
+    const { channel, $ } = await render(fiveHundredEntries());
+    const fire = (selector: string, type: string, clientY = 0) => {
+      const element = $(`${selector} > .row`)!;
+      element.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, bottom: 30, right: 288, width: 288, height: 30, toJSON: () => ({}) });
+      element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientY }));
+    };
+
+    const start = performance.now();
+    fire("[data-id='entry-499']", "dragstart");
+    fire("[data-id='folder-0']", "dragover", 15);
+    fire("[data-id='folder-0']", "drop", 15);
+    const ms = performance.now() - start;
+
+    expect(channel.sent).toEqual([{ type: "movePinned", id: "entry-499", parentId: "folder-0", index: 25 }]);
+    expect(ms).toBeLessThan(BUDGET_MS);
+  });
+});

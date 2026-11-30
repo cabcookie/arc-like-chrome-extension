@@ -94,3 +94,62 @@ test("the landing page footer names the licence and links to LICENSE in the repo
     "the footer does not link to LICENSE",
   );
 });
+
+/**
+ * The text of a page's main section, without the documentation menu and the
+ * heading every documentation page starts with.
+ */
+const mainText = (html) =>
+  (html.match(/<main>([\s\S]*)<\/main>/)?.[1] ?? "")
+    .replace(/<ul class="docs">[\s\S]*?<\/ul>/, "")
+    .replace(/<h1>[\s\S]*?<\/h1>/, "")
+    .replace(/<[^>]*>/g, "")
+    .trim();
+
+// Documentation pages that still have only their heading, each with the
+// ticket that writes it. Every other documentation page must say something.
+const DOCS_TO_WRITE = {
+  "docs/guided-setup.html": "ARC-41",
+};
+
+const writtenDocs = Object.values(PAGES).filter(
+  (path) => path.startsWith("docs/") && !(path in DOCS_TO_WRITE),
+);
+
+for (const path of writtenDocs) {
+  test(`the documentation page ${path} has a non-empty main section`, () => {
+    assert.notEqual(mainText(read(`site/${path}`)), "", `site/${path} has only its heading`);
+  });
+}
+
+// Phrases each documentation page must hold, so the docs keep up with what is
+// merged. Firefox's own wording is quoted as Firefox writes it.
+const DOC_FACTS = {
+  "docs/shortcuts.html": {
+    // ARC-47: Ctrl+Tab stays in the active Space (ARC-39).
+    "a Ctrl+Tab row": /<td data-label="macOS"><kbd>Ctrl\+Tab<\/kbd>/,
+    "Firefox's setting": /Ctrl\+Tab cycles through tabs in recently used order/,
+    "where the setting is in Firefox 140 ESR": /Settings › General › Tabs/,
+    "where the setting is in current Firefox": /Settings › Tabs and browsing › Tabs/,
+    "that Ctrl+Tab skips other Spaces' tabs": /other Spaces' tabs are hidden/,
+  },
+  "docs/spaces.html": {
+    "that a switch hides the other Spaces' tabs": /hides the tabs of every other Space/,
+    "which tab a switch focuses": /the tab you used last in that Space/,
+    "that a Space without tabs gets a new tab": /opens a new tab/,
+    "that tabs outside any Space stay visible": /Tabs outside every Space stay visible/,
+    "Firefox's one-time notice": /is hiding some of your tabs/,
+  },
+  "docs/install.html": {
+    "the tabHide line of Firefox's install prompt": /Hide and show browser tabs/,
+    "that removing or disabling shows hidden tabs": /shows every tab the extension hid/,
+  },
+};
+
+for (const [path, facts] of Object.entries(DOC_FACTS)) {
+  for (const [fact, phrase] of Object.entries(facts)) {
+    test(`the documentation page ${path} names ${fact}`, () => {
+      assert.match(read(`site/${path}`).replace(/\s+/g, " "), phrase);
+    });
+  }
+}

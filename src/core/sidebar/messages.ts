@@ -31,6 +31,12 @@ export type ReloadTabRequest = { type: "reloadTab"; tabId: number };
  */
 export type NavigateTabRequest = { type: "navigateTab"; tabId: number; text: string };
 
+/**
+ * Asks the core to move a pinned entry or folder, dragged in the sidebar, to
+ * a folder of the active Space: `index` is its place there once it has moved.
+ */
+export type MovePinnedRequest = { type: "movePinned"; id: string; parentId: string; index: number };
+
 export function isSidebarStateRequest(message: unknown): message is SidebarStateRequest {
   return ofType(message, "sidebarState");
 }
@@ -71,4 +77,14 @@ export function isReloadTabRequest(message: unknown): message is ReloadTabReques
 
 export function isNavigateTabRequest(message: unknown): message is NavigateTabRequest {
   return withTabId(message, "navigateTab") && typeof (message as { text?: unknown }).text === "string";
+}
+
+export function isMovePinnedRequest(message: unknown): message is MovePinnedRequest {
+  return (
+    ofType(message, "movePinned") &&
+    typeof message.id === "string" &&
+    typeof message.parentId === "string" &&
+    Number.isInteger(message.index) &&
+    (message.index as number) >= 0
+  );
 }

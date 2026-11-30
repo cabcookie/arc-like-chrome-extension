@@ -33,12 +33,13 @@ describe("the Firefox build", () => {
     });
   });
 
-  it("asks only for the permissions Spaces, pinned entries and temporary tabs need, all approved in ARC-11", () => {
+  it("asks only for the permissions its features need: those approved in ARC-11, and tabHide, approved in ARC-16", () => {
     expect([...((manifest.permissions as string[] | undefined) ?? [])].sort()).toEqual([
       "bookmarks",
       "contextualIdentities",
       "cookies",
       "storage",
+      "tabHide",
       "tabs",
     ]);
   });
@@ -81,7 +82,19 @@ describe("the Firefox build", () => {
         },
       ]),
     );
-    expect(commands).toEqual(expected);
+    const spaceKeys = Object.fromEntries(
+      Object.entries(commands ?? {}).filter(([name]) => name.startsWith("switch-space-")),
+    );
+    expect(spaceKeys).toEqual(expected);
+  });
+
+  it("declares the command that copies the current URL, on Option+Shift+C (Alt+Shift+C on Windows and Linux) (ARC-14)", () => {
+    const commands = manifest.commands as Record<string, unknown> | undefined;
+    // In a manifest, Alt is the Option key on macOS.
+    expect(commands?.["copy-url"]).toEqual({
+      description: "Copy the current URL",
+      suggested_key: { default: "Alt+Shift+C" },
+    });
   });
 
   it("runs a background script", () => {

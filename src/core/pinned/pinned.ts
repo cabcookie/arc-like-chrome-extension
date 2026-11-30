@@ -3,6 +3,7 @@
 // bound tab. Every browser call goes through the adapter.
 
 import type { BookmarkNode, BrowserAdapter, CreatedBookmark, RemovedBookmark, Tab } from "../adapter";
+import type { Report, SidebarReport } from "../sidebar/channel";
 import type { Space } from "../spaces/stored";
 import { BrowserSession } from "../browser-session";
 import type { Spaces } from "../spaces/spaces";
@@ -48,6 +49,7 @@ export class Pinned {
   /** Every action and event runs after the one before, so none sees half of another. */
   private queue: Promise<unknown> = Promise.resolve();
   private readonly changeListeners: (() => void)[] = [];
+  private readonly reportListeners: Report[] = [];
   /** Tells whether the stored tab ids still name the same tabs. */
   private readonly session: BrowserSession;
   /** The unpins that can still be undone. */
@@ -82,6 +84,15 @@ export class Pinned {
 
   private changed(): void {
     for (const listener of this.changeListeners) listener();
+  }
+
+  /** Registers a listener for every pin and unpin, to report them to the sidebar. */
+  onReport(listener: Report): void {
+    this.reportListeners.push(listener);
+  }
+
+  private report(report: SidebarReport): void {
+    for (const listener of this.reportListeners) listener(report);
   }
 
   /** Whether the tab is the bound tab of an entry: temporary tabs leave it out. */
@@ -224,7 +235,7 @@ export class Pinned {
     if (tab.title !== undefined) binding.title = tab.title;
     this.bindings.set(bookmark.id, binding);
     await this.save();
-    this.adapter.report({ type: "pinned", entryId: bookmark.id, tabId: tab.id });
+    this.report({ type: "pinned", entryId: bookmark.id, tabId: tab.id });
   }
 
   /**
@@ -244,7 +255,7 @@ export class Pinned {
         if (tab.title !== undefined) binding.title = tab.title;
         this.bindings.set(id, binding);
         await this.save();
-        this.adapter.report({ type: "pinned", entryId: id, tabId });
+        this.report({ type: "pinned", entryId: id, tabId });
       }
       return id;
     });
@@ -263,7 +274,7 @@ export class Pinned {
     const { id: entryId, title, url, parentId, index } = removed;
     const { tabId, containerId } = binding;
     this.undos.add({ entryId, title, url, parentId, index, tabId, containerId, until }, Date.now());
-    this.adapter.report({ type: "unpinned", entryId, tabId, title, undoUntil: until });
+    this.report({ type: "unpinned", entryId, tabId, title, undoUntil: until });
   }
 
   /**

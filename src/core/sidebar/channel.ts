@@ -1,12 +1,14 @@
 // The sidebar panel's one way to the core (ARC-33): the browser adapter
 // implements it, so the panel, like the core, never calls browser APIs itself.
 
-import type { OpenEntryRequest, TakeBackEntryRequest } from "../messages";
+import type { LinkCopiedReport } from "../copy-url/copy-url";
+import type { OpenEntryRequest, PinnedReport, TakeBackEntryRequest, UndoUnpinRequest, UnpinnedReport } from "../messages";
 import type { OpenTemporaryTabRequest } from "../tabs/messages";
 import type {
   CloseEntryTabRequest,
   CloseTemporaryTabRequest,
   FocusTemporaryTabRequest,
+  MovePinnedRequest,
   NavigateTabRequest,
   ReloadTabRequest,
   SetFolderOpenRequest,
@@ -18,7 +20,9 @@ import type { SidebarState } from "./state";
 export type SidebarRequest =
   | OpenEntryRequest
   | TakeBackEntryRequest
+  | UndoUnpinRequest
   | CloseEntryTabRequest
+  | MovePinnedRequest
   | OpenTemporaryTabRequest
   | CloseTemporaryTabRequest
   | FocusTemporaryTabRequest
@@ -26,6 +30,12 @@ export type SidebarRequest =
   | SetFolderOpenRequest
   | ReloadTabRequest
   | NavigateTabRequest;
+
+/** Every report the core sends the sidebar panel, over the port that carries its state. */
+export type SidebarReport = PinnedReport | UnpinnedReport | LinkCopiedReport;
+
+/** Hands a report from the core to the sidebar panels that are open. */
+export type Report = (report: SidebarReport) => void;
 
 export interface SidebarChannel {
   /** The id of the window the panel is in: each window has its own sidebar. */
@@ -35,6 +45,11 @@ export interface SidebarChannel {
    * panel connects and again after every change.
    */
   onState(listener: (state: SidebarState) => void): void;
+  /**
+   * Registers a listener for the core's reports, which come over the same
+   * connection as the state, only while the panel is open.
+   */
+  onReport(listener: Report): void;
   /** Sends an action to the core and returns its answer. */
   send(request: SidebarRequest): Promise<unknown>;
   /** Puts text on the clipboard. */

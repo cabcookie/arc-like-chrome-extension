@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startCore } from "../../src/core/core";
-import { FakeAdapter } from "./fake-browser";
+import { FakeAdapter, reportsTo } from "./fake-browser";
 
 // Unpinning (requirement 3, ARC-13, ARC-37): removing a bound entry's bookmark
 // keeps its tab open as a temporary tab, and can be undone for 5 seconds.
@@ -15,14 +15,16 @@ async function withBoundEntry() {
   const work = await core.spaces.create({ name: "Work", color: "blue" });
   // The core starts with "Personal"; the test works in its own Space.
   await core.spaces.switchTo(work.id);
+  // The switch opened a new tab in the empty Space (ARC-39); the test needs none.
+  for (const id of [...browser.tabList.open.keys()]) browser.tabList.close(id);
   const reading = browser.add(work.folderId, "Reading");
   const first = browser.add(reading, "First", "https://first.example/");
   const guide = browser.add(reading, "Guide", "https://docs.example/guide");
   const last = browser.add(reading, "Last", "https://last.example/");
   await core.pinned.open(guide);
   const [tabId] = browser.tabs.open.keys();
-  adapter.reports.length = 0;
-  return { adapter, browser, core, work, reading, first, guide, last, tabId: tabId! };
+  const sidebar = adapter.connectSidebar();
+  return { adapter, browser, core, work, reading, first, guide, last, tabId: tabId!, sidebar };
 }
 
 /** Lets the core's queued work run. */
@@ -41,17 +43,17 @@ describe("removing a bound entry's bookmark", () => {
 
   it("reports the unpin to the sidebar, with the time its undo ends", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: 1_000_000 });
-    const { adapter, browser, guide, tabId } = await withBoundEntry();
+    const { browser, guide, tabId, sidebar } = await withBoundEntry();
 
     browser.removeTree(guide);
 
-    await expect.poll(() => adapter.reports).toEqual([
+    await expect.poll(() => reportsTo(sidebar)).toEqual([
       { type: "unpinned", entryId: guide, tabId, title: "Guide", undoUntil: 1_005_000 },
     ]);
   });
 
   it("can be undone: the bookmark comes back in its folder at its place, bound to the tab again", async () => {
-    const { adapter, browser, core, reading, first, guide, last, tabId } = await withBoundEntry();
+    const { adapter, browser, core, reading, first, guide, last, tabId, sidebar } = await withBoundEntry();
     browser.removeTree(guide);
     await expect.poll(() => core.pinned.isBoundTab(tabId)).toBe(false);
 
@@ -63,7 +65,7 @@ describe("removing a bound entry's bookmark", () => {
     expect(restored).toMatchObject({ title: "Guide", url: "https://docs.example/guide" });
     expect(core.pinned.isBoundTab(tabId)).toBe(true);
     expect(core.temporaryTabs.list()).toEqual([]);
-    expect(adapter.reports.at(-1)).toEqual({ type: "pinned", entryId: answer.entryId, tabId });
+    expect(reportsTo(sidebar).at(-1)).toEqual({ type: "pinned", entryId: answer.entryId, tabId });
   });
 
   it("is undone without a binding when the tab closed meanwhile", async () => {
@@ -104,12 +106,12 @@ describe("removing a bound entry's bookmark", () => {
   });
 
   it("offers no undo for a bookmark that had no bound tab", async () => {
-    const { adapter, browser, core, first } = await withBoundEntry();
+    const { browser, core, first, sidebar } = await withBoundEntry();
 
     browser.removeTree(first);
     await settled();
 
-    expect(adapter.reports).toEqual([]);
+    expect(reportsTo(sidebar)).toEqual([]);
     await expect(core.pinned.undoUnpin(first)).rejects.toThrow(/undo/i);
   });
 

@@ -18,7 +18,10 @@ import type {
 } from "../../src/core/adapter";
 import { FakeTabs, FakeTabAdapter } from "./fake-tabs";
 import type { TabListAdapter } from "../../src/core/tabs/adapter";
+import type { CopyUrlAdapter, FocusedTab } from "../../src/core/copy-url/adapter";
 import { FakeTabList, FakeTabListAdapter } from "./fake-tab-list";
+import type { TabVisibilityAdapter } from "../../src/core/tabs/adapter";
+import { FakeTabVisibility, FakeTabVisibilityAdapter } from "./fake-tab-visibility";
 
 export const OTHER_BOOKMARKS = "unfiled_____";
 
@@ -55,12 +58,19 @@ export class FakeBrowser {
   startReport: StartReport | undefined = "installed";
   tabList = new FakeTabList();
   tabs = new FakeTabs(this);
+  tabVisibility = new FakeTabVisibility(this);
   bookmarkListeners: BookmarkListener[] = [];
   createdListeners: ((bookmark: CreatedBookmark) => void)[] = [];
   removedListeners: ((removed: RemovedBookmark) => void)[] = [];
   commandListeners: ((name: string) => Promise<void> | void)[] = [];
   /** How many times the extension opened its setup guide in a tab. */
   setupGuidesOpened = 0;
+  /** The active tab of the focused window, or undefined when no window has focus. */
+  focusedTab: FocusedTab | undefined = undefined;
+  /** The clipboard's plain text. */
+  clipboard: string | undefined = undefined;
+  /** Whether the clipboard refuses writes, as Firefox does without user activation. */
+  clipboardRefuses = false;
   separators = new Set<string>();
   /** Each node's place among its siblings: they are listed by it. */
   private positions = new Map<string, number>();
@@ -305,6 +315,20 @@ class FakePages implements PageAdapter {
   }
 }
 
+class FakeCopyUrl implements CopyUrlAdapter {
+  constructor(private readonly browser: FakeBrowser) {}
+
+  async focusedTab(): Promise<FocusedTab | undefined> {
+    const tab = this.browser.focusedTab;
+    return tab && { ...tab };
+  }
+
+  async writeText(text: string): Promise<void> {
+    if (this.browser.clipboardRefuses) throw new Error("Clipboard write was blocked");
+    this.browser.clipboard = text;
+  }
+}
+
 class FakeStorage implements StorageAdapter {
   constructor(private readonly items: Map<string, unknown>) {}
 
@@ -342,11 +366,13 @@ export interface FakeSidebar {
   disconnect(): void;
 }
 
+/** The core's reports a panel got, oldest first: every message but the state. */
+export const reportsTo = (sidebar: FakeSidebar): unknown[] =>
+  sidebar.posted.filter((message) => (message as { type?: unknown }).type !== "sidebarState");
+
 export class FakeAdapter implements BrowserAdapter {
   private handler: MessageHandler | undefined;
   private connectListener: ((port: SidebarPort) => void) | undefined;
-  /** The reports the core sent to the sidebar, oldest first. */
-  readonly reports: unknown[] = [];
   readonly containers: ContainerAdapter;
   readonly bookmarks: BookmarkAdapter;
   readonly tabs: TabAdapter;
@@ -356,6 +382,8 @@ export class FakeAdapter implements BrowserAdapter {
   readonly tabList: TabListAdapter;
   readonly commands: CommandAdapter;
   readonly pages: PageAdapter;
+  readonly copyUrl: CopyUrlAdapter;
+  readonly tabVisibility: TabVisibilityAdapter;
 
   constructor(readonly browser = new FakeBrowser()) {
     this.containers = new FakeContainers(browser);
@@ -367,6 +395,8 @@ export class FakeAdapter implements BrowserAdapter {
     this.tabList = new FakeTabListAdapter(browser.tabList);
     this.commands = new FakeCommands(browser);
     this.pages = new FakePages(browser);
+    this.copyUrl = new FakeCopyUrl(browser);
+    this.tabVisibility = new FakeTabVisibilityAdapter(browser);
   }
 
   onMessage(handler: MessageHandler): void {
@@ -397,10 +427,6 @@ export class FakeAdapter implements BrowserAdapter {
         for (const listener of disconnected) listener();
       },
     };
-  }
-
-  report(message: unknown): void {
-    this.reports.push(structuredClone(message));
   }
 
   send(message: unknown): ReturnType<MessageHandler> {

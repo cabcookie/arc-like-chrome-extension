@@ -49,7 +49,7 @@ it("adopts a tab that opens in the default container into the active Space, and 
     containerId: string;
   };
   // The core starts with "Personal"; the test works in its own Space.
-  await firefox.sendToCore({ type: "switchSpace", spaceId: space.id });
+  await firefox.switchToEmptySpace(space);
 
   const original = await sidebar.evaluate<FirefoxTab>(
     `browser.tabs.create({ url: ${JSON.stringify(pageUrl)} })`,
@@ -69,4 +69,48 @@ it("adopts a tab that opens in the default container into the active Space, and 
   expect(await firefox.sendToCore({ type: "temporaryTabs" })).toEqual([
     expect.objectContaining({ id: tabs![0]!.id, url: pageUrl, title: "Adopted page" }),
   ]);
+});
+
+it("adopts a new tab on Firefox's new tab page into the active Space, as one new tab there", async () => {
+  const space = (await firefox.sendToCore({ type: "createSpace", name: "New tabs", color: "green" })) as {
+    id: string;
+    containerId: string;
+  };
+  await firefox.sendToCore({ type: "switchSpace", spaceId: space.id });
+  // Switching into the empty Space opened a tab there (ARC-39); only tabs that
+  // come after it count.
+  const before = new Set(
+    (await sidebar.evaluate<FirefoxTab[]>("browser.tabs.query({})")).map((tab) => tab.id),
+  );
+
+  // Opens a tab as Cmd+T does, in the default container, and measures how long
+  // the original lives: the time the user has to type into it before the swap.
+  const { original, swapMs } = await sidebar.evaluate<{ original: FirefoxTab; swapMs: number }>(`(async () => {
+    const started = performance.now();
+    let originalId;
+    const removed = new Promise((done) => {
+      browser.tabs.onRemoved.addListener((tabId) => { if (tabId === originalId) done(); });
+      setTimeout(done, 5000);
+    });
+    const original = await browser.tabs.create({});
+    originalId = original.id;
+    await removed;
+    return { original, swapMs: performance.now() - started };
+  })()`);
+  expect(original.cookieStoreId).toBe("firefox-default");
+  console.info(`ARC-43: the new tab was swapped ${Math.round(swapMs)} ms after it opened`);
+
+  const tabs = await eventually(async () => {
+    const all = await sidebar.evaluate<FirefoxTab[]>("browser.tabs.query({})");
+    const inSpace = all.filter((tab) => tab.cookieStoreId === space.containerId && !before.has(tab.id));
+    const inDefault = all.filter((tab) => tab.cookieStoreId === "firefox-default" && tab.id === original.id);
+    // The new tab shows about:blank for a moment before the new tab page.
+    const done = inSpace.length === 1 && inDefault.length === 0 && inSpace[0]!.url === "about:newtab";
+    return done ? inSpace : undefined;
+  });
+
+  expect(tabs).toEqual([expect.objectContaining({ url: "about:newtab", active: true })]);
+  expect(await firefox.sendToCore({ type: "temporaryTabs" })).toContainEqual(
+    expect.objectContaining({ id: tabs![0]!.id }),
+  );
 });

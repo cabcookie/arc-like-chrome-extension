@@ -7,6 +7,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { BiDi } from "./bidi";
+import { openKeyboard, pressKey } from "./keys";
 import { EXTENSION_UUID, profilePreferences, withTestId } from "./profile";
 
 /** The Firefox to test with: $FIREFOX, else the one factory/CONFIG.md names. */
@@ -33,12 +34,15 @@ export class Page {
   /**
    * Runs a JavaScript expression in the page and returns its value. A promise
    * is awaited. The value travels as JSON, so it must survive JSON.stringify.
+   * With userActivation, the page runs it as if the user had just clicked,
+   * which APIs such as the clipboard's ask for.
    */
-  async evaluate<T = unknown>(expression: string): Promise<T> {
+  async evaluate<T = unknown>(expression: string, { userActivation = false } = {}): Promise<T> {
     const outcome = await this.bidi.send<EvaluateResult>("script.evaluate", {
       target: { context: this.context },
       expression: `(async () => JSON.stringify(await (${expression})))()`,
       awaitPromise: true,
+      userActivation,
     });
     if (outcome.type === "exception") {
       throw new Error(`${expression}: ${outcome.exceptionDetails.text}`);
@@ -73,10 +77,20 @@ export interface Firefox {
   /** Opens a URL in a new tab: http(s), data: or about:blank. */
   openTab(url: string): Promise<Page>;
   /**
+   * Presses a key combination such as "Alt+Shift+C" in the browser window,
+   * as the user does, so Firefox fires the command bound to it.
+   */
+  pressKey(combo: string): Promise<void>;
+  /**
    * Sends a message to the core in the background script, the way the
    * sidebar does, and returns its answer.
    */
   sendToCore(message: unknown): Promise<unknown>;
+  /**
+   * Switches to a Space that has no tab yet. The switch opens a new tab in the
+   * Space (ARC-39); this closes it again, so the test starts there with none.
+   */
+  switchToEmptySpace(space: { id: string; containerId: string }): Promise<void>;
   /**
    * Reloads the extension, as an update does while Firefox runs on, and
    * resolves once the new core answers. Firefox closes the extension's pages.
@@ -163,6 +177,9 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     return new Page(session, context);
   };
 
+  // A privileged background tab, opened on the first pressKey(), that presses keys.
+  let keyboard: Promise<string> | undefined;
+
   // One extension page, opened on first use, that carries messages to the core.
   let messenger: Promise<Page> | undefined;
   const sendToCore = async (message: unknown) => {
@@ -178,7 +195,18 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     },
     openSidebarPage: () => openPage(extensionUrl("sidepanel.html")),
     openTab: openPage,
+    async pressKey(combo) {
+      keyboard ??= openKeyboard(session);
+      await pressKey(session, await keyboard, combo);
+    },
     sendToCore,
+    async switchToEmptySpace({ id, containerId }) {
+      await sendToCore({ type: "switchSpace", spaceId: id });
+      const page = await messenger!;
+      await page.evaluate(
+        `browser.tabs.query({ cookieStoreId: ${JSON.stringify(containerId)} }).then((tabs) => browser.tabs.remove(tabs.map((t) => t.id)))`,
+      );
+    },
     async reloadExtension() {
       messenger ??= openPage(extensionUrl("sidepanel.html"));
       const page = await messenger;

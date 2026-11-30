@@ -21,6 +21,100 @@
         <li><a href="spaces.html">Spaces</a></li>
       </ul>
       <h1>Spaces</h1>
+      <p>
+        A Space keeps one part of your life apart from the others, such as work and private
+        browsing. Each Space has its own pinned tabs, its own temporary tabs and its own logins.
+      </p>
+
+      <h2>What a Space is</h2>
+      <p>
+        Every Space is two things in Firefox: a container, which holds the Space's cookies,
+        logins and site data, and a bookmark folder, which holds its pinned tabs. The folders
+        are in Other Bookmarks › Spaces, one per Space, named after it. Your other bookmarks
+        stay where they are.
+      </p>
+      <p>
+        Because pinned tabs are ordinary bookmarks, Firefox Sync carries them to your other
+        devices like any bookmark.
+      </p>
+
+      <h2>Logins stay inside a Space</h2>
+      <p>
+        Each Space's container has its own cookies. When you log in to a site in one Space,
+        every other Space stays logged out of it, and you can be logged in to two accounts of
+        the same site in two Spaces.
+      </p>
+
+      <h2>Your first Space</h2>
+      <p>
+        After install, the extension creates one Space, "Personal", in blue. Creating, renaming,
+        recolouring and deleting Spaces in the sidebar is coming in a later alpha.
+      </p>
+
+      <h2>Switch Spaces</h2>
+      <p>
+        Each Space is a coloured dot at the bottom of the sidebar; the active one has a ring, and
+        pointing at a dot shows its name. Click a dot to switch, or press the Space's key:
+        Control+1 to 9 on macOS, Alt+1 to 9 on Windows, Ctrl+1 to 9 on Linux, in the order of the
+        dots. The <a href="shortcuts.html">shortcuts page</a> says how to change the keys.
+      </p>
+      <p>
+        The sidebar then shows that Space's name, its pinned tabs and its temporary tabs.
+        Firefox goes to the tab you used last in that Space, in whichever window it is, or opens a
+        new tab in the Space when it has none.
+      </p>
+
+      <h2>Only the active Space's tabs are shown</h2>
+      <p>
+        Switching a Space shows its tabs in Firefox's tab bar and hides the tabs of every other
+        Space. They stay open and come back when you switch to their Space. Because Firefox's
+        <kbd>Ctrl+Tab</kbd> skips hidden tabs, it stays in the active Space; the
+        <a href="shortcuts.html">shortcuts page</a> says which Firefox setting it needs. Tabs
+        outside every Space stay visible, whichever Space is active.
+      </p>
+      <p>
+        The first time the extension hides tabs, Firefox shows a notice once: "An extension,
+        Browse-like-with-Arc Alpha, is hiding some of your tabs." Choose Keep Tabs Hidden. Disable
+        Extension turns the add-on off. Firefox's all-tabs menu still lists the hidden tabs, under
+        Hidden tabs.
+      </p>
+
+      <h2>Tabs from other apps</h2>
+      <p>
+        A link you open from another app lands in Firefox outside every Space. The active Space
+        adopts it: the extension opens the page once more in the Space and closes the original
+        tab. Firefox's own pages, such as a new tab, files on your computer and
+        addons.mozilla.org, stay where they are.
+      </p>
+      <p>
+        The extension has a setting that turns adopting off; the switch for it in the extension's
+        settings is coming in a later alpha.
+      </p>
+
+      <h2>Pinned tabs and temporary tabs</h2>
+      <p>
+        <strong>Pinned tabs</strong> are the upper list: the bookmarks in the Space's folder,
+        with their folders. Clicking one opens it, or brings its tab forward when it is already
+        open. Closing its tab keeps the entry, shown in grey. Pin a tab with ⌘D (Ctrl+D on
+        Windows and Linux); the <a href="shortcuts.html">shortcuts page</a> explains pinning and
+        unpinning. Folders open and close with a click and stay that way. To add folders, use
+        Firefox's bookmark manager inside the Space's folder; folder actions in the sidebar are
+        coming in a later alpha.
+      </p>
+      <p>
+        <strong>Temporary tabs</strong> are the lower list: every other tab of the Space, newest
+        at the top. Closing one removes it from the list. New tab at the top of the list opens a
+        tab in the active Space.
+      </p>
+
+      <h2>Drift</h2>
+      <p>
+        When you follow a link inside a pinned tab, the tab has drifted from its pinned page.
+        Its entry then shows the new page's title in italics with an arrow, and no new entry
+        appears. Clicking the entry brings the tab forward; the button on the entry takes the tab
+        back to the pinned page. A link opened with ⌘-click or a middle click opens as a
+        temporary tab in the same Space.
+      </p>
     </main>
   </body>
 </html>

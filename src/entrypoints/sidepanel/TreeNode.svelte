@@ -10,6 +10,7 @@
 
 <script lang="ts">
   import type { PinnedNode } from "../../core/pinned/tree";
+  import type { Dragging } from "./dragging.svelte";
   import Favicon from "./Favicon.svelte";
   import TreeNode from "./TreeNode.svelte";
 
@@ -18,15 +19,19 @@
     collapsed,
     activeTabId,
     actions,
+    dragging,
   }: {
     node: PinnedNode;
     collapsed: ReadonlySet<string>;
     /** The tab the sidebar's window shows, highlighted wherever it is. */
     activeTabId: number | undefined;
     actions: TreeActions;
+    /** The drag of a pinned row, if any: every row of the tree shares it. */
+    dragging: Dragging;
   } = $props();
 
   const expanded = $derived(node.kind === "folder" && !collapsed.has(node.id));
+  const drop = $derived(dragging.placeOn(node.id));
 
   function activate(event: KeyboardEvent, action: () => void) {
     if (event.target !== event.currentTarget) return;
@@ -46,7 +51,21 @@
 {#if node.kind === "folder"}
   {@const toggle = () => actions.setFolderOpen(node.id, !expanded)}
   <li class="folder" data-id={node.id} role="treeitem" aria-expanded={expanded} aria-selected="false">
-    <div class="row" role="presentation" onclick={toggle} onkeydown={(event) => activate(event, toggle)}>
+    <div
+      class="row"
+      class:drop-before={drop === "before"}
+      class:drop-after={drop === "after"}
+      class:drop-into={drop === "into"}
+      role="presentation"
+      draggable="true"
+      onclick={toggle}
+      onkeydown={(event) => activate(event, toggle)}
+      ondragstart={(event) => dragging.start(node.id, event)}
+      ondragover={(event) => dragging.over(node.id, { kind: "folder", expanded }, event)}
+      ondragleave={(event) => dragging.leave(node.id, event)}
+      ondrop={(event) => dragging.drop(node.id, event)}
+      ondragend={() => dragging.end()}
+    >
       <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true">
         {#if expanded}<path d="M3 4.5l3 3 3-3" />{:else}<path d="M4.5 3l3 3-3 3" />{/if}
       </svg>
@@ -58,7 +77,7 @@
     {#if expanded}
       <ul role="group">
         {#each node.children as child (child.id)}
-          <TreeNode node={child} {collapsed} {activeTabId} {actions} />
+          <TreeNode node={child} {collapsed} {activeTabId} {actions} {dragging} />
         {/each}
       </ul>
     {/if}
@@ -75,7 +94,21 @@
     role="treeitem"
     aria-selected={active}
   >
-    <div class="row" class:active role="presentation" onclick={open} onkeydown={(event) => activate(event, open)}>
+    <div
+      class="row"
+      class:active
+      class:drop-before={drop === "before"}
+      class:drop-after={drop === "after"}
+      role="presentation"
+      draggable="true"
+      onclick={open}
+      onkeydown={(event) => activate(event, open)}
+      ondragstart={(event) => dragging.start(node.id, event)}
+      ondragover={(event) => dragging.over(node.id, { kind: "entry", expanded: false }, event)}
+      ondragleave={(event) => dragging.leave(node.id, event)}
+      ondrop={(event) => dragging.drop(node.id, event)}
+      ondragend={() => dragging.end()}
+    >
       <Favicon url={node.favIconUrl} title={node.title} />
       {#if node.open}<span class="open-dot"></span>{/if}
       <span class="title">{node.drifted ? node.current?.title : node.title}</span>
