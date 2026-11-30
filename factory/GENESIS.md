@@ -136,16 +136,16 @@ Firefox ships first. Chrome work starts only when the owner calls the Firefox re
 
 ## Releases and website
 
-The extension ships in three channels, as NoCentralDB does: alpha on every merge, beta when the owner approves a planned scope, stable when the owner promotes it. A website on GitHub Pages presents the product and carries the documentation, the release notes and the install links for every channel.
+The extension ships in three channels: alpha on every merge, beta when the owner approves a planned scope, stable when the owner promotes it. Only beta and stable are signed by Mozilla; the alpha is an unsigned build for testing. A website on GitHub Pages presents the product and carries the documentation, the release notes and the install links for every channel.
 
 | Channel | When | Who decides | Where users get it |
 | --- | --- | --- | --- |
-| Alpha | Every merge to `main` that changes the product | Automatic | Signed file on the website and as a GitHub release; Firefox updates it on its own |
-| Beta | When the scope of a planned release is met; cut as `release/X.Y` from `main` | pm proposes, the owner approves, pm tags | Signed file on the website and as a GitHub release; Firefox updates it on its own |
+| Alpha | Every merge to `main` that changes the product | Automatic | Unsigned file as a GitHub release, listed on the website; installs only in Firefox Developer Edition or Nightly with signing checks off, or as a temporary add-on; no automatic update |
+| Beta | When the scope of a planned release is met; cut as `release/X.Y` from `main`; at most three betas a day | pm proposes, the owner approves, pm tags | Signed file on the website and as a GitHub release; Firefox updates it on its own |
 | Stable | When the beta meets the promotion conditions (roadmap step 4 for the first release) | pm proposes, the owner approves, pm tags | addons.mozilla.org, listed; the website links there |
 
-- **Signing.** Firefox installs only signed extensions. Alpha and beta are signed through addons.mozilla.org's unlisted channel and self-hosted; stable is the listed add-on. The signing keys are GitHub Actions secrets that only the owner sets.
-- **Updates.** Alpha and beta carry an `update_url` that points to an update manifest on the website, so Firefox's own updater keeps them current. This is Firefox's mechanism, not a network call of the extension's own (principle 3).
+- **Signing.** Release Firefox installs only signed extensions. The beta is signed through addons.mozilla.org's unlisted channel and self-hosted; stable is the listed add-on. The alpha is not signed, so it never uses addons.mozilla.org's limited signing budget. The signing keys are GitHub Actions secrets that only the owner sets.
+- **Updates.** The beta carries an `update_url` that points to an update manifest on the website, so Firefox's own updater keeps it current. This is Firefox's mechanism, not a network call of the extension's own (principle 3).
 - **One channel per profile.** Each channel has its own extension ID, so a channel never updates into another. All channels work on the same "Spaces" bookmark folder, so a Firefox profile runs one channel at a time; the setup page says so.
 - **Versions.** Tags follow SemVer with a stage: `v0.3.1-alpha.4`, `v0.3.1-beta.2`, `v0.3.1`. The manifest takes only numbers, so CI writes `0.3.1.4` for that alpha and `0.3.1` for the release; the stage stays in the tag, the release notes and the version name shown in the UI. Committed manifests hold the plain `X.Y.Z`.
 - **Release notes.** Every PR that changes the product adds a change fragment under `changes/`. Alpha notes are generated from the fragments. Beta notes are curated by an agent and merged by pm. Stable notes are curated by the owner.
