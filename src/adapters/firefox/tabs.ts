@@ -11,6 +11,7 @@ const toTab = (tab: FirefoxTab): Tab => ({
   windowId: tab.windowId ?? -1,
   containerId: tab.cookieStoreId ?? DEFAULT_CONTAINER,
   url: tab.url,
+  ...(tab.title === undefined ? {} : { title: tab.title }),
 });
 
 export class FirefoxTabs implements TabAdapter {
@@ -34,5 +35,13 @@ export class FirefoxTabs implements TabAdapter {
 
   onRemoved(listener: (tabId: number) => void): void {
     firefox.tabs.onRemoved.addListener((tabId) => listener(tabId));
+  }
+
+  onUpdated(listener: (tab: Tab) => void): void {
+    // The filter keeps Firefox from waking the core for loading states,
+    // favicons and the like: only a new URL or title matters to drift.
+    firefox.tabs.onUpdated.addListener((_tabId, _changes, tab) => listener(toTab(tab)), {
+      properties: ["url", "title"],
+    });
   }
 }
