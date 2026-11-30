@@ -1,5 +1,7 @@
 import type {
   BookmarkAdapter,
+  CreatedBookmark,
+  RemovedBookmark,
   BookmarkListener,
   BookmarkNode,
   BrowserAdapter,
@@ -52,6 +54,8 @@ export class FakeBrowser {
   tabList = new FakeTabList();
   tabs = new FakeTabs(this);
   bookmarkListeners: BookmarkListener[] = [];
+  createdListeners: ((bookmark: CreatedBookmark) => void)[] = [];
+  removedListeners: ((removed: RemovedBookmark) => void)[] = [];
   commandListeners: ((name: string) => Promise<void> | void)[] = [];
   separators = new Set<string>();
   /** Each node's place among its siblings: they are listed by it. */
@@ -70,11 +74,22 @@ export class FakeBrowser {
     return `${prefix}${this.nextId++}`;
   }
 
-  /** Adds a node at the end of the parent, as the user would, outside the extension. */
-  add(parentId: string, title: string, url?: string): string {
+  /**
+   * Adds a node at the end of the parent (or at an index in it), as the user
+   * would, outside the extension. A bookmark carries the time it was first
+   * added: now, unless it came from Sync or an import, which keep the time it
+   * was added on another device or in another browser.
+   */
+  add(parentId: string, title: string, url?: string, { dateAdded = Date.now(), index }: { dateAdded?: number; index?: number } = {}): string {
     const id = this.newId("bm");
-    this.positions.set(id, this.children(parentId).length);
+    const siblings = this.children(parentId);
+    siblings.splice(index ?? siblings.length, 0, { id, parentId, title, url });
+    siblings.forEach((n, i) => this.positions.set(n.id, i));
     this.nodes.set(id, { id, parentId, title, url });
+    if (url !== undefined) {
+      const created: CreatedBookmark = { id, parentId, title, url, dateAdded };
+      for (const listener of this.createdListeners) listener({ ...created });
+    }
     this.bookmarksChanged([]);
     return id;
   }
@@ -112,6 +127,8 @@ export class FakeBrowser {
 
   /** Removes a node and everything below it, as the user would. */
   removeTree(id: string): void {
+    const top = this.nodes.get(id)!;
+    const index = this.children(top.parentId!).findIndex((n) => n.id === id);
     const removed: string[] = [];
     const remove = (nodeId: string) => {
       for (const child of this.children(nodeId)) remove(child.id);
@@ -119,6 +136,10 @@ export class FakeBrowser {
       removed.push(nodeId);
     };
     remove(id);
+    const { parentId, title, url } = top;
+    const report: RemovedBookmark = { id, parentId: parentId!, index, title, removedIds: removed };
+    if (url !== undefined && !this.separators.has(id)) report.url = url;
+    for (const listener of this.removedListeners) listener(report);
     this.bookmarksChanged(removed);
   }
 
@@ -141,6 +162,8 @@ export class FakeBrowser {
   /** Firefox restarts: listeners are gone and every open tab gets a new id. */
   restart(): void {
     this.bookmarkListeners = [];
+    this.createdListeners = [];
+    this.removedListeners = [];
     this.commandListeners = [];
     this.session.clear();
     this.startReport = "browserStarted";
@@ -153,6 +176,8 @@ export class FakeBrowser {
    */
   stopCore(): void {
     this.bookmarkListeners = [];
+    this.createdListeners = [];
+    this.removedListeners = [];
     this.commandListeners = [];
     this.tabs.dropListeners();
   }
@@ -236,6 +261,11 @@ class FakeBookmarks implements BookmarkAdapter {
     return this.browser.subTree(id);
   }
 
+  async create({ parentId, index, title, url }: { parentId: string; index?: number; title: string; url: string }): Promise<string> {
+    this.folder(parentId);
+    return this.browser.add(parentId, title, url, index === undefined ? {} : { index });
+  }
+
   async move(id: string, { parentId, index }: { parentId: string; index?: number }): Promise<void> {
     if (!this.browser.nodes.has(id)) throw new Error(`No bookmark ${id}`);
     this.folder(parentId);
@@ -244,6 +274,14 @@ class FakeBookmarks implements BookmarkAdapter {
 
   onChanged(listener: BookmarkListener): void {
     this.browser.bookmarkListeners.push(listener);
+  }
+
+  onCreated(listener: (bookmark: CreatedBookmark) => void): void {
+    this.browser.createdListeners.push(listener);
+  }
+
+  onRemoved(listener: (removed: RemovedBookmark) => void): void {
+    this.browser.removedListeners.push(listener);
   }
 }
 
@@ -287,6 +325,8 @@ class FakeLifecycle implements LifecycleAdapter {
 
 export class FakeAdapter implements BrowserAdapter {
   private handler: MessageHandler | undefined;
+  /** The reports the core sent to the sidebar, oldest first. */
+  readonly reports: unknown[] = [];
   readonly containers: ContainerAdapter;
   readonly bookmarks: BookmarkAdapter;
   readonly tabs: TabAdapter;
@@ -309,6 +349,10 @@ export class FakeAdapter implements BrowserAdapter {
 
   onMessage(handler: MessageHandler): void {
     this.handler = handler;
+  }
+
+  report(message: unknown): void {
+    this.reports.push(structuredClone(message));
   }
 
   send(message: unknown): ReturnType<MessageHandler> {

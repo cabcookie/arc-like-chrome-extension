@@ -53,6 +53,33 @@ export interface BookmarkNode {
  */
 export type BookmarkListener = (removedIds: string[]) => void;
 
+/** A bookmark just created, in the browser or by the extension. */
+export interface CreatedBookmark {
+  id: string;
+  parentId: string;
+  title: string;
+  url: string;
+  /**
+   * When the bookmark was first added, in milliseconds since the epoch. A
+   * bookmark that arrives through Sync or an import keeps the time it was
+   * added on another device or in another browser.
+   */
+  dateAdded: number;
+}
+
+/** A bookmark, folder or separator just removed, with its place before the removal. */
+export interface RemovedBookmark {
+  id: string;
+  parentId: string;
+  /** Its position in its folder before the removal. */
+  index: number;
+  title: string;
+  /** Set for a bookmark only. */
+  url?: string;
+  /** Every node the removal took away: this one and, for a folder, everything below it. */
+  removedIds: string[];
+}
+
 /** Bookmark folders. The core touches no bookmark outside its own folders. */
 export interface BookmarkAdapter {
   /** The id of the browser's "Other Bookmarks" folder. */
@@ -67,10 +94,16 @@ export interface BookmarkAdapter {
   folderExists(id: string): Promise<boolean>;
   /** The node with everything below it, or undefined when there is none. */
   subTree(id: string): Promise<BookmarkNode | undefined>;
+  /** Creates a bookmark in a folder, at an index in it (at its end without one), and returns its id. */
+  create(bookmark: { parentId: string; index?: number; title: string; url: string }): Promise<string>;
   /** Moves a node into a folder, at an index in it (at its end without one). */
   move(id: string, destination: { parentId: string; index?: number }): Promise<void>;
   /** Registers a listener for every bookmark change. */
   onChanged(listener: BookmarkListener): void;
+  /** Registers a listener for every bookmark created; folders and separators are left out. */
+  onCreated(listener: (bookmark: CreatedBookmark) => void): void;
+  /** Registers a listener for every bookmark, folder or separator removed. */
+  onRemoved(listener: (removed: RemovedBookmark) => void): void;
 }
 
 /** An open tab. */
@@ -85,6 +118,12 @@ export interface Tab {
   title?: string;
 }
 
+/** The active tab of the browser window that has focus. */
+export interface ActiveTab extends Tab {
+  /** Whether the tab is in a private window. */
+  private: boolean;
+}
+
 /** Tabs: opened in a Space's container, focused, and followed when they close. */
 export interface TabAdapter {
   /** Opens a URL in a new tab in the container, and returns the tab. */
@@ -97,6 +136,11 @@ export interface TabAdapter {
   get(id: number): Promise<Tab | undefined>;
   /** Every open tab. */
   all(): Promise<Tab[]>;
+  /**
+   * The active tab of the browser window that has focus, or undefined while
+   * no browser window has it (another app or the bookmark manager has it).
+   */
+  active(): Promise<ActiveTab | undefined>;
   /** Registers a listener for every tab that closes. */
   onRemoved(listener: (tabId: number) => void): void;
   /** Registers a listener for every tab whose URL or title changes, with the tab as it is now. */
@@ -135,6 +179,11 @@ export interface CommandAdapter {
 export interface BrowserAdapter {
   /** Registers the handler for messages the sidebar sends to the core. */
   onMessage(handler: MessageHandler): void;
+  /**
+   * Sends a report from the core to the sidebar, if it is open; nothing
+   * happens while no page of the extension listens.
+   */
+  report(message: unknown): void;
   readonly containers: ContainerAdapter;
   readonly bookmarks: BookmarkAdapter;
   readonly tabs: TabAdapter;

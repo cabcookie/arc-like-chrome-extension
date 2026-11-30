@@ -23,4 +23,9 @@ export class FirefoxAdapter implements BrowserAdapter {
   onMessage(handler: MessageHandler): void {
     firefox.runtime.onMessage.addListener((message: unknown) => handler(message));
   }
+
+  report(message: unknown): void {
+    // Firefox rejects the message while no page of the extension listens.
+    firefox.runtime.sendMessage(message).catch(() => undefined);
+  }
 }
