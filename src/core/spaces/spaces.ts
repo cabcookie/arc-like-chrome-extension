@@ -10,8 +10,17 @@ export const ROOT_FOLDER_TITLE = "Spaces";
 /** The icon of every Space's container, which Firefox shows on its tabs. */
 export const SPACE_CONTAINER_ICON = "circle";
 
+/** Hears of a change of the active Space and of a Space that is about to go. */
+export interface SpaceObserver {
+  /** The active Space changed to this one: by a switch, or because the active Space was deleted. */
+  activated(space: Space): Promise<void>;
+  /** The Space is about to be deleted; its container still exists. */
+  deleting(space: Space): Promise<void>;
+}
+
 export class Spaces {
   private layout: StoredSpaces | undefined;
+  private readonly observers: SpaceObserver[] = [];
 
   constructor(private readonly adapter: BrowserAdapter) {}
 
@@ -26,6 +35,11 @@ export class Spaces {
     this.layout = layout;
     for (const space of layout.spaces) await this.repair(space);
     await this.save();
+  }
+
+  /** Registers an observer, which every switch and deletion awaits. */
+  observe(observer: SpaceObserver): void {
+    this.observers.push(observer);
   }
 
   /** The Spaces in their order. */
@@ -93,20 +107,29 @@ export class Spaces {
     const layout = this.state();
     const space = this.find(id);
     const { containers, bookmarks } = this.adapter;
+    for (const observer of this.observers) await observer.deleting({ ...space });
     if (await containers.exists(space.containerId)) await containers.remove(space.containerId);
     if (deleteFolder && (await bookmarks.folderExists(space.folderId))) {
       await bookmarks.removeFolderTree(space.folderId);
     }
     layout.spaces = layout.spaces.filter((s) => s.id !== id);
-    if (layout.activeSpaceId === id) layout.activeSpaceId = this.list()[0]?.id;
+    const wasActive = layout.activeSpaceId === id;
+    if (wasActive) layout.activeSpaceId = this.list()[0]?.id;
     await this.save();
+    const next = this.active();
+    if (wasActive && next) await this.activated(next);
   }
 
-  /** Makes another Space the active one. */
+  /** Makes another Space the active one; the observers then show its tabs. */
   async switchTo(id: string): Promise<void> {
-    this.find(id);
+    const space = this.find(id);
     this.state().activeSpaceId = id;
     await this.save();
+    await this.activated({ ...space });
+  }
+
+  private async activated(space: Space): Promise<void> {
+    for (const observer of this.observers) await observer.activated(space);
   }
 
   private async repair(space: Space): Promise<void> {

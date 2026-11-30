@@ -80,7 +80,7 @@ export class FakeTabAdapter implements TabAdapter {
   }
 
   async focus(tab: Tab): Promise<void> {
-    if (!this.browser.tabs.open.has(tab.id)) throw new Error(`No tab ${tab.id}`);
+    // use() refuses a tab that is not open, in either part of the fake.
     this.browser.tabVisibility.use(tab.id);
   }
 

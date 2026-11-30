@@ -16,12 +16,14 @@ import { Spaces } from "./spaces/spaces";
 import { Adoption } from "./tabs/adoption";
 import { isOpenTemporaryTabRequest, isTemporaryTabsRequest } from "./tabs/messages";
 import { TemporaryTabs } from "./tabs/temporary";
+import { SpaceTabVisibility } from "./tabs/visibility";
 
 export interface Core {
   spaces: Spaces;
   pinned: Pinned;
   temporaryTabs: TemporaryTabs;
   adoption: Adoption;
+  tabVisibility: SpaceTabVisibility;
 }
 
 /**
@@ -38,9 +40,12 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     has: (tabId) => pinned.isBoundTab(tabId),
   });
   const adoption = new Adoption(adapter, spaces);
+  const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const ready = spaces
     .start()
-    .then(() => Promise.all([pinned.start(), temporaryTabs.start(), adoption.start()]));
+    .then(() =>
+      Promise.all([pinned.start(), temporaryTabs.start(), adoption.start(), tabVisibility.start()]),
+    );
 
   adapter.commands.onCommand((name) => {
     const position = spaceKeyPosition(name);
@@ -62,5 +67,5 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   });
 
   await ready;
-  return { spaces, pinned, temporaryTabs, adoption };
+  return { spaces, pinned, temporaryTabs, adoption, tabVisibility };
 }

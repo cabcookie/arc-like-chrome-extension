@@ -2,7 +2,7 @@
 // Each browser gets one implementation in src/adapters/; the core sees only
 // this interface, so a Chrome port swaps the adapter and keeps the core.
 
-import type { TabListAdapter } from "./tabs/adapter";
+import type { TabListAdapter, TabVisibilityAdapter } from "./tabs/adapter";
 
 /**
  * Handles a message from the sidebar. Returns a promise of the answer, or
@@ -148,4 +148,5 @@ export interface BrowserAdapter {
   readonly lifecycle: LifecycleAdapter;
   readonly tabList: TabListAdapter;
   readonly commands: CommandAdapter;
+  readonly tabVisibility: TabVisibilityAdapter;
 }

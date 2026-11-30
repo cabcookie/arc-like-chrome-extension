@@ -1,5 +1,8 @@
 // The part of the browser adapter that reports open tabs and opens and closes
-// them, for the temporary tabs and the adoption of tabs (requirements 2, 9).
+// them, for the temporary tabs and the adoption of tabs (requirements 2, 9),
+// and that hides the tabs of Spaces that are not active (requirement 8).
+
+import type { Tab } from "../adapter";
 
 /** An open tab, as the temporary tabs see it. */
 export interface OpenTab {
@@ -45,4 +48,22 @@ export interface TabListAdapter {
   onMoved(listener: (tab: OpenTab) => void): void;
   /** Registers a listener for every tab that closes. */
   onRemoved(listener: (tabId: number) => void): void;
+}
+
+/** An open tab, as hiding the other Spaces' tabs sees it (requirement 8). */
+export interface VisibleTab extends Tab {
+  /** Whether the tab is hidden from the tab strip and from Ctrl+Tab. */
+  hidden: boolean;
+  /** When the user last made the tab active, in milliseconds since the epoch. */
+  lastAccessed: number;
+}
+
+/** Hides and shows tabs, so Ctrl+Tab skips the tabs of Spaces that are not active. */
+export interface TabVisibilityAdapter {
+  /** Every open tab, private windows' included. */
+  all(): Promise<VisibleTab[]>;
+  /** Hides the tabs; the browser skips the active tab of a window. */
+  hide(tabIds: number[]): Promise<void>;
+  /** Shows hidden tabs again. */
+  show(tabIds: number[]): Promise<void>;
 }
