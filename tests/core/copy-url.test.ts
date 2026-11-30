@@ -67,3 +67,18 @@ describe("telling the sidebar", () => {
     expect(adapter.browser.sidebarReports).toEqual([]);
   });
 });
+
+describe("timing", () => {
+  // Firefox lets the extension write the clipboard only shortly after the key
+  // press (spikes/copy-url/), so the copy waits for nothing else.
+  it("copies while the Spaces are still starting", async () => {
+    const adapter = new FakeAdapter();
+    adapter.storage.get = () => new Promise(() => {});
+    void startCore(adapter);
+    adapter.browser.focusedTab = { url: "https://example.com/", private: false };
+
+    await adapter.browser.pressCommand("copy-url");
+
+    expect(adapter.browser.clipboard).toBe("https://example.com/");
+  });
+});
