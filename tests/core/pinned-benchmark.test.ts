@@ -46,4 +46,20 @@ describe("on a folder of 500 entries", () => {
       expect(await timed(action), name).toBeLessThan(BUDGET_MS);
     }
   });
+
+  it(`follows one bound tab's navigation in under ${BUDGET_MS} ms with 500 bound tabs`, async () => {
+    const { pinned, browser, entries } = await fiveHundredEntries();
+    for (const id of entries) await pinned.open(id);
+    await pinned.tree();
+    const tabId = [...browser.tabs.open.keys()].at(-1)!;
+
+    const ms = await timed(async () => {
+      browser.tabs.navigate(tabId, "https://blog.example/post", "A post");
+      await pinned.tree();
+    });
+
+    expect(ms).toBeLessThan(BUDGET_MS);
+    const tree = (await pinned.tree())!;
+    expect(tree.children.find((node) => node.id === entries[499])).toMatchObject({ drifted: true });
+  });
 });
