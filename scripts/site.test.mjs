@@ -118,6 +118,11 @@ for (const path of writtenDocs) {
 // merged. Firefox's own wording is quoted as Firefox writes it.
 const DOC_FACTS = {
   "docs/shortcuts.html": {
+    // ARC-56: ⌥⇧C shows "Link copied" for 2 seconds (ARC-50).
+    "Link copied after Option+Shift+C": /Option\+Shift\+C<\/kbd>.*?“Link copied” for 2 seconds/,
+    // ARC-56: the unpin undo bar (ARC-46), in the words of docs/design/sidebar.md.
+    "the Unpinned bar after an unpin": /a bar “Unpinned” with “Undo” shows above the Space icons for 5 seconds/,
+    "that Undo pins the tab again": /Undo pins the tab again/,
     // ARC-47: Ctrl+Tab stays in the active Space (ARC-39).
     "a Ctrl+Tab row": /<td data-label="macOS"><kbd>Ctrl\+Tab<\/kbd>/,
     "Firefox's setting": /Ctrl\+Tab cycles through tabs in recently used order/,
@@ -131,6 +136,27 @@ const DOC_FACTS = {
     "that a Space without tabs gets a new tab": /opens a new tab/,
     "that tabs outside any Space stay visible": /Tabs outside every Space stay visible/,
     "Firefox's one-time notice": /is hiding some of your tabs/,
+    // ARC-56: Spaces and folders in the sidebar (ARC-48, ARC-49), in the
+    // words of docs/design/sidebar.md.
+    "the plus that creates a Space": /plus after the dots/,
+    "the New Space card": /“New Space”/,
+    "the Create Space button": /“Create Space”/,
+    "the Space menu's Edit Space…": /“Edit Space…”/,
+    "the Space menu's Delete Space…": /“Delete Space…”/,
+    "that deleting a Space closes its tabs": /its tabs close/,
+    "that deleting a Space logs it out": /logged out of every site you used in it/,
+    "that pinned tabs go with a deleted Space after a confirmation": /pinned tabs are deleted with it/,
+    "that the last Space cannot be deleted": /last Space/,
+    "the folder menu's New folder": /“New folder”/,
+    "the folder menu's Rename folder": /“Rename folder”/,
+    "the folder menu's Delete folder": /“Delete folder”/,
+    "that deleting a folder with pinned tabs asks first": /holds pinned tabs, the sidebar asks first/,
+    // ARC-56: the address field (ARC-33, ARC-50).
+    "the address field": /The address field/,
+    "that an address opens": /An address opens/,
+    "that other words search with Firefox's default engine": /Firefox's default search engine/,
+    "that the search stays in the same tab": /in the same tab/,
+    "that the engine is never picked or changed": /never picks or changes/,
   },
   "docs/guided-setup.html": {
     // ARC-54: the setup page of ARC-41, in the words of docs/design/setup.md.
@@ -145,6 +171,25 @@ const DOC_FACTS = {
     "that removing or disabling shows hidden tabs": /shows every tab the extension hid/,
   },
 };
+
+// ARC-56: what is merged is no longer announced as coming later.
+const NO_LONGER_COMING = {
+  "docs/spaces.html": {
+    "creating and editing Spaces": /Spaces in the sidebar is coming/,
+    "folder actions": /folder actions in the sidebar are coming/,
+  },
+  "docs/shortcuts.html": {
+    "the unpin undo": /An Undo in the sidebar is coming/,
+  },
+};
+
+for (const [path, claims] of Object.entries(NO_LONGER_COMING)) {
+  for (const [claim, phrase] of Object.entries(claims)) {
+    test(`the documentation page ${path} no longer announces ${claim} as coming later`, () => {
+      assert.doesNotMatch(read(`site/${path}`).replace(/\s+/g, " "), phrase);
+    });
+  }
+}
 
 for (const [path, facts] of Object.entries(DOC_FACTS)) {
   for (const [fact, phrase] of Object.entries(facts)) {
