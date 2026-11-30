@@ -173,6 +173,10 @@ const DOC_FACTS = {
     "that other words search with Firefox's default engine": /Firefox's default search engine/,
     "that the search stays in the same tab": /in the same tab/,
     "that the engine is never picked or changed": /never picks or changes/,
+    // ARC-60: the adoption switch on the options page (frame 18).
+    "the adoption checkbox": /“Move tabs from outside a Space into the active Space”/,
+    "where the adoption checkbox is": /Add-ons and themes/,
+    "that a tab left outside is not listed": /the sidebar does not list it/,
   },
   "docs/guided-setup.html": {
     // ARC-54: the setup page of ARC-41, in the words of docs/design/setup.md.
@@ -193,6 +197,8 @@ const NO_LONGER_COMING = {
   "docs/spaces.html": {
     "creating and editing Spaces": /Spaces in the sidebar is coming/,
     "folder actions": /folder actions in the sidebar are coming/,
+    // ARC-60
+    "the adoption switch": /coming in a later alpha/,
   },
   "docs/shortcuts.html": {
     "the unpin undo": /An Undo in the sidebar is coming/,
