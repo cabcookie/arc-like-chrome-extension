@@ -8,7 +8,7 @@ describe("the core's temporary tabs", () => {
   it("lists the active Space's temporary tabs when the sidebar asks", async () => {
     const adapter = new FakeAdapter();
     const core = await startCore(adapter);
-    const work = await core.spaces.create({ name: "Work", color: "blue" });
+    const work = core.spaces.active()!;
     const tab = adapter.browser.tabList.add("https://example.com/", work.containerId, "Example");
     await settled();
 
@@ -21,7 +21,7 @@ describe("the core's temporary tabs", () => {
   it("opens a new temporary tab in the active Space when the sidebar asks", async () => {
     const adapter = new FakeAdapter();
     const core = await startCore(adapter);
-    const work = await core.spaces.create({ name: "Work", color: "blue" });
+    const work = core.spaces.active()!;
 
     const tab = (await adapter.send({ type: "openTemporaryTab" })) as { id: number };
     await adapter.send({ type: "openTemporaryTab", url: "https://example.com/" });
@@ -46,7 +46,7 @@ describe("the core's temporary tabs", () => {
   it("adopts a tab that opens in the default container into the active Space", async () => {
     const adapter = new FakeAdapter();
     const core = await startCore(adapter);
-    const work = await core.spaces.create({ name: "Work", color: "blue" });
+    const work = core.spaces.active()!;
     adapter.browser.tabList.add("https://example.com/", undefined);
     await settled();
 
@@ -59,7 +59,7 @@ describe("the core's temporary tabs", () => {
   it("leaves out the bound tab of an entry it opened, and lists it again once unpinned", async () => {
     const adapter = new FakeAdapter();
     const core = await startCore(adapter);
-    const work = await core.spaces.create({ name: "Work", color: "blue" });
+    const work = core.spaces.active()!;
     const docs = adapter.browser.add(work.folderId, "Docs", "https://docs.example/");
     adapter.browser.tabList.add("https://temporary.example/", work.containerId);
     await core.pinned.open(docs);

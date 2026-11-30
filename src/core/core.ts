@@ -39,6 +39,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const adoption = new Adoption(adapter, spaces);
   const ready = spaces
     .start()
+    .then(() => spaces.ensureOne())
     .then(() => Promise.all([pinned.start(), temporaryTabs.start(), adoption.start()]));
 
   adapter.onMessage((message) => {
