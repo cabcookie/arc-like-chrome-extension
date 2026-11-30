@@ -25,9 +25,32 @@ export const lastAlphaTag = (tags) =>
     .sort(compare)
     .at(-1)?.tag ?? null;
 
-/** Whether a push that changed `changedPaths` since the last alpha makes the next one. */
-export const planAlpha = ({ base, tags, changedPaths }) => {
+/**
+ * The alpha budget (ARC-65): alphas keep this many minutes apart, so at most
+ * 16 a day use the 24 submissions a day that addons.mozilla.org grants the
+ * signing key, and 8 stay free for betas and re-runs.
+ */
+export const ALPHA_INTERVAL_MINUTES = 90;
+
+/** When the budget or a throttle lets the next alpha sign, if that is later than `now`. */
+const waitFor = ({ lastAlphaAt, throttledUntil, now }) => {
+  const budget = lastAlphaAt ? lastAlphaAt.getTime() + ALPHA_INTERVAL_MINUTES * 60_000 : 0;
+  const throttle = throttledUntil ? throttledUntil.getTime() : 0;
+  const until = Math.max(budget, throttle);
+  if (until <= now.getTime()) return null;
+  return { waitUntil: new Date(until).toISOString(), reason: throttle > budget ? "throttled" : "budget" };
+};
+
+/**
+ * Whether a run that sees `changedPaths` changed since the last alpha makes
+ * the next one: only when the product changed, the last alpha was signed at
+ * least ALPHA_INTERVAL_MINUTES before `now`, and addons.mozilla.org's
+ * throttle, if a signing met one, has lifted.
+ */
+export const planAlpha = ({ base, tags, changedPaths, lastAlphaAt = null, throttledUntil = null, now = new Date() }) => {
   if (!changedPaths.some(isProductChange)) return { release: false };
+  const wait = waitFor({ lastAlphaAt, throttledUntil, now });
+  if (wait) return { release: false, ...wait };
   const release = parseTag(nextAlphaTag(base, tags));
   return {
     release: true,
