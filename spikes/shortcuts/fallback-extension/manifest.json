@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "ARC-4 Cmd+D fallback probe",
+  "version": "0.0.1",
+  "description": "Throwaway spike: let Firefox's own Ctrl+D create the bookmark, then move it into the Space folder.",
+  "browser_specific_settings": {
+    "gecko": { "id": "arc4-cmdd-fallback@spike", "strict_min_version": "140.0" }
+  },
+  "permissions": ["bookmarks", "tabs", "storage"],
+  "background": { "scripts": ["background.js"] }
+}
