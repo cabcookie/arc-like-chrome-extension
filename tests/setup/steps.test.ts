@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { BOTH, CURRENT, ESR, setupSteps } from "../../src/entrypoints/setup/steps";
+
+// ARC-41: the guided setup's steps, one per screen.
+
+const ids = (channel: Parameters<typeof setupSteps>[0]) => setupSteps(channel).map((step) => step.id);
+
+describe("the setup steps", () => {
+  it("walk through Firefox's settings and pinning, in this order, in stable and development builds", () => {
+    const expected = ["vertical-tabs", "collapse-tabs", "show-sidebar", "ctrl-tab", "pinning"];
+    expect(ids("stable")).toEqual(expected);
+    expect(ids("development")).toEqual(expected);
+  });
+
+  it("end with one channel per Firefox profile in alpha and beta builds", () => {
+    for (const channel of ["alpha", "beta"] as const) {
+      expect(ids(channel)).toEqual(["vertical-tabs", "collapse-tabs", "show-sidebar", "ctrl-tab", "pinning", "one-channel"]);
+    }
+  });
+
+  it("each have a title, a picture and at least one place in Firefox", () => {
+    for (const step of setupSteps("alpha")) {
+      expect(step.title, step.id).not.toBe("");
+      expect(step.picture, step.id).toBe(step.id);
+      expect(step.places.length, step.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("each say where the setting is in Firefox 140 ESR and in current Firefox, naming both where they differ", () => {
+    for (const step of setupSteps("alpha")) {
+      const versions = step.places.map((place) => place.versions);
+      const both = versions.includes(BOTH) || (versions.includes(ESR) && versions.includes(CURRENT));
+      expect(both, step.id).toBe(true);
+      for (const place of step.places) expect(place.path, step.id).toContain("→");
+    }
+  });
+});
