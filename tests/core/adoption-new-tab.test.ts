@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { startCore } from "../../src/core/core";
 import type { NewTab } from "../../src/core/tabs/adapter";
 import { adoptionStarted, settled } from "./adoption-started";
+import { FakeAdapter } from "./fake-browser";
 
 // Cmd+T opens Firefox's new tab page in the default container; the active
 // Space adopts it, so the new tab is a temporary tab of that Space (ARC-43).
@@ -92,6 +94,26 @@ describe("adopting a new tab on Firefox's new tab page", () => {
 
     expect([...browser.open.values()]).toEqual([
       expect.objectContaining({ id: original.id, url: "https://typed.example/", containerId: undefined }),
+    ]);
+  });
+
+  it("leaves the new tab that a switch into an empty Space opens, so nothing loops", async () => {
+    const adapter = new FakeAdapter();
+    const core = await startCore(adapter);
+    const club = await core.spaces.create({ name: "Club", color: "pink" });
+    const asked: NewTab[] = [];
+    const create = adapter.tabList.create.bind(adapter.tabList);
+    adapter.tabList.create = (details) => {
+      asked.push(details);
+      return create(details);
+    };
+    await core.spaces.switchTo(club.id);
+    await settled();
+    await settled();
+
+    expect(asked).toEqual([{ containerId: club.containerId, active: true }]);
+    expect([...adapter.browser.tabList.open.values()]).toEqual([
+      expect.objectContaining({ url: "about:newtab", containerId: club.containerId }),
     ]);
   });
 });
