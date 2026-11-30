@@ -77,7 +77,11 @@ export default defineConfig({
       // so Firefox's Ctrl+Tab stays in the active Space; approved in ARC-16.
       // The address field (ARC-50): `search` runs a search with the user's
       // default engine for text that is no address; approved in ARC-34.
-      permissions: ["bookmarks", "contextualIdentities", "cookies", "search", "storage", "tabHide", "tabs"],
+      // A pinned tab's name (ARC-76): `scripting` with the host permission
+      // `<all_urls>`, granted at install, let a script in a bound tab show its
+      // entry's name as the page's title; approved by the owner in ARC-75.
+      permissions: ["bookmarks", "contextualIdentities", "cookies", "scripting", "search", "storage", "tabHide", "tabs"],
+      host_permissions: ["<all_urls>"],
       browser_specific_settings: {
         gecko: {
           // Each channel is its own add-on (scripts/release/channels.mjs).
