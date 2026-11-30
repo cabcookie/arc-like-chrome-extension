@@ -145,6 +145,15 @@ const DOC_FACTS = {
     "where the setting is in Firefox 140 ESR": /Settings › General › Tabs/,
     "where the setting is in current Firefox": /Settings › Tabs and browsing › Tabs/,
     "that Ctrl+Tab skips other Spaces' tabs": /other Spaces' tabs are hidden/,
+    // ARC-61: moving pinned tabs by keyboard (frame 17, choice 19), in the words of docs/design/sidebar.md.
+    "that Tab reaches the pinned tabs and ↑ ↓ move the focus": /<kbd>Tab<\/kbd> reaches the pinned tabs/,
+    "that → and ← open and close folders": /<kbd>→<\/kbd> and <kbd>←<\/kbd> open and close folders/,
+    "⌥↑ and ⌥↓ on macOS": /<td data-label="macOS"><kbd>⌥↑<\/kbd> and <kbd>⌥↓<\/kbd>/,
+    "Alt+↑ and Alt+↓ on Windows and Linux": /<kbd>Alt\+↑<\/kbd> and <kbd>Alt\+↓<\/kbd>/,
+    "⌥→ into the folder right before it": /<kbd>⌥→<\/kbd>.*?<kbd>Alt\+→<\/kbd>.*?into the folder right before it/,
+    "⌥← out of its folder": /<kbd>⌥←<\/kbd>.*?<kbd>Alt\+←<\/kbd>.*?out of its folder/,
+    "that Alt+← and Alt+→ stay Back and Forward outside the pinned tabs": /Back and Forward.*?only while a pinned tab has the focus/,
+    "that a screen reader hears where the tab went": /screen reader hears where it went/,
   },
   "docs/spaces.html": {
     "that a switch hides the other Spaces' tabs": /hides the tabs of every other Space/,
