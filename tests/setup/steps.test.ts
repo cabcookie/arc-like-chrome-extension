@@ -42,4 +42,10 @@ describe("the setup steps", () => {
       "Settings → Tabs and browsing → Tabs → Interaction → Ctrl+Tab cycles through tabs in recently used order",
     );
   });
+
+  it("place vertical tabs under Tabs and browsing in current Firefox, which hides the General pane", () => {
+    const step = setupSteps("stable").find((candidate) => candidate.id === "vertical-tabs");
+    const current = step?.places.find((place) => place.versions === CURRENT);
+    expect(current?.path).toBe("Settings → Tabs and browsing → Browser layout → Vertical tabs");
+  });
 });
