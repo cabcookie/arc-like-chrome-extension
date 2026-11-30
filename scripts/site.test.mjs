@@ -35,6 +35,16 @@ test("the install page has one place per channel", () => {
   }
 });
 
+for (const channel of ["alpha", "beta"]) {
+  test(`site serves the ${channel} update manifest at updates/${channel}.json`, () => {
+    const path = `site/updates/${channel}.json`;
+    assert.ok(existsSync(join(root, path)), `${path} is missing`);
+    // Firefox's update manifest format; no add-on is listed until the
+    // channel's first signed build (ARC-8).
+    assert.deepEqual(JSON.parse(read(path)), { addons: {} });
+  });
+}
+
 test("the landing page links to every other page", () => {
   const html = read("site/index.html");
   for (const path of Object.values(PAGES).filter((p) => p !== "index.html")) {
