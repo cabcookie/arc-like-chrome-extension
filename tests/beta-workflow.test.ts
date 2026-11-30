@@ -110,3 +110,23 @@ describe("the Pages workflow after a beta", () => {
     );
   });
 });
+
+describe("docs/releases.md", () => {
+  const docs = readFileSync("docs/releases.md", "utf8");
+
+  it("covers the alpha and the beta step by step", () => {
+    expect(docs).toMatch(/^## An alpha on every product change$/m);
+    expect(docs).toMatch(/^## A beta for a planned release$/m);
+    for (const heading of ["Cut the release branch", "Write the curated notes", "Tag the beta", "Fix a beta"]) {
+      expect(docs, heading).toMatch(new RegExp(`^### \\d\\. ${heading}$`, "m"));
+    }
+  });
+
+  it("names the commands pm runs to cut, tag and fix a beta", () => {
+    expect(docs).toContain("git switch --create release/0.2 origin/main");
+    expect(docs).toContain("node scripts/release/beta.mjs --next");
+    expect(docs).toContain("git push origin v0.2.0-beta.1");
+    expect(docs).toContain("git cherry-pick -x");
+    expect(docs).toContain("release-notes/0.2.md");
+  });
+});
