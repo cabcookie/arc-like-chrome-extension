@@ -227,6 +227,29 @@
         pinned tab shows as drifted, and “Back to the pinned page” loads the new address.
       </p>
 
+      <h2 id="pinned-tab-name">A pinned tab's name in Ctrl+Tab</h2>
+      <p>
+        Many pages share one title: every Claude Code session is called "Claude Code". While a
+        pinned tab shows its pinned page, it shows the pinned tab's name instead, in the
+        Ctrl+Tab panel, on the tab and in the window title. Renaming the pinned tab changes it at
+        once. Once the tab drifts, it shows the page's own title again, and the name comes back
+        when the tab returns to its pinned page. Unpinning gives the page its own title back.
+      </p>
+      <p>
+        A page that keeps changing its title still shows the name. A page that keeps setting its
+        title back the moment it changes keeps its own title: the add-on gives up rather than
+        slow the page down. Firefox's own pages, such as about: pages and the PDF viewer, keep
+        their titles too.
+      </p>
+      <p>
+        The name is the page's title while it shows, so the site can read the name, as it can
+        read any title, and its own scripts may send it to the site. Firefox's history keeps the
+        name as the page's title, and the address bar suggests the page under that name, until
+        you visit the page again without it. Bookmarking the tab with ⌘D offers the name as the
+        bookmark's title. The add-on itself sends the name nowhere: the script in the tab gets
+        only that pinned tab's name, and runs only in that pinned tab, in its Space.
+      </p>
+
       <h2>Folders</h2>
       <p>
         Right-click a folder, or click the ⋯ button that shows when you point at it, to open its

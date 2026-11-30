@@ -34,11 +34,22 @@
         <li>Under Beta, click the link that installs the newest beta.</li>
         <li>
           Firefox asks whether this website may install an add-on. Allow it. Firefox then shows
-          the add-on's name, "Browse-like-with-Arc Beta", and what it may do, among them "Read
-          and modify bookmarks", "Access browser tabs" and "Hide and show browser tabs", and
-          managing containers. Click Add.
+          the add-on's name, "Browse-like-with-Arc Beta", and what it may do, among them "Access
+          your data for all websites", "Read and modify bookmarks", "Access browser tabs" and
+          "Hide and show browser tabs", and managing containers. Click Add.
         </li>
       </ol>
+      <p>
+        "Access your data for all websites" is there only to show a pinned tab's name as its
+        title, in the Ctrl+Tab panel, on the tab and in the window title. Pinned tabs are your
+        own pages, so the add-on cannot name their sites in advance. It runs a small script in a
+        pinned tab while that tab is on its pinned page, and nowhere else. The script sets the
+        page's title to the pinned tab's name; it reads nothing from the pages and sends nothing
+        anywhere. What the site itself can see is described under
+        <a href="spaces.html#pinned-tab-name">A pinned tab's name in Ctrl+Tab</a>. If you
+        installed the add-on before it showed these names, Firefox asks for it once when the
+        add-on updates.
+      </p>
       <p>
         Firefox then opens the <a href="guided-setup.html">guided setup</a>: vertical tabs, the
         tab list collapsed, the extension in the sidebar, and Ctrl+Tab in recently used order.
