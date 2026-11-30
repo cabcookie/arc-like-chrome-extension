@@ -12,12 +12,17 @@ export class Spaces {
 
   constructor(private readonly adapter: BrowserAdapter) {}
 
-  /** Loads the Spaces and finds or creates the root folder. Call once, first. */
+  /**
+   * Loads the Spaces, finds or creates the root folder, and repairs every
+   * Space whose container or folder the user removed outside the extension.
+   * Repairs only create; they never delete a bookmark. Call once, first.
+   */
   async start(): Promise<void> {
     const layout = await readLayout(this.adapter.storage);
     layout.rootFolderId = await this.findOrCreateRoot(layout.rootFolderId);
     this.layout = layout;
-    await writeLayout(this.adapter.storage, layout);
+    for (const space of layout.spaces) await this.repair(space);
+    await this.save();
   }
 
   /** The Spaces in their order. */
@@ -99,6 +104,16 @@ export class Spaces {
     this.find(id);
     this.state().activeSpaceId = id;
     await this.save();
+  }
+
+  private async repair(space: Space): Promise<void> {
+    const { containers, bookmarks } = this.adapter;
+    if (!(await containers.exists(space.containerId))) {
+      space.containerId = await containers.create(space.name, space.color);
+    }
+    if (!(await bookmarks.folderExists(space.folderId))) {
+      space.folderId = await bookmarks.createFolder(this.rootId(), space.name);
+    }
   }
 
   private find(id: string): Space {
