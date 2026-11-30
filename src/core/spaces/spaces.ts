@@ -47,6 +47,35 @@ export class Spaces {
     return { ...space };
   }
 
+  /** Renames the Space, its container and its folder together. */
+  async rename(id: string, name: string): Promise<void> {
+    const space = this.find(id);
+    await this.adapter.containers.update(space.containerId, { name });
+    await this.adapter.bookmarks.renameFolder(space.folderId, name);
+    space.name = name;
+    await this.save();
+  }
+
+  /** Recolours the Space and its container. */
+  async recolor(id: string, color: SpaceColor): Promise<void> {
+    const space = this.find(id);
+    await this.adapter.containers.update(space.containerId, { color });
+    space.color = color;
+    await this.save();
+  }
+
+  /** Puts the Spaces in the given order; it names every Space exactly once. */
+  async reorder(ids: string[]): Promise<void> {
+    const { spaces } = this.state();
+    const named = new Set(ids);
+    if (named.size !== ids.length || ids.length !== spaces.length) {
+      throw new Error("The new order must name every Space exactly once");
+    }
+    const ordered = ids.map((id) => this.find(id));
+    ordered.forEach((space, order) => (space.order = order));
+    await this.save();
+  }
+
   /** Makes another Space the active one. */
   async switchTo(id: string): Promise<void> {
     this.find(id);
