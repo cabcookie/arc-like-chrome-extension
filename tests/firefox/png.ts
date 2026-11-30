@@ -48,3 +48,18 @@ export function noisyPng(size: number): Buffer {
     chunk("IEND", Buffer.alloc(0)),
   ]);
 }
+
+/** An ICO file holding one PNG image of `size` px, as many sites serve their favicon. */
+export function icoOf(png: Buffer, size: number): Buffer {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(1, 2); // type: icon
+  header.writeUInt16LE(1, 4); // one image
+  const entry = Buffer.alloc(16);
+  entry[0] = size % 256; // width, 0 for 256
+  entry[1] = size % 256; // height
+  entry.writeUInt16LE(1, 4); // colour planes
+  entry.writeUInt16LE(32, 6); // bits per pixel
+  entry.writeUInt32LE(png.length, 8);
+  entry.writeUInt32LE(header.length + entry.length, 12);
+  return Buffer.concat([header, entry, png]);
+}

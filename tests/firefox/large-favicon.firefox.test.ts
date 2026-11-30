@@ -2,12 +2,13 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { startFirefox, type Firefox, type Page } from "./harness";
-import { noisyPng } from "./png";
+import { icoOf, noisyPng } from "./png";
 
 // ARC-71 in a real Firefox: a page that links only a large icon still leaves
 // its closed pinned tab with a favicon, scaled down to 32 × 32 px.
 const FAVICON_MAX_LENGTH = 8192;
 const PNG_192 = noisyPng(192);
+const ICO_192 = icoOf(noisyPng(192), 192);
 /** An SVG icon whose data: URL is over the cap. */
 const LARGE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">' +
@@ -29,12 +30,18 @@ beforeAll(async () => {
       response.end(PNG_192);
       return;
     }
+    if (request.url === "/favicon.ico") {
+      response.setHeader("Content-Type", "image/x-icon");
+      response.end(ICO_192);
+      return;
+    }
     if (request.url === "/icon.svg") {
       response.setHeader("Content-Type", "image/svg+xml");
       response.end(LARGE_SVG);
       return;
     }
-    const icon = request.url === "/svg-icon" ? "/icon.svg" : "/icon-192.png";
+    const icons: Record<string, string> = { "/svg-icon": "/icon.svg", "/ico-icon": "/favicon.ico" };
+    const icon = icons[request.url ?? ""] ?? "/icon-192.png";
     response.setHeader("Content-Type", "text/html");
     response.end(`<!doctype html><title>Icon page</title><link rel="icon" href="${icon}"><p>Hello</p>`);
   });
@@ -108,6 +115,13 @@ it("keeps a 192 px favicon, scaled down to 32 × 32 px, for a closed pinned tab"
 
 it("keeps a large SVG favicon, scaled down to 32 × 32 px, for a closed pinned tab", async () => {
   const shown = await closedFaviconOf("SVG icon", `${origin}/svg-icon`);
+
+  expect(shown).toMatch(/^data:image\/png;base64,/);
+  expect(await sizeOf(shown!)).toEqual({ width: 32, height: 32 });
+});
+
+it("keeps a 192 px ICO favicon, scaled down to 32 × 32 px, for a closed pinned tab", async () => {
+  const shown = await closedFaviconOf("ICO icon", `${origin}/ico-icon`);
 
   expect(shown).toMatch(/^data:image\/png;base64,/);
   expect(await sizeOf(shown!)).toEqual({ width: 32, height: 32 });
