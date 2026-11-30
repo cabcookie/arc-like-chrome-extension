@@ -1,0 +1,81 @@
+// Where a pinned entry or folder dragged in the sidebar lands (ARC-45). The
+// sidebar works out the move from the tree the core sent, and sends it to the
+// core, which moves the bookmark; the sidebar keeps no tree of its own.
+
+import { findBelow, type PinnedFolder, type PinnedNode } from "../../core/pinned/tree";
+
+/** Where on the row under the pointer the dragged node goes. */
+export type DropPlace = "before" | "after" | "into";
+
+/** A move as the core takes it: the node's folder and its index there once it has moved. */
+export interface DropMove {
+  id: string;
+  parentId: string;
+  index: number;
+}
+
+/** The row under the pointer: an entry, or a folder that shows its children or not. */
+export interface DropRow {
+  kind: "entry" | "folder";
+  expanded: boolean;
+}
+
+/**
+ * The place on a row `height` pixels high, `y` pixels below its top edge. An
+ * entry takes the node before or after it. A folder takes it into itself,
+ * except at its top edge, and at its bottom edge while it is collapsed.
+ */
+export function dropPlace(row: DropRow, y: number, height: number): DropPlace {
+  if (row.kind === "entry") return y < height / 2 ? "before" : "after";
+  if (y < height / 4) return "before";
+  if (!row.expanded && y > (height * 3) / 4) return "after";
+  return "into";
+}
+
+/** The folder that holds the node, and the node's index in it. */
+function locate(folder: PinnedFolder, id: string): { parent: PinnedFolder; index: number } | undefined {
+  const index = folder.children.findIndex((child) => child.id === id);
+  if (index >= 0) return { parent: folder, index };
+  for (const child of folder.children) {
+    const found = child.kind === "folder" ? locate(child, id) : undefined;
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** Whether `target` is `node` itself or below it. */
+const within = (node: PinnedNode, target: string): boolean =>
+  node.id === target || (node.kind === "folder" && findBelow(node, target) !== undefined);
+
+/**
+ * The move that drops the node `id` at `place` on the node `targetId`, or
+ * undefined when the drop does nothing: the node is not in the tree, would
+ * land inside itself, or would stay where it is. Dropping into the tree's
+ * own folder puts the node at its end.
+ */
+export function dropMove(tree: PinnedFolder, id: string, targetId: string, place: DropPlace): DropMove | undefined {
+  const from = locate(tree, id);
+  if (!from) return undefined;
+  const node = from.parent.children[from.index]!;
+  if (within(node, targetId)) return undefined;
+
+  let parent: PinnedFolder;
+  let gap: number;
+  if (place === "into") {
+    const target = targetId === tree.id ? tree : findBelow(tree, targetId);
+    if (target?.kind !== "folder") return undefined;
+    parent = target;
+    gap = target.children.length;
+  } else {
+    const at = locate(tree, targetId);
+    if (!at) return undefined;
+    parent = at.parent;
+    gap = at.index + (place === "after" ? 1 : 0);
+  }
+
+  // The index once the node has left its place: one less behind it in its own folder.
+  const sameFolder = parent.id === from.parent.id;
+  const index = sameFolder && from.index < gap ? gap - 1 : gap;
+  if (sameFolder && index === from.index) return undefined;
+  return { id, parentId: parent.id, index };
+}
