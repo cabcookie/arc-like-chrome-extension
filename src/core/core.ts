@@ -44,6 +44,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     .then(() => Promise.all([pinned.start(), temporaryTabs.start(), adoption.start()]));
 
   adapter.commands.onCommand((name) => {
+    // The copy waits for nothing: Firefox allows the clipboard write only
+    // shortly after the key press (spikes/copy-url/).
     if (name === COPY_URL_COMMAND) return copyUrl(adapter).then(() => undefined);
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
