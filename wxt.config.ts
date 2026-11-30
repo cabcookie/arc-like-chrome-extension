@@ -51,12 +51,13 @@ export default defineConfig({
       name: channel ? channel.name : NAME,
       description: "Brings the Arc browser's sidebar workflow to Firefox.",
       ...(current && { version: current.version }),
+      // The Space keys (ARC-36), declared with spaceKeyCommands() above.
+      commands: spaceKeyCommands(),
       // Approved by the owner in ARC-11; each feature adds only what it needs.
       // Spaces (ARC-19): their bookmark folders, their containers, their layout.
       // Pinned entries and temporary tabs (ARC-20, ARC-21): `cookies` opens a
       // tab in its Space's container; `tabs` reads tabs' URLs, titles and
       // favicons, to find bound tabs after a restart and list temporary tabs.
-      commands: spaceKeyCommands(),
       permissions: ["bookmarks", "contextualIdentities", "cookies", "storage", "tabs"],
       browser_specific_settings: {
         gecko: {
