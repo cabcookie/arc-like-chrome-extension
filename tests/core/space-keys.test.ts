@@ -65,7 +65,7 @@ describe("switching Spaces with the keyboard", () => {
   });
 
   it("shows the new Space's entries and tabs, as switching by icon does", async () => {
-    const { adapter, core, home } = await threeSpaces();
+    const { adapter, home } = await threeSpaces();
     adapter.browser.add(home.folderId, "Home page", "https://home.example/");
     adapter.browser.tabList.add("https://temporary.example/", home.containerId, "Temporary");
     await new Promise((done) => setTimeout(done, 0));
