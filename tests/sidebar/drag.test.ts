@@ -130,6 +130,64 @@ describe("dragging a pinned entry or folder", () => {
   });
 });
 
+describe("the end of the pinned tabs", () => {
+  /** The Space's last top-level row is an expanded folder: no row is "after" it at the top level. */
+  const lastFolderExpanded = () => ({ ...spaceInUse(), collapsed: [] });
+
+  /** The drop zone below the last row; its box is a 30 px strip, as the page has no layout. */
+  function end(target: HTMLElement): HTMLElement {
+    const zone = target.querySelector<HTMLElement>(".tree-end");
+    if (!zone) throw new Error("No drop zone below the pinned tabs");
+    return zone;
+  }
+
+  it("takes a drop below the last row, and moves the node to the end of the Space's top level", async () => {
+    const { target, channel } = await render(lastFolderExpanded());
+
+    drag(row(target, "api"), "dragstart");
+    expect(drag(end(target), "dragover", MIDDLE)).toBe(true);
+    expect(end(target).classList).toContain("drop-before");
+    drag(end(target), "drop", MIDDLE);
+
+    expect(channel.sent).toEqual([{ type: "movePinned", id: "api", parentId: "folder-work", index: 4 }]);
+    expect(target.querySelector(".drop-before")).toBeNull();
+  });
+
+  it("counts the place a top-level node leaves, and takes nothing for the last node itself", async () => {
+    const { target, channel } = await render(lastFolderExpanded());
+
+    drag(row(target, "team"), "dragstart");
+    expect(drag(end(target), "dragover", MIDDLE)).toBe(false);
+    drag(end(target), "drop", MIDDLE);
+    drag(row(target, "team"), "dragend");
+
+    drag(row(target, "mail"), "dragstart");
+    drag(end(target), "dragover", MIDDLE);
+    drag(end(target), "drop", MIDDLE);
+
+    expect(channel.sent).toEqual([{ type: "movePinned", id: "mail", parentId: "folder-work", index: 3 }]);
+  });
+
+  it("takes no drag that did not start on a pinned row", async () => {
+    const { target, channel } = await render(lastFolderExpanded());
+
+    expect(drag(end(target), "dragover", MIDDLE)).toBe(false);
+    drag(end(target), "drop", MIDDLE);
+
+    expect(channel.sent).toEqual([]);
+  });
+
+  it("moves a node to the end of a nested folder on a drop onto that folder", async () => {
+    const { target, channel } = await render(lastFolderExpanded());
+
+    drag(row(target, "issues"), "dragstart");
+    drag(row(target, "addon"), "dragover", MIDDLE);
+    drag(row(target, "addon"), "drop", MIDDLE);
+
+    expect(channel.sent).toEqual([{ type: "movePinned", id: "issues", parentId: "addon", index: 2 }]);
+  });
+});
+
 describe("the drop indicator's look", () => {
   const css = () => readFileSync("src/entrypoints/sidepanel/sidebar.css", "utf8");
 
@@ -139,6 +197,12 @@ describe("the drop indicator's look", () => {
       expect(rule, place).toMatch(/height:\s*2px/);
       expect(rule, place).toMatch(/background:\s*var\(--accent\)/);
     }
+  });
+
+  it("is the same line at the top of the drop zone below the last row", () => {
+    const rule = /\.tree-end\.drop-before::before\s*\{[^}]*\}/.exec(css())?.[0] ?? "";
+    expect(rule).toMatch(/height:\s*2px/);
+    expect(rule).toMatch(/background:\s*var\(--accent\)/);
   });
 
   it("highlights a folder that takes the entry as the row the user looks at", () => {
