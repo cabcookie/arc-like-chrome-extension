@@ -75,9 +75,30 @@ describe("the sidebar's actions", () => {
     const tab = browser.tabs.add("https://one.example/", space.containerId);
 
     await expect(adapter.send({ type: "navigateTab", tabId: tab.id, text: "example.org/page" })).resolves.toBe(true);
-    await expect(adapter.send({ type: "navigateTab", tabId: tab.id, text: "some words" })).resolves.toBe(false);
 
     expect(browser.tabs.open.get(tab.id)?.url).toBe("https://example.org/page");
+    expect(browser.searches).toEqual([]);
+  });
+
+  // ARC-50: other text is a search with Firefox's default engine, in that tab.
+  it("searches for text that names no address in the tab, with the default engine", async () => {
+    const { adapter, browser, space } = await started();
+    const tab = browser.tabs.add("https://one.example/", space.containerId);
+
+    await expect(adapter.send({ type: "navigateTab", tabId: tab.id, text: " firefox extensions " })).resolves.toBe(true);
+
+    expect(browser.searches).toEqual([{ tabId: tab.id, text: "firefox extensions" }]);
+    expect(browser.tabs.open.get(tab.id)?.url).toBe("https://one.example/");
+  });
+
+  it("does nothing with blank text, and answers that the tab stayed", async () => {
+    const { adapter, browser, space } = await started();
+    const tab = browser.tabs.add("https://one.example/", space.containerId);
+
+    await expect(adapter.send({ type: "navigateTab", tabId: tab.id, text: "  " })).resolves.toBe(false);
+
+    expect(browser.searches).toEqual([]);
+    expect(browser.tabs.open.get(tab.id)?.url).toBe("https://one.example/");
   });
 
   it("leaves action messages with missing fields unanswered", () => {

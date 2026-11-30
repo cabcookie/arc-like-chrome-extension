@@ -1,7 +1,7 @@
 // The core's answers to the sidebar panel's messages (ARC-33).
 
 import type { BrowserAdapter } from "../adapter";
-import { addressToUrl } from "./address";
+import { addressTarget } from "./address";
 import {
   isCloseEntryTabRequest,
   isCloseTemporaryTabRequest,
@@ -37,9 +37,10 @@ export function sidebarAction(
   if (isReloadTabRequest(message)) return () => adapter.tabList.reload(message.tabId);
   if (isNavigateTabRequest(message)) {
     return async () => {
-      const url = addressToUrl(message.text);
-      if (url === undefined) return false;
-      await adapter.tabs.navigate(message.tabId, url);
+      const target = addressTarget(message.text);
+      if (target === undefined) return false;
+      if ("url" in target) await adapter.tabs.navigate(message.tabId, target.url);
+      else await adapter.search.query(message.tabId, target.search);
       return true;
     };
   }

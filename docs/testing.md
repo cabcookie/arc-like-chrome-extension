@@ -41,6 +41,7 @@ The harness is `tests/firefox/harness.ts`. `startFirefox()` returns a `Firefox` 
 | `openTab(url)` | Opens a page in a new tab: `http(s):`, `data:` or `about:blank`. |
 | `sendToCore(message)` | Sends a message to the core in the background script, the way the sidebar does, and returns the answer. |
 | `pressKey(combo)` | Presses a key combination such as `"Alt+Shift+C"` in the browser window, the way the user does, so Firefox fires the extension's command bound to it. |
+| `runPrivileged(expression)` | Runs a JavaScript expression with the browser's own privileges (Firefox's `Services`, `ChromeUtils`) and returns its value, for set-up the extension cannot do itself, such as a local search engine as the default one (`search.firefox.test.ts`). |
 | `reloadExtension()` | Reloads the extension, as an update does while Firefox runs on, and resolves once the new core answers. Firefox closes the extension's pages, so open the sidebar page again afterwards. |
 | `close()` | Stops Firefox and deletes the profile. |
 

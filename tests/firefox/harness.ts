@@ -82,6 +82,13 @@ export interface Firefox {
    */
   pressKey(combo: string): Promise<void>;
   /**
+   * Runs a JavaScript expression with the browser's own privileges, in the
+   * background tab that presses keys, and returns its value (a promise is
+   * awaited; the value travels as JSON). For set-up the extension cannot do,
+   * such as a local search engine as the default one.
+   */
+  runPrivileged<T = unknown>(expression: string): Promise<T>;
+  /**
    * Sends a message to the core in the background script, the way the
    * sidebar does, and returns its answer.
    */
@@ -198,6 +205,10 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     async pressKey(combo) {
       keyboard ??= openKeyboard(session);
       await pressKey(session, await keyboard, combo);
+    },
+    async runPrivileged<T>(expression: string) {
+      keyboard ??= openKeyboard(session);
+      return new Page(session, await keyboard).evaluate<T>(expression);
     },
     sendToCore,
     async switchToEmptySpace({ id, containerId }) {
