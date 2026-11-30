@@ -40,3 +40,13 @@ export function toPinnedTree(
   }
   return { kind: "folder", id: folder.id, title: folder.title, children };
 }
+
+/** The node with this id below the folder, at any depth; never the folder itself. */
+export function findBelow(folder: PinnedFolder, id: string): PinnedNode | undefined {
+  for (const child of folder.children) {
+    if (child.id === id) return child;
+    const found = child.kind === "folder" ? findBelow(child, id) : undefined;
+    if (found) return found;
+  }
+  return undefined;
+}
