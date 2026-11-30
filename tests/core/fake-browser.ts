@@ -12,6 +12,7 @@ export const OTHER_BOOKMARKS = "unfiled_____";
 interface FakeContainer {
   name: string;
   color: SpaceColor;
+  icon: string;
 }
 
 export interface FakeNode {
@@ -66,9 +67,9 @@ export class FakeBrowser {
 class FakeContainers implements ContainerAdapter {
   constructor(private readonly browser: FakeBrowser) {}
 
-  async create(name: string, color: SpaceColor): Promise<string> {
+  async create(name: string, color: SpaceColor, icon: string): Promise<string> {
     const id = this.browser.newId("firefox-container-");
-    this.browser.containers.set(id, { name, color });
+    this.browser.containers.set(id, { name, color, icon });
     return id;
   }
 

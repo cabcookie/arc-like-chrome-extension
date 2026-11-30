@@ -41,7 +41,7 @@ describe("after a restart", () => {
 
     const [repaired] = after.spaces.list();
     expect(repaired?.containerId).not.toBe(work.containerId);
-    expect(adapter.browser.containers.get(repaired!.containerId)).toEqual({ name: "Work", color: "blue" });
+    expect(adapter.browser.containers.get(repaired!.containerId)).toEqual({ name: "Work", color: "blue", icon: "circle" });
     expect(adapter.browser.storage.get(STORAGE_KEY)).toMatchObject({
       spaces: [{ id: work.id, containerId: repaired!.containerId }],
     });

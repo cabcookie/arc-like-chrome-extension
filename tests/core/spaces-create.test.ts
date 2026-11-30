@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SPACE_CONTAINER_ICON } from "../../src/core/spaces/spaces";
 import { STORAGE_KEY } from "../../src/core/spaces/stored";
 import { started } from "./started";
 
@@ -9,8 +10,17 @@ describe("creating a Space", () => {
     const space = await spaces.create({ name: "Work", color: "blue" });
 
     expect([...adapter.browser.containers.entries()]).toEqual([
-      [space.containerId, { name: "Work", color: "blue" }],
+      [space.containerId, { name: "Work", color: "blue", icon: "circle" }],
     ]);
+  });
+
+  it("gives every Space's container the one icon the core names, the circle", async () => {
+    const { adapter, spaces } = await started();
+
+    const space = await spaces.create({ name: "Work", color: "blue" });
+
+    expect(SPACE_CONTAINER_ICON).toBe("circle");
+    expect(adapter.browser.containers.get(space.containerId)?.icon).toBe(SPACE_CONTAINER_ICON);
   });
 
   it("creates one folder with the Space's name under the root folder", async () => {

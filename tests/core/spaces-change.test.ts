@@ -10,7 +10,7 @@ describe("renaming a Space", () => {
     await spaces.rename(work.id, "Office");
 
     expect(spaces.list()[0]).toMatchObject({ name: "Office" });
-    expect(adapter.browser.containers.get(work.containerId)).toEqual({ name: "Office", color: "blue" });
+    expect(adapter.browser.containers.get(work.containerId)).toEqual({ name: "Office", color: "blue", icon: "circle" });
     expect(adapter.browser.nodes.get(work.folderId)?.title).toBe("Office");
     expect(adapter.browser.storage.get(STORAGE_KEY)).toMatchObject({
       spaces: [{ id: work.id, name: "Office" }],
@@ -26,7 +26,7 @@ describe("recolouring a Space", () => {
     await spaces.recolor(work.id, "red");
 
     expect(spaces.list()[0]).toMatchObject({ color: "red" });
-    expect(adapter.browser.containers.get(work.containerId)).toEqual({ name: "Work", color: "red" });
+    expect(adapter.browser.containers.get(work.containerId)).toEqual({ name: "Work", color: "red", icon: "circle" });
     expect(adapter.browser.nodes.get(work.folderId)?.title).toBe("Work");
     expect(adapter.browser.storage.get(STORAGE_KEY)).toMatchObject({
       spaces: [{ id: work.id, color: "red" }],

@@ -29,13 +29,15 @@ beforeEach(() => vi.resetAllMocks());
 describe("the Firefox adapter's containers", () => {
   const { containers } = new FirefoxAdapter();
 
-  it("creates a container with the name and colour and returns its cookieStoreId", async () => {
+  it("creates a container with the name, colour and icon and returns its cookieStoreId", async () => {
     browser.contextualIdentities.create.mockResolvedValue({ cookieStoreId: "firefox-container-7" });
 
-    await expect(containers.create("Work", "blue")).resolves.toBe("firefox-container-7");
-    expect(browser.contextualIdentities.create).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Work", color: "blue", icon: expect.any(String) }),
-    );
+    await expect(containers.create("Work", "blue", "fingerprint")).resolves.toBe("firefox-container-7");
+    expect(browser.contextualIdentities.create).toHaveBeenCalledWith({
+      name: "Work",
+      color: "blue",
+      icon: "fingerprint",
+    });
   });
 
   it("updates and removes a container by its cookieStoreId", async () => {
