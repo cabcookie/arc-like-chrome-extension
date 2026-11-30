@@ -22,6 +22,28 @@ const frame = (html: string, state: string): string => {
   return html.slice(start);
 };
 
+/**
+ * Firefox's container colours, as `contextualIdentities` names them, with the
+ * value Firefox draws them in. "toolbar" is left out: it follows the theme.
+ */
+const CONTAINER_COLOURS: Record<string, string> = {
+  blue: "#37adff",
+  turquoise: "#00c79a",
+  green: "#51cd00",
+  yellow: "#ffcb00",
+  orange: "#ff9f00",
+  red: "#ff613d",
+  pink: "#ff4bda",
+  purple: "#af51f5",
+};
+
+/** The colours a frame offers: each swatch's `data-colour` and its `--c`. */
+const swatches = (html: string): [string, string][] =>
+  [...html.matchAll(/<[^>]*\bdata-colour="([^"]+)"[^>]*>/g)].map((match) => [
+    match[1] ?? "",
+    match[0].match(/--c:\s*(#[0-9a-f]{6})/i)?.[1]?.toLowerCase() ?? "",
+  ]);
+
 describe("docs/design/sidebar.html, part 2", () => {
   it("shows the confirmation after the copy button: Link copied", () => {
     const html = frame(read(), "link-copied");
@@ -42,5 +64,26 @@ describe("docs/design/sidebar.html, part 2", () => {
   it("deletes an empty folder from the folder menu, without a confirmation", () => {
     const html = frame(read(), "folder-delete-empty");
     expect(visibleWords(html)).toEqual(["Delete folder"]);
+  });
+
+  it.each([
+    ["space-new", ["New Space", "Name", "Colour", "Cancel", "Create Space"]],
+    ["space-menu", ["Edit Space…", "Delete Space…"]],
+    ["space-edit", ["Edit Space", "Name", "Colour", "Cancel", "Save"]],
+  ])("shows the Space action %s with its words", (state, words) => {
+    const html = frame(read(), state);
+    expect(html).not.toBe("");
+    expect(visibleWords(html)).toEqual(expect.arrayContaining(words));
+  });
+
+  it.each(["space-new", "space-edit"])("offers Firefox's container colours, and only those, in %s", (state) => {
+    expect(Object.fromEntries(swatches(frame(read(), state)))).toEqual(CONTAINER_COLOURS);
+  });
+
+  it("draws every Space dot in a container colour", () => {
+    const dots = [...read().matchAll(/<button class="space(?! add)[^"]*"[^>]*--c:\s*(#[0-9a-f]{6})/gi)];
+    expect(dots.length).toBeGreaterThan(0);
+    const palette = Object.values(CONTAINER_COLOURS);
+    expect(dots.map((dot) => dot[1]?.toLowerCase()).filter((hex) => !palette.includes(hex ?? ""))).toEqual([]);
   });
 });
