@@ -2,11 +2,12 @@
 // The active Space's folder is read as a tree; each entry has at most one
 // bound tab. Every browser call goes through the adapter.
 
-import type { BookmarkNode, BrowserAdapter, Tab } from "../adapter";
+import type { BookmarkNode, BrowserAdapter, CreatedBookmark, Tab } from "../adapter";
 import type { Space } from "../spaces/stored";
 import { BrowserSession } from "../browser-session";
 import type { Spaces } from "../spaces/spaces";
 import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
+import { pinSpace } from "./pin-filter";
 import { findBelow, toPinnedTree, type PinnedEntry, type PinnedFolder, type PinnedNode } from "./tree";
 
 const outside = (id: string) => new Error(`${id} is not inside the active Space's folder`);
@@ -32,6 +33,9 @@ function folderIn(tree: PinnedFolder, id: string): PinnedFolder {
 
 const holdsEntries = (folder: PinnedFolder): boolean =>
   folder.children.some((child) => child.kind === "entry" || holdsEntries(child));
+
+/** An event whose bookmark or tab is gone by the time it runs needs nothing done. */
+const ignore = () => undefined;
 
 export class Pinned {
   /** The binding of each open entry, by entry id. */
@@ -61,6 +65,7 @@ export class Pinned {
         void this.serial(() => this.unbind((b) => removedIds.includes(b.entryId)));
       }
     });
+    adapter.bookmarks.onCreated((bookmark) => void this.serial(() => this.pin(bookmark)).catch(ignore));
     adapter.tabs.onRemoved((tabId) => void this.serial(() => this.unbind((b) => b.tabId === tabId)));
     adapter.tabs.onUpdated((tab) => void this.serial(() => this.follow(tab)));
   }
@@ -175,6 +180,27 @@ export class Pinned {
       }
       await this.adapter.bookmarks.removeFolderTree(folder.id);
     });
+  }
+
+  /**
+   * Pins the active tab when the new bookmark is of its page (pin-filter.ts):
+   * the bookmark moves to the end of the tab's Space's folder, unless it is
+   * inside that folder already, and the tab becomes its bound tab, without
+   * reloading. A tab that is bound already keeps its entry.
+   */
+  private async pin(bookmark: CreatedBookmark): Promise<void> {
+    if (this.bindings.has(bookmark.id)) return;
+    const tab = await this.adapter.tabs.active();
+    const space = pinSpace(bookmark, tab, this.spaces.list(), Date.now());
+    if (!tab || !space || this.isBoundTab(tab.id)) return;
+    const folder = await this.read(space, { fresh: true });
+    if (!folder) return;
+    if (!findBelow(folder, bookmark.id)) await this.adapter.bookmarks.move(bookmark.id, { parentId: space.folderId });
+    const binding: Binding = { entryId: bookmark.id, tabId: tab.id, url: bookmark.url, containerId: space.containerId };
+    if (tab.title !== undefined) binding.title = tab.title;
+    this.bindings.set(bookmark.id, binding);
+    await this.save();
+    this.adapter.report({ type: "pinned", entryId: bookmark.id, tabId: tab.id });
   }
 
   /**
