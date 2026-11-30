@@ -7,10 +7,13 @@ import type { OpenTemporaryTabRequest } from "../tabs/messages";
 import type {
   CloseEntryTabRequest,
   CloseTemporaryTabRequest,
+  CreateFolderRequest,
+  DeleteFolderRequest,
   FocusTemporaryTabRequest,
   MovePinnedRequest,
   NavigateTabRequest,
   ReloadTabRequest,
+  RenameFolderRequest,
   SetFolderOpenRequest,
   SwitchSpaceRequest,
 } from "./messages";
@@ -23,6 +26,9 @@ export type SidebarRequest =
   | UndoUnpinRequest
   | CloseEntryTabRequest
   | MovePinnedRequest
+  | CreateFolderRequest
+  | RenameFolderRequest
+  | DeleteFolderRequest
   | OpenTemporaryTabRequest
   | CloseTemporaryTabRequest
   | FocusTemporaryTabRequest

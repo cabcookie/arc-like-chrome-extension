@@ -38,6 +38,18 @@ export type NavigateTabRequest = { type: "navigateTab"; tabId: number; text: str
  */
 export type MovePinnedRequest = { type: "movePinned"; id: string; parentId: string; index: number };
 
+/** Asks the core to create a folder in the active Space's folder or a folder inside it. */
+export type CreateFolderRequest = { type: "createFolder"; parentId: string; title: string };
+
+/** Asks the core to rename a folder inside the active Space's folder. */
+export type RenameFolderRequest = { type: "renameFolder"; id: string; title: string };
+
+/**
+ * Asks the core to delete a folder inside the active Space's folder; one that
+ * holds pinned entries only with `confirmed` true, after the user said yes.
+ */
+export type DeleteFolderRequest = { type: "deleteFolder"; id: string; confirmed?: boolean };
+
 export function isSidebarStateRequest(message: unknown): message is SidebarStateRequest {
   return ofType(message, "sidebarState");
 }
@@ -87,5 +99,24 @@ export function isMovePinnedRequest(message: unknown): message is MovePinnedRequ
     typeof message.parentId === "string" &&
     Number.isInteger(message.index) &&
     (message.index as number) >= 0
+  );
+}
+
+/** A folder's name: text that is more than spaces. */
+const isName = (title: unknown): title is string => typeof title === "string" && title.trim() !== "";
+
+export function isCreateFolderRequest(message: unknown): message is CreateFolderRequest {
+  return ofType(message, "createFolder") && typeof message.parentId === "string" && isName(message.title);
+}
+
+export function isRenameFolderRequest(message: unknown): message is RenameFolderRequest {
+  return ofType(message, "renameFolder") && typeof message.id === "string" && isName(message.title);
+}
+
+export function isDeleteFolderRequest(message: unknown): message is DeleteFolderRequest {
+  return (
+    ofType(message, "deleteFolder") &&
+    typeof message.id === "string" &&
+    (message.confirmed === undefined || typeof message.confirmed === "boolean")
   );
 }

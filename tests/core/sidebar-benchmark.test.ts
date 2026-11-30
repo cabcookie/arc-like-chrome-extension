@@ -61,6 +61,9 @@ describe("the sidebar, with 500 pinned entries", () => {
       { type: "reloadTab", tabId: tabs[0]!.id },
       { type: "movePinned", id: entries[499], parentId: folders[1], index: 0 },
       { type: "movePinned", id: folders[2], parentId: space.folderId, index: 0 },
+      { type: "createFolder", parentId: folders[3], title: "New" },
+      { type: "renameFolder", id: folders[4], title: "Renamed" },
+      { type: "deleteFolder", id: folders[5], confirmed: true },
       { type: "switchSpace", spaceId: work.id },
       { type: "switchSpace", spaceId: space.id },
     ];
