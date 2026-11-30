@@ -18,9 +18,6 @@ export interface BoundTabIds {
   has(tabId: number): boolean;
 }
 
-/** No tab is bound: what the core passes until pinned entries bind tabs. */
-export const NO_BOUND_TABS: BoundTabIds = { has: () => false };
-
 const toTemporary = ({ id, title, url, favIconUrl }: OpenTab): TemporaryTab => ({
   id,
   title,
@@ -41,7 +38,7 @@ export class TemporaryTabs {
   constructor(
     private readonly adapter: BrowserAdapter,
     private readonly spaces: Spaces,
-    private readonly bound: BoundTabIds = NO_BOUND_TABS,
+    private readonly bound: BoundTabIds,
   ) {
     this.started = new Promise((resolve) => (this.markStarted = resolve));
     const { tabList } = adapter;

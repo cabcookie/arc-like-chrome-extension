@@ -33,7 +33,7 @@ describe("opening a temporary tab", () => {
     const adapter = new FakeAdapter();
     const spaces = new Spaces(adapter);
     await spaces.start();
-    const tabs = new TemporaryTabs(adapter, spaces);
+    const tabs = new TemporaryTabs(adapter, spaces, new Set<number>());
     await tabs.start();
 
     await expect(tabs.open()).rejects.toThrow("There is no active Space");

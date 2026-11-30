@@ -13,7 +13,7 @@ import { Pinned } from "./pinned/pinned";
 import { Spaces } from "./spaces/spaces";
 import { Adoption } from "./tabs/adoption";
 import { isOpenTemporaryTabRequest, isTemporaryTabsRequest } from "./tabs/messages";
-import { NO_BOUND_TABS, TemporaryTabs, type BoundTabIds } from "./tabs/temporary";
+import { TemporaryTabs } from "./tabs/temporary";
 
 export interface Core {
   spaces: Spaces;
@@ -22,25 +22,19 @@ export interface Core {
   adoption: Adoption;
 }
 
-export interface CoreOptions {
-  /** The bound tabs, which are left out of the temporary tabs. */
-  boundTabs?: BoundTabIds;
-}
-
 /**
  * Starts the core. The message handler and the tab and bookmark listeners are
  * registered at once, so no event that wakes the background script is lost;
  * a message waits until the parts it needs have started. The returned promise
  * resolves once they have.
  */
-export async function startCore(
-  adapter: BrowserAdapter,
-  { boundTabs = NO_BOUND_TABS }: CoreOptions = {},
-): Promise<Core> {
+export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const state: CoreState = { name: "Browse-like-with-Arc" };
   const spaces = new Spaces(adapter);
   const pinned = new Pinned(adapter, spaces);
-  const temporaryTabs = new TemporaryTabs(adapter, spaces, boundTabs);
+  const temporaryTabs = new TemporaryTabs(adapter, spaces, {
+    has: (tabId) => pinned.isBoundTab(tabId),
+  });
   const adoption = new Adoption(adapter, spaces);
   const ready = spaces
     .start()
