@@ -21,6 +21,8 @@ The values of this repository's factory. FACTORY.md is copied unchanged between 
 | Largest code or test file          | 700 lines. Until the file-size check is part of `pnpm gates`, pm checks it in review |
 | Merge rule                         | Every PR opens as a draft. pm reviews it, and once its review and `pnpm gates` pass, pm marks it ready and squash-merges it without the owner. Exception: a PR that touches a path in `.github/CODEOWNERS` (`factory/GENESIS.md` and `CODEOWNERS` itself) needs the owner's approving GitHub review; pm requests it and never merges such a PR without it. Decisions GENESIS.md reserves for the owner go to the owner as `needs-owner` tickets before the work is built, not at merge time. |
 | Daily note                         | Every day at 06:00 Europe/Berlin |
+| pm wakes on                        | Messages from coding sessions, PR activity, the owner's decision list and the daily note; no hourly tick |
+| Owner's decision list              | Artifact https://claude.ai/artifact/QD3ycnAVG58oqqPEjKJshr: up to five cards, each a needs-owner ticket or a PR waiting for the owner, with "Erledigt" (pm checks the ticket or PR and acts) and "Kommentieren" (questions to pm). When all five are done, pm opens the next round. Each card is still a needs-owner ticket or a PR. |
 | Runtime                            | Claude Code cloud environment `arc-like-chrome-extension` |
 | Browsers for tests                 | Firefox (release) at `/opt/firefox/firefox`, installed by the environment's setup script; `web-ext` on the PATH |
 | Release channels                   | Alpha on every product-changing merge to `main`; beta and stable tagged by pm after the owner's approval (GENESIS.md, "Releases and website") |
