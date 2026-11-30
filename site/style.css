@@ -17,3 +17,50 @@ nav {
   gap: 1rem;
   margin-bottom: 2rem;
 }
+
+table {
+  border-collapse: collapse;
+  margin: 1rem 0;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  padding: 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+kbd {
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+/* On a narrow screen each row of a table becomes a card of labelled lines. */
+@media (max-width: 40rem) {
+  thead {
+    display: none;
+  }
+
+  tr,
+  td {
+    display: block;
+  }
+
+  tr {
+    border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    padding: 0.5rem 0;
+  }
+
+  td {
+    border: none;
+    padding: 0.25rem 0;
+  }
+
+  td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: bold;
+  }
+}
