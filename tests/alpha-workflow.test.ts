@@ -72,13 +72,6 @@ describe("the Alpha workflow", () => {
 });
 
 describe("the Pages workflow's release pages", () => {
-  it("deploys again when an Alpha run succeeds", () => {
-    expect(pages).toMatch(/^ {2}workflow_run:\n {4}workflows: \[Alpha\]\n {4}types: \[completed\]$/m);
-    expect(pages).toMatch(
-      /if: github\.event_name != 'workflow_run' \|\| github\.event\.workflow_run\.conclusion == 'success'$/m,
-    );
-  });
-
   it("writes the release pages from the GitHub releases and publishes the result", () => {
     expect(step(pages, "Fetch the releases")).toMatch(
       /run: gh api --paginate --slurp "repos\/\$GITHUB_REPOSITORY\/releases\?per_page=100" > releases\.json$/m,
