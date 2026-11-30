@@ -9,7 +9,7 @@
 
 import type { BiDi } from "./bidi";
 
-/** The keys a combination names: modifiers first, then one letter. */
+/** The keys a combination names: modifiers first, then one letter or digit. */
 const MODIFIERS: Record<string, { key: string; code: string; keyCode: number }> = {
   Alt: { key: "Alt", code: "AltLeft", keyCode: 18 },
   Shift: { key: "Shift", code: "ShiftLeft", keyCode: 16 },
@@ -19,14 +19,15 @@ const MODIFIERS: Record<string, { key: string; code: string; keyCode: number }> 
 /** The chrome-context script that presses the keys and releases them in reverse. */
 function pressScript(combo: string): string {
   const parts = combo.split("+");
-  const letter = parts.pop()!;
-  if (!/^[A-Z]$/.test(letter)) throw new Error(`${combo}: the key must be one letter A to Z`);
+  const last = parts.pop()!;
+  if (!/^[A-Z0-9]$/.test(last)) throw new Error(`${combo}: the key must be one letter A to Z or one digit`);
   const modifiers = parts.map((name) => {
     const modifier = MODIFIERS[name];
     if (!modifier) throw new Error(`${combo}: no modifier ${name}`);
     return modifier;
   });
-  const keys = [...modifiers, { key: letter, code: `Key${letter}`, keyCode: letter.charCodeAt(0) }];
+  const code = /\d/.test(last) ? `Digit${last}` : `Key${last}`;
+  const keys = [...modifiers, { key: last, code, keyCode: last.charCodeAt(0) }];
   return `(() => {
     const win = Services.wm.getMostRecentWindow("navigator:browser");
     const tip = Components.classes["@mozilla.org/text-input-processor;1"]
@@ -55,7 +56,7 @@ export async function openKeyboard(bidi: BiDi): Promise<string> {
   return context;
 }
 
-/** Presses a combination such as "Alt+Shift+C" in the focused browser window. */
+/** Presses a combination such as "Alt+Shift+C" or "Ctrl+1" in the focused browser window. */
 export async function pressKey(bidi: BiDi, keyboard: string, combo: string): Promise<void> {
   const outcome = await bidi.send<{ type: string; exceptionDetails?: { text: string } }>("script.evaluate", {
     target: { context: keyboard },

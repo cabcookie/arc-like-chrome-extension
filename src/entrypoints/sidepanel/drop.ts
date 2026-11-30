@@ -79,3 +79,21 @@ export function dropMove(tree: PinnedFolder, id: string, targetId: string, place
   if (sameFolder && index === from.index) return undefined;
   return { id, parentId: parent.id, index };
 }
+
+/** Where on a Space's dot under the pointer the dragged Space goes (ARC-58): its left or right half. */
+export function dotPlace(x: number, width: number): "before" | "after" {
+  return x < width / 2 ? "before" : "after";
+}
+
+/**
+ * The index a Space dragged among the Spaces `ids` has once it has moved to
+ * `place` on the Space `targetId`, or undefined when it would stay where it is.
+ */
+export function spaceDropIndex(ids: string[], id: string, targetId: string, place: "before" | "after"): number | undefined {
+  const from = ids.indexOf(id);
+  const at = ids.indexOf(targetId);
+  if (from < 0 || at < 0) return undefined;
+  const gap = at + (place === "after" ? 1 : 0);
+  const index = from < gap ? gap - 1 : gap;
+  return index === from ? undefined : index;
+}
