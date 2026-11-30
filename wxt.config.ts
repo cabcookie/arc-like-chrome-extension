@@ -75,7 +75,9 @@ export default defineConfig({
       // favicons, to find bound tabs after a restart and list temporary tabs.
       // Recent-use switching (ARC-39): `tabHide` hides the other Spaces' tabs,
       // so Firefox's Ctrl+Tab stays in the active Space; approved in ARC-16.
-      permissions: ["bookmarks", "contextualIdentities", "cookies", "storage", "tabHide", "tabs"],
+      // The address field (ARC-50): `search` runs a search with the user's
+      // default engine for text that is no address; approved in ARC-34.
+      permissions: ["bookmarks", "contextualIdentities", "cookies", "search", "storage", "tabHide", "tabs"],
       browser_specific_settings: {
         gecko: {
           // Each channel is its own add-on (scripts/release/channels.mjs).

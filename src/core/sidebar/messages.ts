@@ -26,8 +26,9 @@ export type FocusTemporaryTabRequest = { type: "focusTemporaryTab"; tabId: numbe
 export type ReloadTabRequest = { type: "reloadTab"; tabId: number };
 
 /**
- * Asks the core to take a tab to the address typed into the header; the
- * answer is whether the text named an address and the tab went there.
+ * Asks the core to take a tab to the address typed into the header, or to
+ * search for the text with the default engine when it names no address
+ * (ARC-50); the answer is whether the tab went anywhere: false for blank text.
  */
 export type NavigateTabRequest = { type: "navigateTab"; tabId: number; text: string };
 

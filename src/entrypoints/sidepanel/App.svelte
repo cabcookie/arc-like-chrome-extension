@@ -8,6 +8,7 @@
   import { FolderEditing } from "./folder-editing.svelte";
   import { deleteFolderWords } from "./folder-words";
   import Header from "./Header.svelte";
+  import { LinkCopied } from "./link-copied.svelte";
   import Menu from "./Menu.svelte";
   import NewFolderRow from "./NewFolderRow.svelte";
   import { reuseUnchanged } from "./reuse";
@@ -35,9 +36,13 @@
     if (undo) undoTimer = setTimeout(() => showUndo(undefined), left);
   }
 
-  // A pin and a copied link show nothing yet: "Link copied" waits for the
-  // owner's approval (ARC-35).
-  const onReport = (report: SidebarReport) => report.type === "unpinned" && showUndo(report);
+  const linkCopied = new LinkCopied();
+
+  // A pin shows nothing; a copied link shows "Link copied" (ARC-50).
+  function onReport(report: SidebarReport): void {
+    if (report.type === "unpinned") showUndo(report);
+    else if (report.type === "linkCopied") linkCopied.show();
+  }
 
   onMount(() => {
     channel.onReport(onReport);
@@ -55,7 +60,10 @@
     });
   }
 
-  onDestroy(() => clearTimeout(undoTimer));
+  onDestroy(() => {
+    clearTimeout(undoTimer);
+    linkCopied.stop();
+  });
 
   function undoUnpin(): void {
     if (undo) void send({ type: "undoUnpin", entryId: undo.entryId });
@@ -91,6 +99,15 @@
     editing.openMenu(undefined, event.clientX, event.clientY);
   }
 
+  async function copy(url: string): Promise<void> {
+    try {
+      await channel.copy(url);
+      linkCopied.show();
+    } catch (error) {
+      console.warn("Browse-like-with-Arc: the clipboard refused the copy", error);
+    }
+  }
+
   async function navigate(text: string): Promise<boolean> {
     if (!activeTab) return false;
     return (await send({ type: "navigateTab", tabId: activeTab.tabId, text })) === true;
@@ -102,7 +119,8 @@
     <Header
       url={activeTab?.url}
       onnavigate={navigate}
-      oncopy={() => activeTab && void channel.copy(activeTab.url)}
+      copied={linkCopied.shown}
+      oncopy={() => activeTab && void copy(activeTab.url)}
       onreload={() => activeTab && void send({ type: "reloadTab", tabId: activeTab.tabId })}
     />
     <div class="space-name">{activeSpace?.name}</div>

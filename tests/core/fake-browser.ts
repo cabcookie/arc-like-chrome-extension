@@ -10,6 +10,7 @@ import type {
   LifecycleAdapter,
   MessageHandler,
   PageAdapter,
+  SearchAdapter,
   SidebarPort,
   SpaceColor,
   StartReport,
@@ -71,6 +72,8 @@ export class FakeBrowser {
   clipboard: string | undefined = undefined;
   /** Whether the clipboard refuses writes, as Firefox does without user activation. */
   clipboardRefuses = false;
+  /** Every search the extension ran with the default engine, oldest first. */
+  searches: { tabId: number; text: string }[] = [];
   separators = new Set<string>();
   /** Each node's place among its siblings: they are listed by it. */
   private positions = new Map<string, number>();
@@ -384,6 +387,7 @@ export class FakeAdapter implements BrowserAdapter {
   readonly pages: PageAdapter;
   readonly copyUrl: CopyUrlAdapter;
   readonly tabVisibility: TabVisibilityAdapter;
+  readonly search: SearchAdapter;
 
   constructor(readonly browser = new FakeBrowser()) {
     this.containers = new FakeContainers(browser);
@@ -397,6 +401,7 @@ export class FakeAdapter implements BrowserAdapter {
     this.pages = new FakePages(browser);
     this.copyUrl = new FakeCopyUrl(browser);
     this.tabVisibility = new FakeTabVisibilityAdapter(browser);
+    this.search = { query: async (tabId, text) => void browser.searches.push({ tabId, text }) };
   }
 
   onMessage(handler: MessageHandler): void {
