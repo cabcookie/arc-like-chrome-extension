@@ -2,7 +2,7 @@
 // under the root folder "Spaces" in Other Bookmarks (GENESIS.md, requirement 9).
 // Every browser call goes through the adapter.
 
-import type { BrowserAdapter, SpaceColor } from "../adapter";
+import type { BookmarkNode, BrowserAdapter, SpaceColor } from "../adapter";
 import { readLayout, writeLayout, type Space, type StoredSpaces } from "./stored";
 
 export const ROOT_FOLDER_TITLE = "Spaces";
@@ -107,25 +107,40 @@ export class Spaces {
   }
 
   /**
-   * Deletes a Space and its container. Its bookmark folder stays unless
-   * `deleteFolder` is true: the extension never deletes bookmarks silently, so
-   * the caller asks the user first.
+   * Deletes a Space: closes its tabs and removes its container. Its bookmark
+   * folder stays unless `deleteFolder` is true: the extension never deletes
+   * bookmarks silently, so the caller asks the user first. When the Space is
+   * the active one, the first other Space becomes active before its tabs
+   * close, so a window never loses its last tab to the deletion.
    */
   async delete(id: string, { deleteFolder = false }: { deleteFolder?: boolean } = {}): Promise<void> {
     const layout = this.state();
     const space = this.find(id);
-    const { containers, bookmarks } = this.adapter;
+    const { containers, bookmarks, tabList } = this.adapter;
+    if (layout.activeSpaceId === id) {
+      const next = this.list().find((s) => s.id !== id);
+      layout.activeSpaceId = next?.id;
+      await this.save();
+      if (next) await this.activated(next);
+    }
     for (const observer of this.observers) await observer.deleting({ ...space });
+    for (const tab of await tabList.all()) {
+      if (tab.containerId === space.containerId) await tabList.remove(tab.id);
+    }
     if (await containers.exists(space.containerId)) await containers.remove(space.containerId);
     if (deleteFolder && (await bookmarks.folderExists(space.folderId))) {
       await bookmarks.removeFolderTree(space.folderId);
     }
     layout.spaces = layout.spaces.filter((s) => s.id !== id);
-    const wasActive = layout.activeSpaceId === id;
-    if (wasActive) layout.activeSpaceId = this.list()[0]?.id;
     await this.save();
-    const next = this.active();
-    if (wasActive && next) await this.activated(next);
+  }
+
+  /** How many pinned entries the Space's folder holds, counting its folders. */
+  async pinnedCount(id: string): Promise<number> {
+    const tree = await this.adapter.bookmarks.subTree(this.find(id).folderId);
+    const count = (node: BookmarkNode | undefined): number =>
+      (node?.children ?? []).reduce((sum, child) => sum + (child.kind === "bookmark" ? 1 : count(child)), 0);
+    return count(tree);
   }
 
   /** Makes another Space the active one; the observers then show its tabs. */

@@ -12,7 +12,10 @@
   import Menu from "./Menu.svelte";
   import NewFolderRow from "./NewFolderRow.svelte";
   import { reuseUnchanged } from "./reuse";
+  import SpaceCard from "./SpaceCard.svelte";
+  import { SpaceEditing } from "./space-editing.svelte";
   import SpaceIcons from "./SpaceIcons.svelte";
+  import { deleteSpaceWords } from "./space-words";
   import TemporaryTabs from "./TemporaryTabs.svelte";
   import TreeNode, { type TreeActions } from "./TreeNode.svelte";
   import UndoBar from "./UndoBar.svelte";
@@ -89,6 +92,9 @@
     (folderId) => collapsed.has(folderId),
     (request) => void send(request),
   );
+
+  // The Space menu, the New Space and Edit Space card, and the delete confirmation.
+  const spaceEditing = new SpaceEditing(() => current?.spaces ?? [], send);
 
   const root = $derived(current?.pinned.id ?? "");
   const newAtTop = $derived(editing.newIn(root));
@@ -171,13 +177,47 @@
         oncancel={() => editing.cancelDelete()}
       />
     {/if}
+    {#if spaceEditing.menu}
+      <Menu
+        items={spaceEditing.items()}
+        x={spaceEditing.menu.x}
+        y={spaceEditing.menu.y}
+        label={spaceEditing.menu.space.name}
+        onclose={() => spaceEditing.closeMenu()}
+      />
+    {/if}
+    {#if spaceEditing.card}
+      {@const card = spaceEditing.card}
+      <SpaceCard
+        heading={card.kind === "new" ? "New Space" : "Edit Space"}
+        confirm={card.kind === "new" ? "Create Space" : "Save"}
+        name={card.kind === "edit" ? card.space.name : ""}
+        color={card.color}
+        onsave={(name, color) => spaceEditing.save(name, color)}
+        oncancel={() => spaceEditing.cancelCard()}
+      />
+    {/if}
+    {#if spaceEditing.confirming}
+      {@const words = deleteSpaceWords(spaceEditing.confirming.space.name, spaceEditing.confirming.pinned)}
+      <ConfirmCard
+        heading={words.heading}
+        lines={words.lines}
+        warning={words.warning}
+        confirm="Delete Space"
+        onconfirm={() => spaceEditing.confirmDelete()}
+        oncancel={() => spaceEditing.cancelDelete()}
+      />
+    {/if}
     {#if undo}
       <UndoBar onundo={undoUnpin} />
     {/if}
     <SpaceIcons
       spaces={current.spaces}
       activeSpaceId={current.activeSpaceId}
+      creating={spaceEditing.card?.kind === "new"}
       onswitch={(spaceId) => void send({ type: "switchSpace", spaceId })}
+      onmenu={(space, x, y) => spaceEditing.openMenu(space, x, y)}
+      onnew={() => spaceEditing.startNew()}
     />
   </div>
 {/if}

@@ -5,8 +5,25 @@
   let {
     spaces,
     activeSpaceId,
+    creating,
     onswitch,
-  }: { spaces: SidebarSpace[]; activeSpaceId: string; onswitch: (spaceId: string) => void } = $props();
+    onmenu,
+    onnew,
+  }: {
+    spaces: SidebarSpace[];
+    activeSpaceId: string;
+    /** Whether the New Space card is open: the plus shows pressed. */
+    creating: boolean;
+    onswitch: (spaceId: string) => void;
+    /** A right-click on a Space's dot: the Space menu, where the pointer is. */
+    onmenu: (space: SidebarSpace, x: number, y: number) => void;
+    onnew: () => void;
+  } = $props();
+
+  function menu(event: MouseEvent, space: SidebarSpace): void {
+    event.preventDefault();
+    onmenu(space, event.clientX, event.clientY);
+  }
 </script>
 
 <nav class="spaces" aria-label="Spaces">
@@ -19,11 +36,11 @@
       aria-label={space.name}
       aria-current={active ? "true" : undefined}
       style:--c={SPACE_COLOR_VALUES[space.color]}
-      onclick={() => onswitch(space.id)}><span class="dot"></span></button
+      onclick={() => onswitch(space.id)}
+      oncontextmenu={(event) => menu(event, space)}><span class="dot"></span></button
     >
   {/each}
-  <!-- Creating a Space comes with the sidebar's part 2 (ARC-26). -->
-  <button class="space add" title="New Space" aria-label="New Space"
+  <button class="space add" class:pressed={creating} title="New Space" aria-label="New Space" onclick={onnew}
     ><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg></button
   >
 </nav>
@@ -69,5 +86,9 @@
 
   .space.add {
     color: var(--text-muted);
+  }
+
+  .space.pressed {
+    background: var(--selected);
   }
 </style>

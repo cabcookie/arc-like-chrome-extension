@@ -16,6 +16,7 @@ import {
   isSidebarStateRequest,
   isSwitchSpaceRequest,
 } from "./messages";
+import { spaceAction } from "./space-actions";
 import { sidebarState, type SidebarSources } from "./state";
 
 /**
@@ -30,6 +31,8 @@ export function sidebarAction(
   const { spaces, pinned, temporaryTabs, folders } = parts;
   if (isSidebarStateRequest(message)) return () => sidebarState(parts);
   if (isSwitchSpaceRequest(message)) return () => spaces.switchTo(message.spaceId);
+  const space = spaceAction(message, spaces);
+  if (space) return space;
   if (isSetFolderOpenRequest(message)) return () => folders.setOpen(message.folderId, message.open);
   if (isMovePinnedRequest(message)) {
     return () => pinned.move(message.id, { parentId: message.parentId, index: message.index });

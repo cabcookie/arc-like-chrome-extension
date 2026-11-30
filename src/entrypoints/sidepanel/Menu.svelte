@@ -30,6 +30,7 @@
   const buttons = () => [...(menu?.querySelectorAll<HTMLButtonElement>("[role=menuitem]") ?? [])];
 
   function run(item: Exclude<MenuItem, "line">): void {
+    if (item.disabled) return;
     onclose();
     item.run();
   }
@@ -87,7 +88,12 @@
     {#if item === "line"}
       <hr />
     {:else}
-      <button role="menuitem" class:destructive={item.destructive} onclick={() => run(item)}>{item.label}</button>
+      <button
+        role="menuitem"
+        class:destructive={item.destructive}
+        aria-disabled={item.disabled ? "true" : undefined}
+        onclick={() => run(item)}>{item.label}</button
+      >
     {/if}
   {/each}
 </div>
@@ -122,6 +128,11 @@
 
   .destructive {
     color: var(--danger);
+  }
+
+  button[aria-disabled="true"] {
+    color: var(--text-closed);
+    cursor: default;
   }
 
   hr {

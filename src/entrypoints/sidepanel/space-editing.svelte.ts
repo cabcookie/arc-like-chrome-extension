@@ -1,0 +1,94 @@
+// The Space actions while the user picks and fills in (ARC-49): which Space
+// menu is open, which card is shown, which delete waits for a yes. This is the
+// panel's passing state only; every change goes to the core as a request, and
+// the state the core sends back shows it.
+
+import type { SidebarSpace } from "../../core/sidebar/state";
+import type { SpaceRequest } from "../../core/sidebar/space-messages";
+import { firstFreeColor, isPickableColor, PICKABLE_COLORS, type PickableColor } from "../../core/spaces/colors";
+import type { MenuItem } from "./menu-item";
+
+/** The card on show: New Space with its proposed colour, or Edit Space for a Space. */
+export type SpaceCardState =
+  | { kind: "new"; color: PickableColor }
+  | { kind: "edit"; space: SidebarSpace; color: PickableColor };
+
+export class SpaceEditing {
+  /** The open Space menu: where it is, and the Space it acts on. */
+  menu: { x: number; y: number; space: SidebarSpace } | undefined = $state.raw();
+  card: SpaceCardState | undefined = $state.raw();
+  /** The Space whose delete waits for the user's yes, with how many pinned tabs go with it. */
+  confirming: { space: SidebarSpace; pinned: number } | undefined = $state.raw();
+
+  constructor(
+    /** The Spaces, as the core sent them last. */
+    private readonly spaces: () => SidebarSpace[],
+    private readonly send: (request: SpaceRequest) => Promise<unknown>,
+  ) {}
+
+  /** The plus after the Space icons: New Space, with the first colour no other Space uses. */
+  startNew(): void {
+    this.card = { kind: "new", color: firstFreeColor(this.spaces().map((s) => s.color)) };
+  }
+
+  openMenu(space: SidebarSpace, x: number, y: number): void {
+    this.menu = { x, y, space };
+  }
+
+  closeMenu(): void {
+    this.menu = undefined;
+  }
+
+  /** The open menu's items; Delete Space… does nothing on the last Space. */
+  items(): MenuItem[] {
+    const space = this.menu?.space;
+    if (!space) return [];
+    const last = this.spaces().length <= 1;
+    return [
+      { label: "Edit Space…", run: () => this.startEdit(space) },
+      "line",
+      { label: "Delete Space…", destructive: true, disabled: last, run: () => void this.askDelete(space) },
+    ];
+  }
+
+  /** The card's accent button or Enter: creates the Space, or saves the changes. */
+  save(name: string, color: PickableColor): void {
+    const card = this.card;
+    this.card = undefined;
+    if (card?.kind === "new") void this.send({ type: "newSpace", name, color });
+    if (card?.kind === "edit" && (name !== card.space.name || color !== card.space.color)) {
+      void this.send({ type: "editSpace", spaceId: card.space.id, name, color });
+    }
+  }
+
+  cancelCard(): void {
+    this.card = undefined;
+  }
+
+  /** The red button of the confirmation. */
+  confirmDelete(): void {
+    const space = this.confirming?.space;
+    this.confirming = undefined;
+    if (space) void this.send({ type: "deleteSpace", spaceId: space.id, confirmed: true });
+  }
+
+  cancelDelete(): void {
+    this.confirming = undefined;
+  }
+
+  private startEdit(space: SidebarSpace): void {
+    // "toolbar" is no choice in the card (choice 11); a Space with it starts at the first colour.
+    const color = isPickableColor(space.color) ? space.color : PICKABLE_COLORS[0];
+    this.card = { kind: "edit", space, color };
+  }
+
+  /**
+   * Asks the core how many pinned tabs go with the Space, then asks the user.
+   * Without an answer no confirmation shows, so none ever leaves out pinned
+   * tabs that would be deleted.
+   */
+  private async askDelete(space: SidebarSpace): Promise<void> {
+    const pinned = await this.send({ type: "spacePinnedCount", spaceId: space.id });
+    if (typeof pinned === "number") this.confirming = { space, pinned };
+  }
+}

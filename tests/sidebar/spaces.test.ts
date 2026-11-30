@@ -24,11 +24,12 @@ describe("the Space icons", () => {
     expect(channel.sent).toEqual([{ type: "switchSpace", spaceId: "club" }]);
   });
 
-  it("end with the plus for a new Space, which opens nothing yet", async () => {
+  it("end with the plus for a new Space, which sends nothing until the New Space card is filled in", async () => {
     const { $, channel } = await render(spaceInUse());
 
     click($("nav .space.add[title='New Space']"));
 
+    expect($(".dialog h2")?.textContent).toBe("New Space");
     expect(channel.sent).toEqual([]);
   });
 });
