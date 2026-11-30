@@ -63,6 +63,12 @@ export class Spaces {
     return this.rootId();
   }
 
+  /** The Space's folder; when it is gone, the folders are recovered first (ARC-63). */
+  async folderOf(id: string): Promise<string> {
+    if (!(await this.adapter.bookmarks.folderExists(this.find(id).folderId))) await this.recover();
+    return this.find(id).folderId;
+  }
+
   /** The active Space, or undefined while there is none. */
   active(): Space | undefined {
     const { activeSpaceId, spaces } = this.state();

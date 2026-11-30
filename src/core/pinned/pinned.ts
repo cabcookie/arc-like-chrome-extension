@@ -285,13 +285,12 @@ export class Pinned {
   importFolder(spaceId: string, folderId: string): Promise<{ importId: string; count: number; undoUntil: number }> {
     return this.serial(() =>
       this.quietly(async () => {
-        const space = this.spaces.list().find((s) => s.id === spaceId);
-        if (!space) throw new Error(`No Space with id ${spaceId}`);
+        const spaceFolderId = await this.spaces.folderOf(spaceId);
         const { bookmarks } = this.adapter;
         const skip = this.spaces.rootFolderId();
         const source = importableFolder(await bookmarks.tree(), folderId, skip);
-        const copies = await copyContents(bookmarks, source, space.folderId, skip, (id) => this.copies.add(id));
-        const { importId, count, until } = this.imports.add(space.folderId, copies, Date.now());
+        const copies = await copyContents(bookmarks, source, spaceFolderId, skip, (id) => this.copies.add(id));
+        const { importId, count, until } = this.imports.add(spaceFolderId, copies, Date.now());
         return { importId, count, undoUntil: until };
       }),
     );
