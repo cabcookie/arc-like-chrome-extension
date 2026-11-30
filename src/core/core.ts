@@ -11,23 +11,34 @@ import {
 } from "./messages";
 import { Pinned } from "./pinned/pinned";
 import { Spaces } from "./spaces/spaces";
+import { Adoption } from "./tabs/adoption";
+import { isOpenTemporaryTabRequest, isTemporaryTabsRequest } from "./tabs/messages";
+import { TemporaryTabs } from "./tabs/temporary";
 
 export interface Core {
   spaces: Spaces;
   pinned: Pinned;
+  temporaryTabs: TemporaryTabs;
+  adoption: Adoption;
 }
 
 /**
  * Starts the core. The message handler and the tab and bookmark listeners are
  * registered at once, so no event that wakes the background script is lost;
- * a message about Spaces or pinned entries waits until they have started. The
- * returned promise resolves once they have.
+ * a message waits until the parts it needs have started. The returned promise
+ * resolves once they have.
  */
 export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const state: CoreState = { name: "Browse-like-with-Arc" };
   const spaces = new Spaces(adapter);
   const pinned = new Pinned(adapter, spaces);
-  const ready = spaces.start().then(() => pinned.start());
+  const temporaryTabs = new TemporaryTabs(adapter, spaces, {
+    has: (tabId) => pinned.isBoundTab(tabId),
+  });
+  const adoption = new Adoption(adapter, spaces);
+  const ready = spaces
+    .start()
+    .then(() => Promise.all([pinned.start(), temporaryTabs.start(), adoption.start()]));
 
   adapter.onMessage((message) => {
     if (isCoreRequest(message)) return Promise.resolve(state);
@@ -36,9 +47,11 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     }
     if (isPinnedTreeRequest(message)) return ready.then(async () => (await pinned.tree()) ?? null);
     if (isOpenEntryRequest(message)) return ready.then(() => pinned.open(message.entryId));
+    if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
+    if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
     return undefined;
   });
 
   await ready;
-  return { spaces, pinned };
+  return { spaces, pinned, temporaryTabs, adoption };
 }

@@ -1,0 +1,98 @@
+// Adoption: a tab that opens outside every Space, in the browser's default
+// container, is reopened once in the active Space's container and the
+// original closed (GENESIS.md, requirement 9). A setting turns it off.
+
+import type { BrowserAdapter } from "../adapter";
+import { readSettings, writeSettings, type Settings } from "../settings";
+import type { Spaces } from "../spaces/spaces";
+import type { OpenTab } from "./adapter";
+
+/** Hosts whose pages the browser refuses to open from an extension. */
+const RESTRICTED_HOSTS = new Set(["addons.mozilla.org"]);
+
+/** A tab shows no page yet: it opened blank and its page is still to come. */
+const isBlank = (url: string) => url === "" || url === "about:blank";
+
+/** Whether a page can be reopened in another tab: web pages, outside restricted hosts. */
+export function canReopen(url: string): boolean {
+  if (!URL.canParse(url)) return false;
+  const { protocol, hostname } = new URL(url);
+  return (protocol === "http:" || protocol === "https:") && !RESTRICTED_HOSTS.has(hostname);
+}
+
+export class Adoption {
+  private settings: Settings | undefined;
+  /** Tabs that opened blank in the default container, whose first page decides. */
+  private readonly waiting = new Set<number>();
+
+  /**
+   * Registers the tab listeners at once. Only tabs that open after start()
+   * are adopted; tabs open before it stay where they are.
+   */
+  constructor(
+    private readonly adapter: BrowserAdapter,
+    private readonly spaces: Spaces,
+  ) {
+    const { tabList } = adapter;
+    tabList.onCreated((tab) => {
+      if (this.settings) this.opened(tab);
+    });
+    tabList.onUpdated((tab) => {
+      if (!this.waiting.has(tab.id) || isBlank(tab.url)) return;
+      this.waiting.delete(tab.id);
+      void this.adopt(tab);
+    });
+    tabList.onRemoved((tabId) => this.waiting.delete(tabId));
+  }
+
+  /** Reads the setting. Call once, after the Spaces have started. */
+  async start(): Promise<void> {
+    this.settings = await readSettings(this.adapter.storage);
+  }
+
+  /** Whether adoption is on. */
+  enabled(): boolean {
+    return this.state().adoptTabs;
+  }
+
+  /** Turns adoption on or off, and stores the setting. */
+  async setEnabled(on: boolean): Promise<void> {
+    const settings = this.state();
+    settings.adoptTabs = on;
+    await writeSettings(this.adapter.storage, settings);
+  }
+
+  private opened(tab: OpenTab): void {
+    if (tab.containerId !== undefined) return;
+    if (isBlank(tab.url)) this.waiting.add(tab.id);
+    else void this.adopt(tab);
+  }
+
+  /**
+   * Reopens the tab's page in the active Space's container, in the tab's
+   * place, and closes the original only once the new tab exists. The new tab
+   * is in a container, so it is never adopted again.
+   */
+  private async adopt(tab: OpenTab): Promise<void> {
+    const space = this.spaces.active();
+    if (!this.state().adoptTabs || !space || !canReopen(tab.url)) return;
+    try {
+      await this.adapter.tabList.create({
+        containerId: space.containerId,
+        url: tab.url,
+        windowId: tab.windowId,
+        index: tab.index,
+        active: tab.active,
+      });
+    } catch (error) {
+      console.warn("Browse-like-with-Arc: a tab could not be adopted and stays where it is", error);
+      return;
+    }
+    await this.adapter.tabList.remove(tab.id);
+  }
+
+  private state(): Settings {
+    if (!this.settings) throw new Error("Adoption.start() has not finished");
+    return this.settings;
+  }
+}

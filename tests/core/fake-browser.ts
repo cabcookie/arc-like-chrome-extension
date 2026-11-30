@@ -10,6 +10,8 @@ import type {
   TabAdapter,
 } from "../../src/core/adapter";
 import { FakeTabs, FakeTabAdapter } from "./fake-tabs";
+import type { TabListAdapter } from "../../src/core/tabs/adapter";
+import { FakeTabList, FakeTabListAdapter } from "./fake-tab-list";
 
 export const OTHER_BOOKMARKS = "unfiled_____";
 
@@ -36,6 +38,7 @@ export class FakeBrowser {
   containers = new Map<string, FakeContainer>();
   nodes = new Map<string, FakeNode>();
   storage = new Map<string, unknown>();
+  tabList = new FakeTabList();
   tabs = new FakeTabs(this);
   bookmarkListeners: BookmarkListener[] = [];
   separators = new Set<string>();
@@ -227,12 +230,14 @@ export class FakeAdapter implements BrowserAdapter {
   readonly bookmarks: BookmarkAdapter;
   readonly tabs: TabAdapter;
   readonly storage: StorageAdapter;
+  readonly tabList: TabListAdapter;
 
   constructor(readonly browser = new FakeBrowser()) {
     this.containers = new FakeContainers(browser);
     this.bookmarks = new FakeBookmarks(browser);
     this.tabs = new FakeTabAdapter(browser);
     this.storage = new FakeStorage(browser);
+    this.tabList = new FakeTabListAdapter(browser.tabList);
   }
 
   onMessage(handler: MessageHandler): void {
