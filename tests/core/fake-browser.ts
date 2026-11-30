@@ -9,6 +9,7 @@ import type {
   ContainerAdapter,
   LifecycleAdapter,
   MessageHandler,
+  PageAdapter,
   SidebarPort,
   SpaceColor,
   StartReport,
@@ -58,6 +59,8 @@ export class FakeBrowser {
   createdListeners: ((bookmark: CreatedBookmark) => void)[] = [];
   removedListeners: ((removed: RemovedBookmark) => void)[] = [];
   commandListeners: ((name: string) => Promise<void> | void)[] = [];
+  /** How many times the extension opened its setup guide in a tab. */
+  setupGuidesOpened = 0;
   separators = new Set<string>();
   /** Each node's place among its siblings: they are listed by it. */
   private positions = new Map<string, number>();
@@ -294,6 +297,14 @@ class FakeCommands implements CommandAdapter {
   }
 }
 
+class FakePages implements PageAdapter {
+  constructor(private readonly browser: FakeBrowser) {}
+
+  async openSetupGuide(): Promise<void> {
+    this.browser.setupGuidesOpened++;
+  }
+}
+
 class FakeStorage implements StorageAdapter {
   constructor(private readonly items: Map<string, unknown>) {}
 
@@ -344,6 +355,7 @@ export class FakeAdapter implements BrowserAdapter {
   readonly lifecycle: LifecycleAdapter;
   readonly tabList: TabListAdapter;
   readonly commands: CommandAdapter;
+  readonly pages: PageAdapter;
 
   constructor(readonly browser = new FakeBrowser()) {
     this.containers = new FakeContainers(browser);
@@ -354,6 +366,7 @@ export class FakeAdapter implements BrowserAdapter {
     this.lifecycle = new FakeLifecycle(browser);
     this.tabList = new FakeTabListAdapter(browser.tabList);
     this.commands = new FakeCommands(browser);
+    this.pages = new FakePages(browser);
   }
 
   onMessage(handler: MessageHandler): void {
