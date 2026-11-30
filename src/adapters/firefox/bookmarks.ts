@@ -1,6 +1,6 @@
 // Bookmark folders through Firefox's bookmarks API.
 
-import type { BookmarkAdapter } from "../../core/adapter";
+import type { BookmarkAdapter, BookmarkListener, BookmarkNode } from "../../core/adapter";
 import { firefox, isFolder } from "./firefox";
 
 /** Firefox's fixed id of the "Other Bookmarks" folder. */
@@ -35,5 +35,19 @@ export class FirefoxBookmarks implements BookmarkAdapter {
       ([node]) => node !== undefined && isFolder(node),
       () => false,
     );
+  }
+
+  async subTree(id: string): Promise<BookmarkNode | undefined> {
+    void id;
+    throw new Error("Not built yet");
+  }
+
+  async move(id: string, destination: { parentId: string; index?: number }): Promise<void> {
+    void id, destination;
+    throw new Error("Not built yet");
+  }
+
+  onChanged(listener: BookmarkListener): void {
+    void listener;
   }
 }
