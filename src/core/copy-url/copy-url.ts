@@ -1,11 +1,24 @@
 // Copying the current URL (requirement 7, ARC-38): a key writes the URL of the
-// focused window's active tab to the clipboard.
+// focused window's active tab to the clipboard, and the core reports it to the
+// sidebar, which confirms it to the user.
 
 import type { BrowserAdapter } from "../adapter";
 import type { FocusedTab } from "./adapter";
 
 /** The command's name, as the manifest declares it. */
 export const COPY_URL_COMMAND = "copy-url";
+
+/** The core's report to the sidebar that a link was copied. */
+export type LinkCopiedReport = { type: "linkCopied"; url: string };
+
+export function isLinkCopiedReport(message: unknown): message is LinkCopiedReport {
+  return (
+    typeof message === "object" &&
+    message !== null &&
+    (message as { type?: unknown }).type === "linkCopied" &&
+    typeof (message as { url?: unknown }).url === "string"
+  );
+}
 
 /**
  * Firefox's empty pages: a new tab, the home page, a blank tab. Their URLs
@@ -21,13 +34,16 @@ function pasteableUrl(tab: FocusedTab | undefined): string | undefined {
 }
 
 /**
- * Writes the focused tab's URL to the clipboard and returns the URL. Leaves
- * the clipboard as it was, and returns undefined, in a private window, for an
- * empty page, and when no window has focus.
+ * Writes the focused tab's URL to the clipboard, reports it to the sidebar
+ * and returns the URL. Leaves the clipboard as it was, reports nothing and
+ * returns undefined in a private window, for an empty page, and when no
+ * window has focus.
  */
 export async function copyUrl(adapter: BrowserAdapter): Promise<string | undefined> {
   const url = pasteableUrl(await adapter.copyUrl.focusedTab());
   if (url === undefined) return undefined;
   await adapter.copyUrl.writeText(url);
+  const report: LinkCopiedReport = { type: "linkCopied", url };
+  await adapter.notifySidebar(report);
   return url;
 }
