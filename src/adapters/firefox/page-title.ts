@@ -3,7 +3,10 @@
 // scripting.executeScript in the extension's isolated world, where the page
 // cannot see its state. Each function must stand alone: Firefox sends its
 // source to the page, without the module around it. It gets the entry's name
-// and nothing else, and sends and fetches nothing (GENESIS.md, principle 3).
+// and the page's own title the core kept, and nothing else, and sends and
+// fetches nothing (GENESIS.md, principle 3). An extension reload or update
+// drops its state while the page still shows the name (ARC-77): the new
+// script then takes the kept title as the page's own.
 
 /** What the script keeps in the page, between its calls. */
 interface PageTitleState {
@@ -25,12 +28,15 @@ interface PageTitleState {
  * title and sets the name again. A page that fights back, so that the script
  * sets the name more than 20 times within one second, gets its own title back
  * and keeps it. Called again, with the same or a new name, it shows that name.
+ * A page that shows the name with no state of the script's (the extension
+ * reloaded) takes `ownTitle`, the title the core kept, as its own.
  */
-export function nameInPage(name: string): void {
+export function nameInPage(name: string, ownTitle?: string): void {
   const page = window as unknown as { __browseLikeWithArcTitle?: PageTitleState };
   const known = page.__browseLikeWithArcTitle;
   if (known?.gaveUp) return;
-  const state: PageTitleState = known ?? { name, pageTitle: document.title, observer: null, recent: [], gaveUp: false };
+  const pageTitle = !known && document.title === name && ownTitle !== undefined ? ownTitle : document.title;
+  const state: PageTitleState = known ?? { name, pageTitle, observer: null, recent: [], gaveUp: false };
   page.__browseLikeWithArcTitle = state;
   // Back on the pinned page after a restore: the page's title is its own again.
   if (known && !known.observer) state.pageTitle = document.title;

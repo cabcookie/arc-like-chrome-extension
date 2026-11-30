@@ -137,12 +137,16 @@ export class Pinned {
       const { bookmarks, tabs } = this.adapter;
       const stored = await readBindings(this.adapter.storage);
       const kept: Binding[] = [];
+      const names = new Map<string, string>();
       for (const binding of stored) {
-        if ((await bookmarks.subTree(binding.entryId))?.kind === "bookmark") kept.push(binding);
+        const node = await bookmarks.subTree(binding.entryId);
+        if (node?.kind !== "bookmark") continue;
+        kept.push(binding);
+        names.set(binding.entryId, node.title);
       }
       const tabIdsKept = await this.session.tabIdsKept();
       const open = await tabs.all();
-      for (const binding of rebind(kept, open, { tabIdsKept })) {
+      for (const binding of rebind(kept, open, { tabIdsKept, names })) {
         this.bindings.set(binding.entryId, binding);
       }
       await this.save();
@@ -470,11 +474,14 @@ export class Pinned {
     await this.save();
   }
 
-  /** Brings a bound tab's title in line with its entry, read fresh (tab-names.ts). */
+  /**
+   * Brings a bound tab's title in line with its entry, read fresh
+   * (tab-names.ts), with the page's own title the binding kept.
+   */
   private async showName(entryId: string, tab: NamedTab): Promise<void> {
     const node = await this.adapter.bookmarks.subTree(entryId);
     const entry: NamedEntry | undefined = node?.url === undefined ? undefined : { title: node.title, url: node.url };
-    this.names.show(tab, entry);
+    this.names.show(tab, entry, this.bindings.get(entryId)?.title);
   }
 
   /**

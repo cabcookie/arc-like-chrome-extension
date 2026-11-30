@@ -19,12 +19,13 @@ export class FakeTabTitles {
 
   constructor(private readonly browser: FakeBrowser) {}
 
-  async name(tabId: number, name: string): Promise<void> {
+  async name(tabId: number, name: string, ownTitle?: string): Promise<void> {
     this.calls.push({ op: "name", tabId, name });
     const tab = this.browser.tabs.open.get(tabId);
     // Firefox runs no script in its own pages: the tab keeps its title.
     if (!tab || !/^https?:/.test(tab.url ?? "")) return;
-    if (!this.shown.has(tabId)) this.pageTitles.set(tabId, tab.title);
+    // A page that shows the name with no script state (the extension reloaded) takes the kept title.
+    if (!this.shown.has(tabId)) this.pageTitles.set(tabId, tab.title === name ? (ownTitle ?? tab.title) : tab.title);
     this.shown.set(tabId, name);
     this.browser.tabs.retitle(tabId, name);
   }
@@ -56,8 +57,8 @@ export class FakeTabTitles {
 export class FakeTabTitlesAdapter implements TabTitleAdapter {
   constructor(private readonly browser: FakeBrowser) {}
 
-  name(tabId: number, name: string): Promise<void> {
-    return this.browser.tabTitles.name(tabId, name);
+  name(tabId: number, name: string, ownTitle?: string): Promise<void> {
+    return this.browser.tabTitles.name(tabId, name, ownTitle);
   }
 
   restore(tabId: number): Promise<void> {

@@ -49,16 +49,18 @@ export class TabNames {
    * is on the entry's page, the page's own title otherwise. A tab that shows
    * the name already is left alone; a new page in it, whose title is not the
    * name, gets it again. With no title given (a renamed entry), only a new
-   * name is sent.
+   * name is sent. `ownTitle` is the page's own title the core kept: a page
+   * that shows the name from before an extension reload gets it back on a
+   * restore (ARC-77).
    */
-  show(tab: NamedTab, entry: NamedEntry | undefined): void {
+  show(tab: NamedTab, entry: NamedEntry | undefined, ownTitle?: string): void {
     if (!entry || tab.url === undefined || !isWebPage(tab.url) || drifted(entry.url, tab.url)) {
       return this.release(tab.id);
     }
     const asked = this.names.get(tab.id);
     if (asked === entry.title && (tab.title === undefined || tab.title === entry.title)) return;
     this.names.set(tab.id, entry.title);
-    send(this.adapter.name(tab.id, entry.title));
+    send(this.adapter.name(tab.id, entry.title, ownTitle));
   }
 
   /** Gives a tab that shows a name its page's own title back. */

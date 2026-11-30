@@ -225,8 +225,11 @@ export interface TabTitleAdapter {
    * the page changes its own title, until the page fights back. Where the
    * browser runs no script (its own pages, restricted domains, the PDF
    * viewer), the tab keeps its title and the promise still resolves.
+   * `ownTitle` is the page's own title the core kept: a page that shows the
+   * name while the script's state is gone (the extension reloaded) gets it
+   * back on a restore.
    */
-  name(tabId: number, name: string): Promise<void>;
+  name(tabId: number, name: string, ownTitle?: string): Promise<void>;
   /** Gives the tab's page its own latest title back; a tab with no name shown is left as it is. */
   restore(tabId: number): Promise<void>;
 }
