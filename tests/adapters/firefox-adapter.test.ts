@@ -20,6 +20,8 @@ const browser = vi.hoisted(() => ({
     update: vi.fn(),
     removeTree: vi.fn(),
     get: vi.fn(),
+    getTree: vi.fn(),
+    remove: vi.fn(),
   },
   storage: { local: { get: vi.fn(), set: vi.fn() }, session: { get: vi.fn(), set: vi.fn() } },
 }));
@@ -100,6 +102,58 @@ describe("the Firefox adapter's bookmarks", () => {
     await expect(bookmarks.folderExists("f1")).resolves.toBe(true);
     await expect(bookmarks.folderExists("b1")).resolves.toBe(false);
     await expect(bookmarks.folderExists("gone")).resolves.toBe(false);
+  });
+});
+
+describe("the Firefox adapter's whole bookmark tree (ARC-59)", () => {
+  const { bookmarks } = new FirefoxAdapter();
+
+  it("reads every folder, bookmark and separator below Firefox's root folder", async () => {
+    browser.bookmarks.getTree.mockResolvedValue([
+      {
+        id: "root________",
+        title: "",
+        type: "folder",
+        children: [
+          {
+            id: "unfiled_____",
+            parentId: "root________",
+            title: "Other Bookmarks",
+            type: "folder",
+            children: [
+              { id: "b1", parentId: "unfiled_____", title: "Wiki", type: "bookmark", url: "https://wiki.example/" },
+              { id: "s1", parentId: "unfiled_____", title: "", type: "separator" },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    await expect(bookmarks.tree()).resolves.toEqual({
+      id: "root________",
+      parentId: undefined,
+      title: "",
+      kind: "folder",
+      children: [
+        {
+          id: "unfiled_____",
+          parentId: "root________",
+          title: "Other Bookmarks",
+          kind: "folder",
+          children: [
+            { id: "b1", parentId: "unfiled_____", title: "Wiki", kind: "bookmark", url: "https://wiki.example/" },
+            { id: "s1", parentId: "unfiled_____", title: "", kind: "separator" },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("removes one bookmark or empty folder with bookmarks.remove, never removeTree", async () => {
+    await bookmarks.remove("b1");
+
+    expect(browser.bookmarks.remove).toHaveBeenCalledWith("b1");
+    expect(browser.bookmarks.removeTree).not.toHaveBeenCalled();
   });
 });
 

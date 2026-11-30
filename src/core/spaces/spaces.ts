@@ -57,6 +57,11 @@ export class Spaces {
       .map((s) => ({ ...s }));
   }
 
+  /** The id of the root folder "Spaces", which holds every Space's folder. */
+  rootFolderId(): string {
+    return this.rootId();
+  }
+
   /** The active Space, or undefined while there is none. */
   active(): Space | undefined {
     const { activeSpaceId, spaces } = this.state();
