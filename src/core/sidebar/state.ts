@@ -1,8 +1,9 @@
 // What the sidebar panel shows, as one value the core sends whole (ARC-33).
 
 import type { SpaceColor } from "../adapter";
+import type { Favicons } from "../pinned/favicons";
 import type { Pinned } from "../pinned/pinned";
-import type { PinnedFolder, PinnedNode } from "../pinned/tree";
+import type { PinnedEntry, PinnedFolder, PinnedNode } from "../pinned/tree";
 import type { Spaces } from "../spaces/spaces";
 import type { FolderState } from "./folders";
 import type { TemporaryTab, TemporaryTabs } from "../tabs/temporary";
@@ -33,28 +34,34 @@ export interface SidebarSources {
   pinned: Pinned;
   temporaryTabs: TemporaryTabs;
   folders: FolderState;
+  favicons: Favicons;
 }
 
 /** Reads the sidebar's state from the core's parts. */
-export async function sidebarState({ spaces, pinned, temporaryTabs, folders }: SidebarSources): Promise<SidebarState> {
+export async function sidebarState({ spaces, pinned, temporaryTabs, folders, favicons }: SidebarSources): Promise<SidebarState> {
   const tree = await pinned.tree();
   const active = spaces.active();
   if (!active || !tree) throw new Error("There is no active Space");
   return {
     spaces: spaces.list().map(({ id, name, color }) => ({ id, name, color })),
     activeSpaceId: active.id,
-    pinned: withFavicons(tree, (tabId) => temporaryTabs.favicon(tabId)),
+    pinned: withFavicons(tree, (entry) =>
+      entry.tabId === undefined ? favicons.get(entry.id) : temporaryTabs.favicon(entry.tabId),
+    ),
     collapsed: folders.list(),
     temporary: temporaryTabs.list(),
     activeTabs: temporaryTabs.activeTabs(),
   };
 }
 
-/** The tree with each open entry's favicon, read from its bound tab. */
-function withFavicons(folder: PinnedFolder, favicon: (tabId: number) => string | undefined): PinnedFolder {
+/**
+ * The tree with each entry's favicon: an open entry's is its bound tab's, a
+ * closed entry's the one its tab last showed, when the core kept it (ARC-68).
+ */
+function withFavicons(folder: PinnedFolder, favicon: (entry: PinnedEntry) => string | undefined): PinnedFolder {
   const children = folder.children.map((node): PinnedNode => {
     if (node.kind === "folder") return withFavicons(node, favicon);
-    const favIconUrl = node.tabId === undefined ? undefined : favicon(node.tabId);
+    const favIconUrl = favicon(node);
     return favIconUrl === undefined ? node : { ...node, favIconUrl };
   });
   return { ...folder, children };
