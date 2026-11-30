@@ -1,5 +1,5 @@
 import { flushSync, mount, tick, unmount } from "svelte";
-import type { SidebarChannel, SidebarRequest } from "../../src/core/sidebar/channel";
+import type { Report, SidebarChannel, SidebarReport, SidebarRequest } from "../../src/core/sidebar/channel";
 import type { SidebarState } from "../../src/core/sidebar/state";
 import App from "../../src/entrypoints/sidepanel/App.svelte";
 
@@ -10,6 +10,7 @@ export class FakeChannel implements SidebarChannel {
   /** What the core answers to each request; undefined unless set. */
   answer: (request: SidebarRequest) => unknown = () => undefined;
   private listener: ((state: SidebarState) => void) | undefined;
+  private reportListener: Report | undefined;
 
   constructor(private readonly window = 1) {}
 
@@ -19,6 +20,10 @@ export class FakeChannel implements SidebarChannel {
 
   onState(listener: (state: SidebarState) => void): void {
     this.listener = listener;
+  }
+
+  onReport(listener: Report): void {
+    this.reportListener = listener;
   }
 
   async send(request: SidebarRequest): Promise<unknown> {
@@ -34,6 +39,13 @@ export class FakeChannel implements SidebarChannel {
   push(state: SidebarState): void {
     if (!this.listener) throw new Error("The sidebar listens for no state");
     this.listener(state);
+    flushSync();
+  }
+
+  /** The core sends a report. */
+  report(report: SidebarReport): void {
+    if (!this.reportListener) throw new Error("The sidebar listens for no report");
+    this.reportListener(report);
     flushSync();
   }
 }

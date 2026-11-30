@@ -1,9 +1,9 @@
 // Both ends of the channel between the sidebar panel and the core (ARC-33): a
-// runtime port named "sidebar" carries the core's state to the panel, and
-// runtime messages carry the panel's actions to the core.
+// runtime port named "sidebar" carries the core's state and reports (ARC-46)
+// to the panel, and runtime messages carry the panel's actions to the core.
 
 import type { SidebarPort } from "../../core/adapter";
-import type { SidebarChannel, SidebarRequest } from "../../core/sidebar/channel";
+import type { Report, SidebarChannel, SidebarReport, SidebarRequest } from "../../core/sidebar/channel";
 import type { SidebarState } from "../../core/sidebar/state";
 import { firefox, type RuntimePort } from "./firefox";
 
@@ -23,8 +23,15 @@ export function sidebarPort(port: RuntimePort): SidebarPort {
 const isStateMessage = (message: unknown): message is { type: "sidebarState"; state: SidebarState } =>
   typeof message === "object" && message !== null && (message as { type?: unknown }).type === "sidebarState";
 
+const REPORTS: readonly unknown[] = ["pinned", "unpinned", "linkCopied"] satisfies SidebarReport["type"][];
+
+const isReport = (message: unknown): message is SidebarReport =>
+  typeof message === "object" && message !== null && REPORTS.includes((message as { type?: unknown }).type);
+
 /** The panel's end. */
 export class FirefoxSidebarChannel implements SidebarChannel {
+  private readonly reportListeners: Report[] = [];
+
   async windowId(): Promise<number> {
     const window = await firefox.windows.getCurrent();
     if (window.id === undefined) throw new Error("The sidebar's window has no id");
@@ -38,10 +45,15 @@ export class FirefoxSidebarChannel implements SidebarChannel {
       const port = firefox.runtime.connect({ name: SIDEBAR_PORT });
       port.onMessage.addListener((message) => {
         if (isStateMessage(message)) listener(message.state);
+        else if (isReport(message)) for (const report of this.reportListeners) report(message);
       });
       port.onDisconnect.addListener(() => setTimeout(connect, RECONNECT_MS));
     };
     connect();
+  }
+
+  onReport(listener: Report): void {
+    this.reportListeners.push(listener);
   }
 
   send(request: SidebarRequest): Promise<unknown> {

@@ -112,14 +112,3 @@ describe("the Firefox adapter's active tab", () => {
     await expect(tabs.active()).resolves.toBeUndefined();
   });
 });
-
-describe("the Firefox adapter's reports to the sidebar", () => {
-  it("sends a report as a runtime message, and ignores that no sidebar is open", async () => {
-    browser.runtime.sendMessage.mockRejectedValue(new Error("Could not establish connection. Receiving end does not exist."));
-
-    new FirefoxAdapter().report({ type: "pinned", entryId: "b1", tabId: 4 });
-    await new Promise((done) => setTimeout(done, 0));
-
-    expect(browser.runtime.sendMessage).toHaveBeenCalledWith({ type: "pinned", entryId: "b1", tabId: 4 });
-  });
-});

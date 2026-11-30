@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { startCore } from "../../src/core/core";
-import { FakeAdapter } from "./fake-browser";
+import { FakeAdapter, reportsTo } from "./fake-browser";
 
 // Requirement 7 (ARC-38): the copy-URL key writes the URL of the focused
 // window's active tab to the clipboard.
 async function pressCopyUrl(focusedTab: { url: string | undefined; private: boolean } | undefined) {
   const adapter = new FakeAdapter();
   await startCore(adapter);
+  const sidebar = adapter.connectSidebar();
   adapter.browser.clipboard = "what the user copied before";
   adapter.browser.focusedTab = focusedTab;
   await adapter.browser.pressCommand("copy-url");
-  return { clipboard: adapter.browser.clipboard, reports: adapter.reports };
+  return { clipboard: adapter.browser.clipboard, reports: reportsTo(sidebar) };
 }
 
 describe("copying the current URL", () => {
@@ -60,11 +61,12 @@ describe("telling the sidebar", () => {
   it("reports nothing when the browser refused the clipboard write", async () => {
     const adapter = new FakeAdapter();
     await startCore(adapter);
+    const sidebar = adapter.connectSidebar();
     adapter.browser.focusedTab = { url: "https://example.com/", private: false };
     adapter.browser.clipboardRefuses = true;
 
     await expect(adapter.browser.pressCommand("copy-url")).rejects.toThrow();
-    expect(adapter.reports).toEqual([]);
+    expect(reportsTo(sidebar)).toEqual([]);
   });
 });
 

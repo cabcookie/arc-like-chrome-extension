@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { startCore } from "../../src/core/core";
-import { FakeAdapter, OTHER_BOOKMARKS } from "./fake-browser";
+import { FakeAdapter, OTHER_BOOKMARKS, reportsTo } from "./fake-browser";
 
 // Pinning with Firefox's own bookmark (requirement 3, ARC-13, ARC-37): a new
 // bookmark of the active tab moves into its Space's folder and binds the tab.
@@ -22,8 +22,9 @@ async function withTab(url = "https://docs.example/guide", options: { private?: 
   await core.spaces.switchTo(work.id);
   const home = await core.spaces.create({ name: "Home", color: "green" });
   browser.tabs.activate(tab.id);
+  const sidebar = adapter.connectSidebar();
   await settled();
-  return { adapter, browser, core, work, home, tab };
+  return { adapter, browser, core, work, home, tab, sidebar };
 }
 
 /** Lets the core's queued work run. */
@@ -60,11 +61,11 @@ describe("a new bookmark of the active tab", () => {
   });
 
   it("reports the pin to the sidebar", async () => {
-    const { adapter, browser, tab } = await withTab();
+    const { browser, tab, sidebar } = await withTab();
 
     const bookmark = browser.add(TOOLBAR, "Guide", "https://docs.example/guide");
 
-    await expect.poll(() => adapter.reports).toEqual([{ type: "pinned", entryId: bookmark, tabId: tab.id }]);
+    await expect.poll(() => reportsTo(sidebar)).toEqual([{ type: "pinned", entryId: bookmark, tabId: tab.id }]);
   });
 
   it("is only bound, not moved, when it is created inside the Space's folder already", async () => {
@@ -87,7 +88,7 @@ describe("a new bookmark that is not a pin", () => {
     await settled();
     expect(setup.browser.nodes.get(bookmark)?.parentId).toBe(parentId);
     expect(setup.core.pinned.isBoundTab(setup.tab.id)).toBe(false);
-    expect(setup.adapter.reports).toEqual([]);
+    expect(reportsTo(setup.sidebar)).toEqual([]);
   }
 
   it("stays where it is when it came from Sync or an import, added long before", async () => {

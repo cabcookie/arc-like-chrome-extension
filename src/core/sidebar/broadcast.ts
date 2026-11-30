@@ -1,8 +1,10 @@
 // Keeps every open sidebar panel up to date without polling (ARC-33): a panel
 // connects, gets the whole state at once, and again after every change. A
 // burst of changes, such as a window of tabs restoring, sends the state once.
+// The core's reports (ARC-46) go over the same ports, to the panels open now.
 
 import type { SidebarPort } from "../adapter";
+import type { SidebarReport } from "./channel";
 import type { SidebarState } from "./state";
 
 /** What the core posts to a panel. */
@@ -33,6 +35,11 @@ export class SidebarBroadcast {
       this.scheduled = false;
       void this.send([...this.ports]);
     }, 0);
+  }
+
+  /** Posts a report at once to every panel open now; a panel that opens later never gets it. */
+  report(message: SidebarReport): void {
+    for (const port of this.ports) port.post(message);
   }
 
   private async send(ports: SidebarPort[]): Promise<void> {

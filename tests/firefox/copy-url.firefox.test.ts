@@ -18,8 +18,9 @@ const URL = "data:text/html,<title>A page to copy</title>";
 
 it("copies the active tab's URL on the command's key and tells the sidebar", async () => {
   const sidebar = await firefox.openSidebarPage();
+  // The core's reports come over the sidebar port (ARC-46), next to its state.
   await sidebar.evaluate(
-    "(window.reports = [], browser.runtime.onMessage.addListener((m) => { window.reports.push(m); }), true)",
+    "(window.reports = [], browser.runtime.connect({ name: 'sidebar' }).onMessage.addListener((m) => { if (m.type !== 'sidebarState') window.reports.push(m); }), true)",
   );
   // The clipboard holds something else first; clipboard calls ask for user
   // activation, as a click on the page gives.
