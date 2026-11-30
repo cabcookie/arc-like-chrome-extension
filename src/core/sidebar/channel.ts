@@ -42,6 +42,11 @@ export interface SidebarChannel {
    * panel connects and again after every change.
    */
   onState(listener: (state: SidebarState) => void): void;
+  /**
+   * Registers a listener for the core's reports, which come over the same
+   * connection as the state, only while the panel is open.
+   */
+  onReport(listener: Report): void;
   /** Sends an action to the core and returns its answer. */
   send(request: SidebarRequest): Promise<unknown>;
   /** Puts text on the clipboard. */
