@@ -7,6 +7,7 @@ import { FirefoxContainers } from "./containers";
 import { FirefoxCopyUrl } from "./copy-url";
 import { firefox } from "./firefox";
 import { FirefoxLifecycle } from "./lifecycle";
+import { FirefoxPages } from "./pages";
 import { SIDEBAR_PORT, sidebarPort } from "./sidebar";
 import { FirefoxStorage } from "./storage";
 import { FirefoxTabs } from "./tabs";
@@ -22,6 +23,7 @@ export class FirefoxAdapter implements BrowserAdapter {
   readonly lifecycle = new FirefoxLifecycle();
   readonly tabList = new FirefoxTabList();
   readonly commands = new FirefoxCommands();
+  readonly pages = new FirefoxPages();
   readonly copyUrl = new FirefoxCopyUrl();
   readonly tabVisibility = new FirefoxTabVisibility();
 

@@ -9,6 +9,7 @@ import type {
   ContainerAdapter,
   LifecycleAdapter,
   MessageHandler,
+  PageAdapter,
   SidebarPort,
   SpaceColor,
   StartReport,
@@ -62,6 +63,8 @@ export class FakeBrowser {
   createdListeners: ((bookmark: CreatedBookmark) => void)[] = [];
   removedListeners: ((removed: RemovedBookmark) => void)[] = [];
   commandListeners: ((name: string) => Promise<void> | void)[] = [];
+  /** How many times the extension opened its setup guide in a tab. */
+  setupGuidesOpened = 0;
   /** The active tab of the focused window, or undefined when no window has focus. */
   focusedTab: FocusedTab | undefined = undefined;
   /** The clipboard's plain text. */
@@ -304,6 +307,14 @@ class FakeCommands implements CommandAdapter {
   }
 }
 
+class FakePages implements PageAdapter {
+  constructor(private readonly browser: FakeBrowser) {}
+
+  async openSetupGuide(): Promise<void> {
+    this.browser.setupGuidesOpened++;
+  }
+}
+
 class FakeCopyUrl implements CopyUrlAdapter {
   constructor(private readonly browser: FakeBrowser) {}
 
@@ -370,6 +381,7 @@ export class FakeAdapter implements BrowserAdapter {
   readonly lifecycle: LifecycleAdapter;
   readonly tabList: TabListAdapter;
   readonly commands: CommandAdapter;
+  readonly pages: PageAdapter;
   readonly copyUrl: CopyUrlAdapter;
   readonly tabVisibility: TabVisibilityAdapter;
 
@@ -382,6 +394,7 @@ export class FakeAdapter implements BrowserAdapter {
     this.lifecycle = new FakeLifecycle(browser);
     this.tabList = new FakeTabListAdapter(browser.tabList);
     this.commands = new FakeCommands(browser);
+    this.pages = new FakePages(browser);
     this.copyUrl = new FakeCopyUrl(browser);
     this.tabVisibility = new FakeTabVisibilityAdapter(browser);
   }

@@ -13,6 +13,7 @@ import {
   type CoreState,
 } from "./messages";
 import { Pinned } from "./pinned/pinned";
+import { openSetupGuideOnInstall } from "./setup-guide";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
 import { FolderState } from "./sidebar/folders";
@@ -41,6 +42,7 @@ export interface Core {
  */
 export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const state: CoreState = { name: "Browse-like-with-Arc" };
+  openSetupGuideOnInstall(adapter);
   const spaces = new Spaces(adapter);
   const pinned = new Pinned(adapter, spaces);
   const temporaryTabs = new TemporaryTabs(adapter, spaces, {
