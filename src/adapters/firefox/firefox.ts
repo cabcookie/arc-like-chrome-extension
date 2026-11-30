@@ -73,6 +73,10 @@ export interface Firefox {
   commands: {
     onCommand: Event<(name: string) => void>;
   };
+  search: {
+    /** Searches with the default engine; without a disposition, in the tab given. */
+    query(details: { text: string; tabId?: number }): Promise<void>;
+  };
   contextualIdentities: {
     create(details: { name: string; color: SpaceColor; icon: string }): Promise<ContextualIdentity>;
     update(cookieStoreId: string, details: { name?: string; color?: SpaceColor }): Promise<ContextualIdentity>;
