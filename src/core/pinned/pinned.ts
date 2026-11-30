@@ -41,6 +41,7 @@ export class Pinned {
   private changes = 0;
   /** Every action and event runs after the one before, so none sees half of another. */
   private queue: Promise<unknown> = Promise.resolve();
+  private readonly changeListeners: (() => void)[] = [];
 
   /**
    * Registers the core's listeners at once, so an event that wakes the
@@ -53,12 +54,22 @@ export class Pinned {
     adapter.bookmarks.onChanged((removedIds) => {
       this.changes++;
       this.cached = undefined;
+      this.changed();
       if (removedIds.some((id) => this.bindings.has(id))) {
         void this.serial(() => this.unbind((b) => removedIds.includes(b.entryId)));
       }
     });
     adapter.tabs.onRemoved((tabId) => void this.serial(() => this.unbind((b) => b.tabId === tabId)));
     adapter.tabs.onUpdated((tab) => void this.serial(() => this.follow(tab)));
+  }
+
+  /** Registers a listener for every change of the tree: a bookmark, or a binding. */
+  onChange(listener: () => void): void {
+    this.changeListeners.push(listener);
+  }
+
+  private changed(): void {
+    for (const listener of this.changeListeners) listener();
   }
 
   /** Whether the tab is the bound tab of an entry: temporary tabs leave it out. */
@@ -211,6 +222,7 @@ export class Pinned {
 
   private async save(): Promise<void> {
     await writeBindings(this.adapter.storage, [...this.bindings.values()]);
+    this.changed();
   }
 
   /** An entry of the active Space, read fresh so a moved bookmark is never mistaken. */

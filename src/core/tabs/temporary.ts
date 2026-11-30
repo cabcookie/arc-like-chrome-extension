@@ -30,6 +30,7 @@ export class TemporaryTabs {
   private readonly tabs = new Map<number, OpenTab>();
   private readonly started: Promise<void>;
   private markStarted!: () => void;
+  private readonly changeListeners: (() => void)[] = [];
 
   /**
    * Registers the tab listeners at once, so no event is lost; events that
@@ -42,12 +43,22 @@ export class TemporaryTabs {
   ) {
     this.started = new Promise((resolve) => (this.markStarted = resolve));
     const { tabList } = adapter;
-    const put = (tab: OpenTab) => void this.started.then(() => this.tabs.set(tab.id, tab));
+    const later = (work: () => void) =>
+      void this.started.then(() => {
+        work();
+        for (const listener of this.changeListeners) listener();
+      });
+    const put = (tab: OpenTab) => later(() => this.tabs.set(tab.id, tab));
     tabList.onCreated(put);
     tabList.onUpdated(put);
     tabList.onMoved(put);
-    tabList.onRemoved((tabId) => void this.started.then(() => this.tabs.delete(tabId)));
-    tabList.onActivated((tabId, windowId) => void this.started.then(() => this.activate(tabId, windowId)));
+    tabList.onRemoved((tabId) => later(() => this.tabs.delete(tabId)));
+    tabList.onActivated((tabId, windowId) => later(() => this.activate(tabId, windowId)));
+  }
+
+  /** Registers a listener for every change of the open tabs, after it applied. */
+  onChange(listener: () => void): void {
+    this.changeListeners.push(listener);
   }
 
   /** Reads the open tabs. Call once, after the Spaces have started. */

@@ -109,9 +109,19 @@ export interface StorageAdapter {
   set(key: string, value: unknown): Promise<void>;
 }
 
+/** An open sidebar panel, connected to the core for as long as it is open. */
+export interface SidebarPort {
+  /** Sends the panel a message. */
+  post(message: unknown): void;
+  /** Registers a listener for the panel closing. */
+  onDisconnect(listener: () => void): void;
+}
+
 export interface BrowserAdapter {
   /** Registers the handler for messages the sidebar sends to the core. */
   onMessage(handler: MessageHandler): void;
+  /** Registers a listener for every sidebar panel that opens and connects to the core. */
+  onSidebarConnect(listener: (port: SidebarPort) => void): void;
   readonly containers: ContainerAdapter;
   readonly bookmarks: BookmarkAdapter;
   readonly tabs: TabAdapter;
