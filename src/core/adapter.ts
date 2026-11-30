@@ -158,6 +158,15 @@ export interface StorageAdapter {
   set(key: string, value: unknown): Promise<void>;
 }
 
+/** Images the browser decodes and draws itself, without any network call. */
+export interface ImageAdapter {
+  /**
+   * Scales a data: image down to fit a square of `size` px and returns it as
+   * a data: PNG, or undefined when the browser cannot decode the image.
+   */
+  scaleDown(url: string, size: number): Promise<string | undefined>;
+}
+
 /** An open sidebar panel, connected to the core for as long as it is open. */
 export interface SidebarPort {
   /** Sends the panel a message. */
@@ -226,4 +235,5 @@ export interface BrowserAdapter {
   readonly copyUrl: CopyUrlAdapter;
   readonly tabVisibility: TabVisibilityAdapter;
   readonly search: SearchAdapter;
+  readonly images: ImageAdapter;
 }

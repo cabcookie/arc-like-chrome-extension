@@ -2,33 +2,42 @@
 // keeps it (ARC-68). One storage.local key, written whole after every change,
 // keyed by the entry's bookmark id; the bookmark itself never changes
 // (principle 1). Only a data: image the tab already holds is kept, so nothing
-// is ever fetched (principles 2 and 3, ARC-33).
+// is ever fetched (principles 2 and 3, ARC-33); one over the cap is scaled
+// down by the browser first, and kept if it then fits (ARC-71).
 
-import type { BookmarkAdapter, StorageAdapter } from "../adapter";
+import type { BookmarkAdapter, ImageAdapter, StorageAdapter } from "../adapter";
 import type { PinnedFolder } from "./tree";
 
 export const FAVICONS_KEY = "favicons";
 export const FAVICONS_VERSION = 1;
 /** The longest data: URL kept, in characters: a 32 × 32 icon fits many times over. */
 export const FAVICON_MAX_LENGTH = 8192;
+/** The side, in px, of the square an icon over the cap is scaled down to. */
+export const FAVICON_SIZE = 32;
 
 interface StoredFavicons {
   version: typeof FAVICONS_VERSION;
   icons: Record<string, string>;
 }
 
-/** Whether a tab's favicon may be kept: a data: image no longer than the cap. */
+/** Whether a favicon is a data: image, which the tab already holds. */
+const isDataImage = (url: string | undefined): url is string => url !== undefined && url.startsWith("data:image/");
+
+/** Whether a tab's favicon may be kept as it is: a data: image no longer than the cap. */
 export function keepable(url: string | undefined): url is string {
-  return url !== undefined && url.startsWith("data:image/") && url.length <= FAVICON_MAX_LENGTH;
+  return isDataImage(url) && url.length <= FAVICON_MAX_LENGTH;
 }
 
 export class Favicons {
   private icons = new Map<string, string>();
+  /** The tab favicon each entry's icon was last taken from, so none is scaled down twice. */
+  private sources = new Map<string, string>();
   private writing: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly storage: StorageAdapter,
     private readonly bookmarks: BookmarkAdapter,
+    private readonly images: ImageAdapter,
   ) {}
 
   /** Reads the stored icons and drops those whose entry was deleted while the extension did not run. */
@@ -52,31 +61,51 @@ export class Favicons {
 
   /**
    * Keeps the favicon of every open entry in the tree whose bound tab shows
-   * the entry's own page and holds a data: image; a drifted tab's icon is
-   * another page's and is left out.
+   * the entry's own page and holds a data: image, scaled down first when it is
+   * over the cap; a drifted tab's icon is another page's and is left out.
    */
   async keepFrom(tree: PinnedFolder, favicon: (tabId: number) => string | undefined): Promise<void> {
-    let changed = false;
+    const found: [entryId: string, source: string][] = [];
     const walk = (folder: PinnedFolder) => {
       for (const node of folder.children) {
         if (node.kind === "folder") walk(node);
         else if (node.open && !node.drifted && node.tabId !== undefined) {
-          const url = favicon(node.tabId);
-          if (keepable(url) && this.icons.get(node.id) !== url) {
-            this.icons.set(node.id, url);
-            changed = true;
+          const source = favicon(node.tabId);
+          if (isDataImage(source) && this.sources.get(node.id) !== source) {
+            this.sources.set(node.id, source);
+            found.push([node.id, source]);
           }
         }
       }
     };
     walk(tree);
+    const kept = await Promise.all(
+      found.map(async ([entryId, source]) => [entryId, source, await this.fitted(source)] as const),
+    );
+    let changed = false;
+    for (const [entryId, source, icon] of kept) {
+      // A newer favicon of the same tab may have come while this one was scaled down.
+      if (icon === undefined || this.sources.get(entryId) !== source || this.icons.get(entryId) === icon) continue;
+      this.icons.set(entryId, icon);
+      changed = true;
+    }
     if (changed) await this.save();
+  }
+
+  /** The favicon as it is when it fits the cap, else scaled down if it then fits. */
+  private async fitted(source: string): Promise<string | undefined> {
+    if (keepable(source)) return source;
+    const scaled = await this.images.scaleDown(source, FAVICON_SIZE).catch(() => undefined);
+    return keepable(scaled) ? scaled : undefined;
   }
 
   /** Drops the icons of deleted entries. */
   async drop(entryIds: string[]): Promise<void> {
     let changed = false;
-    for (const id of entryIds) changed = this.icons.delete(id) || changed;
+    for (const id of entryIds) {
+      this.sources.delete(id);
+      changed = this.icons.delete(id) || changed;
+    }
     if (changed) await this.save();
   }
 

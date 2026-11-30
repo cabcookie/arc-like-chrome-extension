@@ -57,7 +57,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const adoption = new Adoption(adapter, spaces);
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
-  const favicons = new Favicons(adapter.storage, adapter.bookmarks);
+  const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
   const parts = { spaces, pinned, temporaryTabs, folders, favicons };
   const ready = spaces
     .start()

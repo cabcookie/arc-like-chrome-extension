@@ -6,6 +6,7 @@ import { FirefoxCommands } from "./commands";
 import { FirefoxContainers } from "./containers";
 import { FirefoxCopyUrl } from "./copy-url";
 import { firefox } from "./firefox";
+import { FirefoxImages } from "./images";
 import { FirefoxLifecycle } from "./lifecycle";
 import { FirefoxPages } from "./pages";
 import { FirefoxSearch } from "./search";
@@ -28,6 +29,7 @@ export class FirefoxAdapter implements BrowserAdapter {
   readonly copyUrl = new FirefoxCopyUrl();
   readonly tabVisibility = new FirefoxTabVisibility();
   readonly search = new FirefoxSearch();
+  readonly images = new FirefoxImages();
 
   onMessage(handler: MessageHandler): void {
     firefox.runtime.onMessage.addListener((message: unknown) => handler(message));
