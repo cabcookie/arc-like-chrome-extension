@@ -215,6 +215,22 @@ export interface SearchAdapter {
   query(tabId: number, text: string): Promise<void>;
 }
 
+/**
+ * A pinned tab's name as its page's title (ARC-76), through a script in the
+ * page: no browser API sets a tab's title (docs/spikes/tab-titles.md).
+ */
+export interface TabTitleAdapter {
+  /**
+   * Shows the name as the title of the tab's page, and keeps it there while
+   * the page changes its own title, until the page fights back. Where the
+   * browser runs no script (its own pages, restricted domains, the PDF
+   * viewer), the tab keeps its title and the promise still resolves.
+   */
+  name(tabId: number, name: string): Promise<void>;
+  /** Gives the tab's page its own latest title back; a tab with no name shown is left as it is. */
+  restore(tabId: number): Promise<void>;
+}
+
 export interface BrowserAdapter {
   /** Registers the handler for messages the sidebar sends to the core. */
   onMessage(handler: MessageHandler): void;
@@ -238,4 +254,5 @@ export interface BrowserAdapter {
   readonly tabVisibility: TabVisibilityAdapter;
   readonly search: SearchAdapter;
   readonly images: ImageAdapter;
+  readonly tabTitles: TabTitleAdapter;
 }

@@ -40,14 +40,27 @@ export class FakeTabs {
 
   /**
    * The tab shows another page, as after the user followed a link, went back
-   * or a redirect; Firefox reports the new URL and title.
+   * or a redirect; Firefox reports the new URL and title. With a title, a new
+   * page loaded; without one, the page changed its URL itself
+   * (`history.pushState`) and kept its title.
    */
   navigate(id: number, url: string, title?: string): void {
     const tab = this.open.get(id);
     if (!tab) throw new Error(`No tab ${id}`);
+    if (title !== undefined) this.browser.tabTitles.loaded(id);
     const shown: Tab = { ...tab, url, ...(title === undefined ? {} : { title }) };
     this.open.set(id, shown);
     this.browser.tabList.update(id, title === undefined ? { url } : { url, title });
+    for (const listener of this.updatedListeners) listener({ ...shown });
+  }
+
+  /** The tab's page changed its title; Firefox reports it. */
+  retitle(id: number, title: string): void {
+    const tab = this.open.get(id);
+    if (!tab) throw new Error(`No tab ${id}`);
+    const shown: Tab = { ...tab, title };
+    this.open.set(id, shown);
+    this.browser.tabList.update(id, { title });
     for (const listener of this.updatedListeners) listener({ ...shown });
   }
 
