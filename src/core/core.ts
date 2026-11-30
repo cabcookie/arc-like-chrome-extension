@@ -53,6 +53,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const pinned = new Pinned(adapter, spaces);
   const temporaryTabs = new TemporaryTabs(adapter, spaces, {
     has: (tabId) => pinned.isBoundTab(tabId),
+    shownName: (tabId) => pinned.shownName(tabId),
   });
   const adoption = new Adoption(adapter, spaces);
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);

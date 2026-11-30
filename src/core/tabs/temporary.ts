@@ -16,6 +16,11 @@ export interface TemporaryTab {
 /** The bound tabs, which pinned entries own; every other tab is temporary. */
 export interface BoundTabIds {
   has(tabId: number): boolean;
+  /**
+   * The entry's name a bound tab shows as its title (ARC-76), if any: a title
+   * equal to it is not the page's own, and the list keeps the page's.
+   */
+  shownName?(tabId: number): string | undefined;
 }
 
 const toTemporary = ({ id, title, url, favIconUrl }: OpenTab): TemporaryTab => ({
@@ -48,7 +53,7 @@ export class TemporaryTabs {
         work();
         for (const listener of this.changeListeners) listener();
       });
-    const put = (tab: OpenTab) => later(() => this.tabs.set(tab.id, tab));
+    const put = (tab: OpenTab) => later(() => this.tabs.set(tab.id, this.ownTitle(tab)));
     tabList.onCreated(put);
     tabList.onUpdated(put);
     tabList.onMoved(put);
@@ -59,6 +64,13 @@ export class TemporaryTabs {
   /** Registers a listener for every change of the open tabs, after it applied. */
   onChange(listener: () => void): void {
     this.changeListeners.push(listener);
+  }
+
+  /** The tab with its page's own title: a name it shows keeps the title it had before. */
+  private ownTitle(tab: OpenTab): OpenTab {
+    const known = this.tabs.get(tab.id);
+    if (!known || tab.title !== this.bound.shownName?.(tab.id)) return tab;
+    return { ...tab, title: known.title };
   }
 
   /** Reads the open tabs. Call once, after the Spaces have started. */
