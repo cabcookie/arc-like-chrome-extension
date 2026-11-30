@@ -37,4 +37,9 @@ export class FirefoxAdapter implements BrowserAdapter {
       if (!(error instanceof Error && error.message.includes(NO_RECEIVER))) throw error;
     }
   }
+
+  report(message: unknown): void {
+    // Firefox rejects the message while no page of the extension listens.
+    firefox.runtime.sendMessage(message).catch(() => undefined);
+  }
 }
