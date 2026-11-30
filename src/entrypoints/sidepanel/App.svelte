@@ -18,6 +18,7 @@
   import { reuseUnchanged } from "./reuse";
   import SpaceCard from "./SpaceCard.svelte";
   import { SpaceDragging } from "./space-dragging.svelte";
+  import { TabMenu } from "./tab-menu.svelte";
   import { SpaceEditing } from "./space-editing.svelte";
   import SpaceIcons from "./SpaceIcons.svelte";
   import { deleteSpaceWords } from "./space-words";
@@ -114,6 +115,9 @@
 
   // A pinned tab's menu, its name in place, and the Edit pinned tab card (ARC-72).
   const entries = new EntryEditing((request) => void send(request));
+
+  // A temporary tab's menu: Pin tab (ARC-73).
+  const tabMenu = new TabMenu((request) => void send(request));
 
   // The keyboard in the pinned tabs: the focused row, ↑ ↓ → ←, and moves with ⌥.
   let tree: HTMLElement | undefined = $state();
@@ -221,6 +225,7 @@
         onnew={() => void send({ type: "openTemporaryTab" })}
         onfocus={(tabId) => void send({ type: "focusTemporaryTab", tabId })}
         onclose={(tabId) => void send({ type: "closeTemporaryTab", tabId })}
+        onmenu={(tab, x, y) => tabMenu.open(tab, x, y)}
       />
     </div>
     {#if editing.menu}
@@ -228,6 +233,9 @@
     {/if}
     {#if entries.menu}
       <Menu items={entries.items()} x={entries.menu.x} y={entries.menu.y} label={entries.menu.entry.title} onclose={() => entries.closeMenu()} />
+    {/if}
+    {#if tabMenu.menu}
+      <Menu items={tabMenu.items()} x={tabMenu.menu.x} y={tabMenu.menu.y} label={tabMenu.menu.tab.title || tabMenu.menu.tab.url} onclose={() => tabMenu.close()} />
     {/if}
     {#if entries.card}
       <EntryCard
