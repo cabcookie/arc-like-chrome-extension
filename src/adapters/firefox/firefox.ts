@@ -27,6 +27,7 @@ export interface FirefoxTab {
   cookieStoreId?: string;
   url?: string;
   title?: string;
+  incognito?: boolean;
 }
 
 export interface StorageArea {
@@ -41,6 +42,7 @@ interface Event<Listener, Filter = never> {
 export interface Firefox {
   runtime: {
     onMessage: { addListener(listener: (message: unknown) => Promise<unknown> | undefined): void };
+    sendMessage(message: unknown): Promise<unknown>;
     onInstalled: Event<(details: { reason: "install" | "update" | "browser_update" | "shared_module_update" }) => void>;
     onStartup: Event<() => void>;
   };
@@ -70,7 +72,7 @@ export interface Firefox {
     create(details: { url: string; cookieStoreId: string; active: boolean }): Promise<FirefoxTab>;
     update(tabId: number, changes: { active: boolean } | { url: string }): Promise<FirefoxTab>;
     get(tabId: number): Promise<FirefoxTab>;
-    query(filter: Record<string, never>): Promise<FirefoxTab[]>;
+    query(filter: { active?: boolean; lastFocusedWindow?: boolean }): Promise<FirefoxTab[]>;
     onRemoved: Event<(tabId: number, removeInfo: { windowId: number; isWindowClosing: boolean }) => void>;
     onUpdated: Event<
       (tabId: number, changeInfo: { url?: string; title?: string }, tab: FirefoxTab) => void,
