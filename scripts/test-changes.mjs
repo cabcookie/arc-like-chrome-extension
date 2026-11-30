@@ -219,7 +219,8 @@ const main = () => {
   if (reasons.length === 0) {
     fail(
       `${changes.length} change(s) against ${base} weaken the tests:\n${list}\n` +
-        "Say why in a `Test-change: <reason>` trailer on one of the branch's commits.",
+        "Say why in a `Test-change: <reason>` trailer on one of the branch's commits,\n" +
+        "in the last paragraph of its message, next to Co-Authored-By and the other trailers.",
     );
   }
   console.log(
