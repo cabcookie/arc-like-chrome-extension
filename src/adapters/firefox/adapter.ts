@@ -1,9 +1,10 @@
 // The Firefox adapter: the only code that calls browser.* APIs.
 
-import type { BrowserAdapter, MessageHandler } from "../../core/adapter";
+import type { BrowserAdapter, MessageHandler, SidebarPort } from "../../core/adapter";
 import { FirefoxBookmarks } from "./bookmarks";
 import { FirefoxContainers } from "./containers";
 import { firefox } from "./firefox";
+import { SIDEBAR_PORT, sidebarPort } from "./sidebar";
 import { FirefoxStorage } from "./storage";
 import { FirefoxTabs } from "./tabs";
 import { FirefoxTabList } from "./tab-list";
@@ -17,5 +18,11 @@ export class FirefoxAdapter implements BrowserAdapter {
 
   onMessage(handler: MessageHandler): void {
     firefox.runtime.onMessage.addListener((message: unknown) => handler(message));
+  }
+
+  onSidebarConnect(listener: (port: SidebarPort) => void): void {
+    firefox.runtime.onConnect.addListener((port) => {
+      if (port.name === SIDEBAR_PORT) listener(sidebarPort(port));
+    });
   }
 }
