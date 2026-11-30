@@ -34,3 +34,10 @@ it("reports the alpha's numeric version, and no version name, since Firefox igno
     await sidebar.evaluate("browser.management.getSelf().then(({ version, versionName }) => ({ version, versionName }))"),
   ).toEqual({ version: "0.1.0.1" });
 });
+
+it("reports the alpha's name with its stage (ARC-29)", async () => {
+  const sidebar = await firefox.openSidebarPage();
+  expect(await sidebar.evaluate("browser.management.getSelf().then(({ name }) => name)")).toBe(
+    "Browse-like-with-Arc Alpha",
+  );
+});

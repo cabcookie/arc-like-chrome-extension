@@ -1,5 +1,5 @@
 import { defineConfig } from "wxt";
-import { CHANNELS } from "./scripts/release/channels.mjs";
+import { CHANNELS, NAME } from "./scripts/release/channels.mjs";
 import { parseTag } from "./scripts/release/version.mjs";
 
 /**
@@ -28,8 +28,9 @@ export default defineConfig({
   imports: false,
   manifest: () => {
     const current = release();
+    const channel = current && CHANNELS[current.channel];
     return {
-      name: "Browse-like-with-Arc",
+      name: channel ? channel.name : NAME,
       description: "Brings the Arc browser's sidebar workflow to Firefox.",
       ...(current && { version: current.version }),
       // Approved by the owner in ARC-11; each feature adds only what it needs.
@@ -41,7 +42,8 @@ export default defineConfig({
       browser_specific_settings: {
         gecko: {
           // Each channel is its own add-on (scripts/release/channels.mjs).
-          ...(current && CHANNELS[current.channel]),
+          ...(channel && { id: channel.id }),
+          ...(channel?.update_url && { update_url: channel.update_url }),
           strict_min_version: "140.0",
           // Nothing leaves the device (GENESIS.md, principle 3).
           data_collection_permissions: { required: ["none"] },
@@ -50,8 +52,12 @@ export default defineConfig({
     };
   },
   hooks: {
-    // WXT drops version_name for Firefox; Firefox shows it, with the stage.
     "build:manifestGenerated": (_wxt, manifest) => {
+      // WXT takes the sidebar's title from its page's <title>; it carries the
+      // add-on's name, with the stage in alpha and beta (ARC-29).
+      if (manifest.sidebar_action) manifest.sidebar_action.default_title = manifest.name;
+      // WXT drops version_name for Firefox; the build keeps it for the Chrome
+      // port, though Firefox ignores it (docs/releases.md).
       const current = release();
       if (current && current.versionName !== current.version) {
         manifest.version_name = current.versionName;

@@ -7,13 +7,15 @@ The extension ships in three channels (GENESIS.md, "Releases and website"). This
 Each channel is its own add-on, with its own id (`scripts/release/channels.mjs`). A build gets a channel only when `ARC_RELEASE` names the tag it is for:
 
 ```sh
-ARC_RELEASE=v0.1.0-alpha.4 pnpm build   # alpha: version 0.1.0.4, version name 0.1.0-alpha.4
-pnpm build                              # development: no add-on id, the version in package.json
+ARC_RELEASE=v0.1.0-alpha.4 pnpm build   # alpha: "Browse-like-with-Arc Alpha", version 0.1.0.4, version name 0.1.0-alpha.4
+pnpm build                              # development: "Browse-like-with-Arc", no add-on id, the version in package.json
 ```
 
 Alpha and beta carry an `update_url` to `updates/alpha.json` or `updates/beta.json` on the website; stable updates from addons.mozilla.org. Every build declares that it collects no data.
 
-Firefox ignores `version_name`: its manifest schema has no such key (checked in Firefox 161), so `browser.management.getSelf()` reports no `versionName`, and about:addons shows only the numeric version, `0.1.0.1` for `v0.1.0-alpha.1`. The build still writes `version_name`, for the Chrome port and for the day Firefox reads it; `tests/firefox/release.firefox.test.ts` pins what Firefox reports today and fails when that changes. Until then the stage shows on the website and in the GitHub release, not in Firefox.
+Firefox ignores `version_name`: its manifest schema has no such key (checked in Firefox 161), so `browser.management.getSelf()` reports no `versionName`, and about:addons shows only the numeric version, `0.1.0.1` for `v0.1.0-alpha.1`. The build still writes `version_name`, for the Chrome port and for the day Firefox reads it; `tests/firefox/release.firefox.test.ts` pins what Firefox reports today and fails when that changes.
+
+So the stage shows in the add-on's name instead (ARC-27): an alpha build is "Browse-like-with-Arc Alpha", a beta build "Browse-like-with-Arc Beta", and stable and development builds keep "Browse-like-with-Arc". `scripts/release/channels.mjs` holds the name per channel, next to its id. Firefox shows that name in about:addons, in the toolbar's extension menu and as the sidebar's title (`sidebar_action.default_title`, which the build sets to the same name). The full version with its stage shows on the website and in the GitHub release.
 
 `web-ext lint` passes every channel's build without errors. Two warnings are expected and need no fix:
 

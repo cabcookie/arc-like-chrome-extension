@@ -2,4 +2,5 @@
 import type { Channel } from "./version.mjs";
 
 export const SITE: string;
-export const CHANNELS: Record<Channel, { id: string; update_url?: string }>;
+export const NAME: string;
+export const CHANNELS: Record<Channel, { name: string; id: string; update_url?: string }>;
