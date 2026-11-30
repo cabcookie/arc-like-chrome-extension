@@ -12,7 +12,9 @@ export default defineConfig({
   manifest: {
     name: "Browse-like-with-Arc",
     description: "Brings the Arc browser's sidebar workflow to Firefox.",
-    permissions: [],
+    // Approved by the owner in ARC-11; each feature adds only what it needs.
+    // Spaces (ARC-19): their bookmark folders, their containers, their layout.
+    permissions: ["bookmarks", "contextualIdentities", "storage"],
     browser_specific_settings: {
       gecko: {
         strict_min_version: "140.0",

@@ -1,20 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { BrowserAdapter, MessageHandler } from "../../src/core/adapter";
 import { startCore } from "../../src/core/core";
-
-/** An adapter with no browser behind it: it hands messages to the core by hand. */
-class FakeAdapter implements BrowserAdapter {
-  private handler: MessageHandler | undefined;
-
-  onMessage(handler: MessageHandler): void {
-    this.handler = handler;
-  }
-
-  send(message: unknown): ReturnType<MessageHandler> {
-    if (!this.handler) throw new Error("The core registered no message handler");
-    return this.handler(message);
-  }
-}
+import { FakeAdapter, OTHER_BOOKMARKS } from "./fake-browser";
 
 describe("the core", () => {
   it("runs without a browser", () => {
@@ -37,5 +23,33 @@ describe("the core", () => {
 
     expect(adapter.send({ type: "somethingElse" })).toBeUndefined();
     expect(adapter.send("not a message")).toBeUndefined();
+  });
+
+  it("starts its Spaces, so the root folder exists and Spaces can be created", async () => {
+    const adapter = new FakeAdapter();
+    const core = await startCore(adapter);
+
+    expect(adapter.browser.children(OTHER_BOOKMARKS).map((n) => n.title)).toEqual(["Spaces"]);
+    const work = await core.spaces.create({ name: "Work", color: "blue" });
+    expect(core.spaces.active()).toEqual(work);
+  });
+
+  it("creates a Space when the sidebar asks, once its Spaces have started", async () => {
+    const adapter = new FakeAdapter();
+    const started = startCore(adapter);
+
+    const space = await adapter.send({ type: "createSpace", name: "Work", color: "blue" });
+    const core = await started;
+
+    expect(space).toMatchObject({ name: "Work", color: "blue" });
+    expect(core.spaces.list()).toEqual([space]);
+  });
+
+  it("leaves a createSpace message with a wrong name or colour unanswered", () => {
+    const adapter = new FakeAdapter();
+    startCore(adapter);
+
+    expect(adapter.send({ type: "createSpace", name: 7, color: "blue" })).toBeUndefined();
+    expect(adapter.send({ type: "createSpace", name: "Work", color: "mauve" })).toBeUndefined();
   });
 });
