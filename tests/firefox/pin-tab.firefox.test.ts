@@ -46,15 +46,20 @@ async function temporaryTab(space: Space, url: string): Promise<{ id: number; in
   })()`);
   await expect.poll(temporaryTabIds).toContain(tab.id);
   await expect.poll(() => sidebar.evaluate(`document.querySelectorAll("[data-tab='${tab.id}']").length`)).toBe(1);
+  // Counts only once the tab has loaded its page: it shows about:blank first, complete, then loads the URL.
+  await expect
+    .poll(() => sidebar.evaluate(`browser.tabs.get(${tab.id}).then((t) => [t.url, t.status])`))
+    .toEqual([url, "complete"]);
   await sidebar.evaluate(`(() => {
-    window.loads = 0;
-    browser.tabs.onUpdated.addListener((id, change) => { if (id === ${tab.id} && change.status === "loading") window.loads++; });
+    window.loads ??= {};
+    window.loads[${tab.id}] = 0;
+    browser.tabs.onUpdated.addListener((id, change) => { if (id === ${tab.id} && change.status === "loading") window.loads[id]++; });
     return true;
   })()`);
   return tab;
 }
 
-const loads = () => sidebar.evaluate<number>("window.loads");
+const loads = (tabId: number) => sidebar.evaluate<number>(`window.loads[${tabId}]`);
 const tabNow = (id: number) =>
   sidebar.evaluate<{ id: number; index: number; url: string; cookieStoreId: string }>(`browser.tabs.get(${id})`);
 
@@ -96,7 +101,7 @@ it("pins a temporary tab dragged between two pinned tabs there, as the same tab,
   await expect.poll(async () => (await tree())[1]?.tabId).toBe(tab.id);
   expect(await temporaryTabIds()).not.toContain(tab.id);
   expect(await tabNow(tab.id)).toMatchObject({ index: tab.index, url: "about:blank#club", cookieStoreId: space.containerId });
-  expect(await loads()).toBe(0);
+  expect(await loads(tab.id)).toBe(0);
 });
 
 it("pins a temporary tab with Pin tab in its menu at the end of the Space, without a reload", async () => {
@@ -114,5 +119,5 @@ it("pins a temporary tab with Pin tab in its menu at the end of the Space, witho
   await expect.poll(async () => (await tree()).at(-1)?.tabId).toBe(tab.id);
   expect(await temporaryTabIds()).not.toContain(tab.id);
   expect(await tabNow(tab.id)).toMatchObject({ index: tab.index, url: "about:blank#notes" });
-  expect(await loads()).toBe(0);
+  expect(await loads(tab.id)).toBe(0);
 });
