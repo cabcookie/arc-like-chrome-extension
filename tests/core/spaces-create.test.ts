@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STORAGE_KEY } from "../../src/core/spaces/stored";
-import { Spaces } from "../../src/core/spaces/spaces";
-import { FakeAdapter, OTHER_BOOKMARKS } from "./fake-browser";
-
-async function started(adapter = new FakeAdapter()) {
-  const spaces = new Spaces(adapter);
-  await spaces.start();
-  const rootId = adapter.browser.children(OTHER_BOOKMARKS)[0]!.id;
-  return { adapter, spaces, rootId };
-}
+import { started } from "./started";
 
 describe("creating a Space", () => {
   it("creates one container with the Space's name and colour", async () => {
