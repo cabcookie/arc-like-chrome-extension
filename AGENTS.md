@@ -23,3 +23,4 @@ Everything durable is in English: tickets, code, code comments, documentation, c
 - `pnpm gates`: the gate; green before a PR is marked ready.
 - `pnpm decisions --index`: the decision log, one line per decision.
 - `pnpm test`: the unit tests.
+- `pnpm test:firefox`: the tests in a headless Firefox (`docs/testing.md`).

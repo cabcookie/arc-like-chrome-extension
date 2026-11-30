@@ -1,0 +1,85 @@
+# Testing
+
+The repository has two kinds of tests.
+
+- **Unit tests** (`pnpm test`) run in Node with Vitest. They cover the core in `src/core/`, which never touches the browser, and the repository's own checks. They are fast and need no Firefox.
+- **Firefox tests** (`pnpm test:firefox`) run the built extension in a real, headless Firefox. Write one when the behaviour depends on the browser: tabs, bookmarks, containers, the sidebar page, messages between the sidebar and the background script.
+
+Both run in `pnpm gates`, and so in CI on every pull request.
+
+## Running the Firefox tests
+
+```sh
+pnpm test:firefox
+```
+
+The command builds the extension with `wxt build`, then runs every `tests/firefox/**/*.firefox.test.ts` file with `vitest.firefox.config.ts`, one file at a time. Each file starts its own Firefox:
+
+1. a fresh profile in a temporary folder, with preferences that keep Firefox off the network;
+2. Firefox in headless mode with WebDriver BiDi on a free port;
+3. the built extension installed as a temporary add-on;
+4. at the end, Firefox stopped and the profile deleted.
+
+The Firefox is `$FIREFOX`, or `/opt/firefox/firefox` when it is unset (the cloud environment installs it there, see `factory/CONFIG.md`). On a Mac:
+
+```sh
+FIREFOX="/Applications/Firefox.app/Contents/MacOS/firefox" pnpm test:firefox
+```
+
+CI runs the Firefox tests twice: in the `gates` job against a pinned Firefox release, and in the `firefox-esr` job against Firefox ESR 140, the oldest version the extension supports. Both versions sit at the top of `.github/workflows/ci.yml`; raise them there.
+
+## Writing a Firefox test
+
+Put the test in `tests/firefox/`, in a file whose name ends in `.firefox.test.ts`. A file with any other name runs with the unit tests, where no Firefox is started.
+
+The harness is `tests/firefox/harness.ts`. `startFirefox()` returns a `Firefox` with these calls:
+
+| Call | What it does |
+| --- | --- |
+| `openSidebarPage()` | Opens the extension's sidebar page (`sidepanel.html`) in a new tab and returns it as a `Page`. |
+| `openTab(url)` | Opens a page in a new tab: `http(s):`, `data:` or `about:blank`. |
+| `sendToCore(message)` | Sends a message to the core in the background script, the way the sidebar does, and returns the answer. |
+| `close()` | Stops Firefox and deletes the profile. |
+
+A `Page` has `evaluate(expression)`, which runs a JavaScript expression in the page and returns its value (a promise is awaited; the value travels as JSON), and `close()`, which closes the tab. On the sidebar page, the expression can use the extension's `browser.*` APIs with the extension's permissions.
+
+```ts
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { startFirefox, type Firefox } from "./harness";
+
+let firefox: Firefox;
+
+beforeAll(async () => {
+  firefox = await startFirefox();
+});
+
+afterAll(() => firefox?.close());
+
+it("shows the extension's name on the sidebar page", async () => {
+  const sidebar = await firefox.openSidebarPage();
+  expect(await sidebar.evaluate("document.querySelector('h1')?.textContent")).toBe(
+    "Browse-like-with-Arc",
+  );
+});
+
+it("reads the core's state", async () => {
+  expect(await firefox.sendToCore({ type: "getState" })).toEqual({ name: "Browse-like-with-Arc" });
+});
+
+it("sees a tab the test opens", async () => {
+  const sidebar = await firefox.openSidebarPage();
+  const tab = await firefox.openTab("data:text/html,<title>A temporary tab</title>");
+  expect(await sidebar.evaluate("browser.tabs.query({}).then((tabs) => tabs.length)")).toBeGreaterThan(1);
+  await tab.close();
+});
+```
+
+`tests/firefox/sidebar.firefox.test.ts` and `tests/firefox/background.firefox.test.ts` are working examples.
+
+## How the harness works
+
+The harness talks to Firefox over WebDriver BiDi with the small client in `tests/firefox/bidi.ts`; there is no geckodriver, Selenium or Playwright. It installs a copy of the build with a fixed add-on id (`tests/firefox/profile.ts`), and the profile pins that id's `moz-extension://` host, so a test knows the URL of every extension page. The product build itself carries no add-on id.
+
+Recent Firefox releases refuse WebDriver navigation to `moz-extension://` pages unless the remote agent has system access, so the harness starts Firefox with `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`. Only the test Firefox gets it.
+
+When a feature needs more from the browser, such as a click with a modifier key or a second window, add a call to the harness instead of sending BiDi commands from a test, and list it in the table above.
