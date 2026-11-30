@@ -51,6 +51,13 @@ export type RenameFolderRequest = { type: "renameFolder"; id: string; title: str
 export type EditEntryRequest = { type: "editEntry"; id: string; title: string; url?: string };
 
 /**
+ * Asks the core to pin a temporary tab of the active Space (ARC-73): dragged
+ * up, at `index` in the folder `parentId`; with Pin tab, without a place, at
+ * the end of the Space. The answer is `{ entryId }`.
+ */
+export type PinTabRequest = { type: "pinTab"; tabId: number; parentId?: string; index?: number };
+
+/**
  * Asks the core to delete a folder inside the active Space's folder; one that
  * holds pinned entries only with `confirmed` true, after the user said yes.
  */
@@ -126,6 +133,15 @@ export function isEditEntryRequest(message: unknown): message is EditEntryReques
     typeof message.title === "string" &&
     (message.url === undefined || typeof message.url === "string")
   );
+}
+
+/** A place is a folder and an index in it, or none at all. */
+const isPlace = (parentId: unknown, index: unknown): boolean =>
+  (parentId === undefined && index === undefined) ||
+  (typeof parentId === "string" && Number.isInteger(index) && (index as number) >= 0);
+
+export function isPinTabRequest(message: unknown): message is PinTabRequest {
+  return withTabId(message, "pinTab") && isPlace((message as PinTabRequest).parentId, (message as PinTabRequest).index);
 }
 
 export function isDeleteFolderRequest(message: unknown): message is DeleteFolderRequest {

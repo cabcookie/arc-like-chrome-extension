@@ -47,6 +47,16 @@ export function locate(folder: PinnedFolder, id: string): { parent: PinnedFolder
 const within = (node: PinnedNode, target: string): boolean =>
   node.id === target || (node.kind === "folder" && findBelow(node, target) !== undefined);
 
+/** The folder a node dropped at `place` on the node `targetId` goes into, and the gap there it takes. */
+function dropGap(tree: PinnedFolder, targetId: string, place: DropPlace): { parent: PinnedFolder; gap: number } | undefined {
+  if (place === "into") {
+    const target = targetId === tree.id ? tree : findBelow(tree, targetId);
+    return target?.kind === "folder" ? { parent: target, gap: target.children.length } : undefined;
+  }
+  const at = locate(tree, targetId);
+  return at && { parent: at.parent, gap: at.index + (place === "after" ? 1 : 0) };
+}
+
 /**
  * The move that drops the node `id` at `place` on the node `targetId`, or
  * undefined when the drop does nothing: the node is not in the tree, would
@@ -58,26 +68,24 @@ export function dropMove(tree: PinnedFolder, id: string, targetId: string, place
   if (!from) return undefined;
   const node = from.parent.children[from.index]!;
   if (within(node, targetId)) return undefined;
-
-  let parent: PinnedFolder;
-  let gap: number;
-  if (place === "into") {
-    const target = targetId === tree.id ? tree : findBelow(tree, targetId);
-    if (target?.kind !== "folder") return undefined;
-    parent = target;
-    gap = target.children.length;
-  } else {
-    const at = locate(tree, targetId);
-    if (!at) return undefined;
-    parent = at.parent;
-    gap = at.index + (place === "after" ? 1 : 0);
-  }
+  const to = dropGap(tree, targetId, place);
+  if (!to) return undefined;
 
   // The index once the node has left its place: one less behind it in its own folder.
-  const sameFolder = parent.id === from.parent.id;
-  const index = sameFolder && from.index < gap ? gap - 1 : gap;
+  const sameFolder = to.parent.id === from.parent.id;
+  const index = sameFolder && from.index < to.gap ? to.gap - 1 : to.gap;
   if (sameFolder && index === from.index) return undefined;
-  return { id, parentId: parent.id, index };
+  return { id, parentId: to.parent.id, index };
+}
+
+/**
+ * Where a temporary tab dropped at `place` on the node `targetId` is pinned
+ * (ARC-73): the folder and the index its new bookmark takes there, or
+ * undefined when the target is not in the tree.
+ */
+export function dropPin(tree: PinnedFolder, targetId: string, place: DropPlace): { parentId: string; index: number } | undefined {
+  const to = dropGap(tree, targetId, place);
+  return to && { parentId: to.parent.id, index: to.gap };
 }
 
 /** Where on a Space's dot under the pointer the dragged Space goes (ARC-58): its left or right half. */

@@ -12,6 +12,7 @@ import {
   isFocusTemporaryTabRequest,
   isMovePinnedRequest,
   isNavigateTabRequest,
+  isPinTabRequest,
   isReloadTabRequest,
   isRenameFolderRequest,
   isSetFolderOpenRequest,
@@ -44,6 +45,10 @@ export function sidebarAction(
   if (isEditEntryRequest(message)) {
     const { id, title, url } = message;
     return () => pinned.editEntry(id, url === undefined ? { title } : { title, url });
+  }
+  if (isPinTabRequest(message)) {
+    const { tabId, parentId, index } = message;
+    return () => pinned.pinTab(tabId, parentId === undefined ? undefined : { parentId, index: index! });
   }
   if (isDeleteFolderRequest(message)) {
     return () => pinned.deleteFolder(message.id, { confirmed: message.confirmed === true });

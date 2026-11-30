@@ -94,6 +94,7 @@ const STEPS: SetupStep[] = [
     notes: [
       "Firefox's panel names the folder “Bookmarks Toolbar”, but the bookmark lands in the Space's folder.",
       "To unpin, bookmark a pinned tab again and click “Remove bookmark” in the panel.",
+      "On a page another Space has pinned, ⌘D or Ctrl+D edits that Space's pinned tab. To pin the page here too, right-click its tab in the sidebar and choose “Pin tab”, or drag the tab up into the pinned tabs.",
       "To bookmark without the panel, untick “Show editor when saving” in it.",
     ],
     picture: "pinning",

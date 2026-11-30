@@ -67,6 +67,7 @@ Every word the setup page and the options page show. Words in braces are filled 
 | Menu bar → Bookmarks → Bookmark Current Tab… | Step 5: place in both versions | |
 | Firefox's panel names the folder “Bookmarks Toolbar”, but the bookmark lands in the Space's folder. | Step 5: note | |
 | To unpin, bookmark a pinned tab again and click “Remove bookmark” in the panel. | Step 5: note | |
+| On a page another Space has pinned, ⌘D or Ctrl+D edits that Space's pinned tab. To pin the page here too, right-click its tab in the sidebar and choose “Pin tab”, or drag the tab up into the pinned tabs. | Step 5: note | Firefox's ⌘D finds the page's bookmark in any folder and opens it for editing, so only the sidebar's own pin makes a second one (choice 26 of docs/design/sidebar.md, ARC-73) |
 | To bookmark without the panel, untick “Show editor when saving” in it. | Step 5: note | |
 | Run one channel per Firefox profile | Step 6: title | Alpha and beta only |
 | Alpha, beta and the stable version all use the same “Spaces” bookmark folder, so only one of them may run in a Firefox profile. | Step 6: why | |

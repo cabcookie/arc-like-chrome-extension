@@ -1,38 +1,57 @@
-// A drag of a pinned entry or folder in the sidebar (ARC-45). It holds only
-// what the drag needs while the pointer moves: the node dragged and where it
-// would land. The move itself goes to the core, and the tree the core sends
-// back shows it.
+// A drag into the pinned tabs in the sidebar: of a pinned entry or folder,
+// which moves (ARC-45), or of a temporary tab, which is pinned where it lands
+// (ARC-73). It holds only what the drag needs while the pointer moves: what
+// is dragged and where it would land. The request goes to the core, and the
+// tree the core sends back shows it.
 
+import type { MovePinnedRequest, PinTabRequest } from "../../core/sidebar/messages";
 import type { PinnedFolder } from "../../core/pinned/tree";
-import { dropMove, dropPlace, type DropMove, type DropPlace, type DropRow } from "./drop";
+import { dropMove, dropPin, dropPlace, type DropPlace, type DropRow } from "./drop";
 
-/** Where the dragged node lands, shown on the row under the pointer. */
+/** What a drop asks the core: to move a pinned node, or to pin a temporary tab. */
+export type DropRequest = MovePinnedRequest | Required<PinTabRequest>;
+
+/** Where the dragged node lands, shown on the row under the pointer, with the request a drop there sends. */
 export interface DropTarget {
   id: string;
   place: DropPlace;
-  move: DropMove;
+  request: DropRequest;
 }
 
 /** The data type a drag of a pinned row carries, so other drop zones know it is not theirs. */
 export const PINNED_DRAG_TYPE = "application/x-browse-like-with-arc-pinned";
+/** The data type a drag of a temporary tab carries. */
+export const TAB_DRAG_TYPE = "application/x-browse-like-with-arc-tab";
 
 export class Dragging {
-  /** The node being dragged; undefined while no pinned row is dragged. */
+  /** The pinned node being dragged; undefined while none is. */
   dragged: string | undefined = $state();
+  /** The temporary tab being dragged; undefined while none is. */
+  draggedTab: number | undefined = $state();
   /** Where it lands if dropped now; undefined over a row that takes no drop. */
   target: DropTarget | undefined = $state.raw();
 
   constructor(
     private readonly tree: () => PinnedFolder | undefined,
-    private readonly send: (move: DropMove) => void,
+    private readonly send: (request: DropRequest) => void,
   ) {}
 
   start(id: string, event: DragEvent): void {
-    event.stopPropagation();
-    event.dataTransfer?.setData(PINNED_DRAG_TYPE, id);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+    this.begin(PINNED_DRAG_TYPE, id, event);
     this.dragged = id;
-    this.target = undefined;
+  }
+
+  /** A temporary tab starts to move: it fades, and the pinned tabs take it (ARC-73). */
+  startTab(tabId: number, event: DragEvent): void {
+    this.begin(TAB_DRAG_TYPE, String(tabId), event);
+    this.draggedTab = tabId;
+  }
+
+  private begin(type: string, data: string, event: DragEvent): void {
+    event.stopPropagation();
+    event.dataTransfer?.setData(type, data);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+    this.end();
   }
 
   /** The pointer moves over a row: takes the drop when the row has a place for the node. */
@@ -59,15 +78,25 @@ export class Dragging {
 
   private aim(id: string, place: DropPlace, event: DragEvent): void {
     const tree = this.tree();
-    if (this.dragged === undefined || !tree) return;
-    const move = dropMove(tree, this.dragged, id, place);
-    if (!move) {
+    const request = tree && this.request(tree, id, place);
+    if (!request) {
       this.target = undefined;
       return;
     }
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-    if (this.target?.id !== id || this.target.place !== place) this.target = { id, place, move };
+    if (this.target?.id !== id || this.target.place !== place) this.target = { id, place, request };
+  }
+
+  /** What a drop at `place` on the node `id` asks the core, or undefined when it does nothing. */
+  private request(tree: PinnedFolder, id: string, place: DropPlace): DropRequest | undefined {
+    if (this.dragged !== undefined) {
+      const move = dropMove(tree, this.dragged, id, place);
+      return move && { type: "movePinned", ...move };
+    }
+    if (this.draggedTab === undefined) return undefined;
+    const pin = dropPin(tree, id, place);
+    return pin && { type: "pinTab", tabId: this.draggedTab, ...pin };
   }
 
   /** The pointer leaves a row for a place outside it. */
@@ -79,14 +108,15 @@ export class Dragging {
 
   drop(id: string, event: DragEvent): void {
     const target = this.target;
-    if (this.dragged === undefined || target?.id !== id) return;
+    if (target?.id !== id) return;
     event.preventDefault();
     this.end();
-    this.send(target.move);
+    this.send(target.request);
   }
 
   end(): void {
     this.dragged = undefined;
+    this.draggedTab = undefined;
     this.target = undefined;
   }
 

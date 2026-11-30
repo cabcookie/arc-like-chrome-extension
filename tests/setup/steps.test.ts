@@ -48,4 +48,11 @@ describe("the setup steps", () => {
     const current = step?.places.find((place) => place.versions === CURRENT);
     expect(current?.path).toBe("Settings → Tabs and browsing → Browser layout → Vertical tabs");
   });
+
+  it("say in the pinning step that ⌘D edits another Space's pin, and that Pin tab or a drag up pins the page here (ARC-73)", () => {
+    const step = setupSteps("stable").find((candidate) => candidate.id === "pinning");
+    expect(step?.notes).toContain(
+      "On a page another Space has pinned, ⌘D or Ctrl+D edits that Space's pinned tab. To pin the page here too, right-click its tab in the sidebar and choose “Pin tab”, or drag the tab up into the pinned tabs.",
+    );
+  });
 });

@@ -1,0 +1,6 @@
+# 2026-11-30 · ARC-73 · The sidebar pins a temporary tab with pinTab, which makes a new bookmark at the given folder and index and binds that tab directly
+
+- Decided by: coding agent on ARC-73
+- Why: a drag up and Pin tab send the same request, `pinTab { tabId, parentId?, index? }`; the core checks that the tab is open in the active Space's container and unbound, and that the folder is the Space's folder or below it (ARC-20), creates the bookmark with `bookmarks.create` at `index`, the gap the new node fills, since it has no old place to leave (`dropPin` in `src/entrypoints/sidepanel/drop.ts`), and binds the tab before the queue lets `bookmarks.onCreated` run, so the pin rule (ARC-51) sees a bound bookmark and leaves it alone; without a place the bookmark goes to the end of the Space's folder; it never looks for other bookmarks of the URL, so a page another Space has pinned gets a second bookmark here (choice 26); the answer is `{ entryId }`
+- Instead of: letting the sidebar create the bookmark and the pin rule bind it, which binds only the focused window's active tab and would bind a different tab of the same page, or a drop index in the meaning of a move (ARC-45), which needs no correction here as nothing leaves the folder
+- Topics: pinning, sidebar, messages, bookmarks, bindings

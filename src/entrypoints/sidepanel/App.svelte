@@ -18,6 +18,7 @@
   import { reuseUnchanged } from "./reuse";
   import SpaceCard from "./SpaceCard.svelte";
   import { SpaceDragging } from "./space-dragging.svelte";
+  import { TabMenu } from "./tab-menu.svelte";
   import { SpaceEditing } from "./space-editing.svelte";
   import SpaceIcons from "./SpaceIcons.svelte";
   import { deleteSpaceWords } from "./space-words";
@@ -93,10 +94,16 @@
     setFolderOpen: (folderId, open) => void send({ type: "setFolderOpen", folderId, open }),
   };
 
-  // A drop sends the move to the core; the tree the core sends back shows it.
+  // A drop sends the move or the pin to the core; the tree the core sends back
+  // shows it. A folder that takes a temporary tab opens to show it (frame 24).
   const dragging = new Dragging(
     () => current?.pinned,
-    (move) => void send({ type: "movePinned", ...move }),
+    (request) => {
+      void send(request);
+      if (request.type === "pinTab" && collapsed.has(request.parentId)) {
+        void send({ type: "setFolderOpen", folderId: request.parentId, open: true });
+      }
+    },
   );
 
   // The folder menu, naming a folder in place, and the delete confirmation.
@@ -108,6 +115,9 @@
 
   // A pinned tab's menu, its name in place, and the Edit pinned tab card (ARC-72).
   const entries = new EntryEditing((request) => void send(request));
+
+  // A temporary tab's menu: Pin tab (ARC-73).
+  const tabMenu = new TabMenu((request) => void send(request));
 
   // The keyboard in the pinned tabs: the focused row, ↑ ↓ → ←, and moves with ⌥.
   let tree: HTMLElement | undefined = $state();
@@ -177,7 +187,14 @@
     <div class="lists">
       <div class="pinned" role="presentation" oncontextmenu={pinnedMenu}>
         {#if current.pinned.children.length === 0 && !newAtTop}
-          <div class="empty-state">
+          <div
+            class="empty-state"
+            class:drop-into={dragging.atEnd()}
+            role="presentation"
+            ondragover={(event) => dragging.overEnd(event)}
+            ondragleave={(event) => dragging.leave(root, event)}
+            ondrop={(event) => dragging.drop(root, event)}
+          >
             <h2>Nothing pinned yet</h2>
             <p>Press <kbd>{mac ? "⌘D" : "Ctrl+D"}</kbd> on a tab to pin it here. Pinned tabs stay when you close them.</p>
           </div>
@@ -204,9 +221,11 @@
         tabs={current.temporary}
         activeTabId={activeTab?.tabId}
         {mac}
+        {dragging}
         onnew={() => void send({ type: "openTemporaryTab" })}
         onfocus={(tabId) => void send({ type: "focusTemporaryTab", tabId })}
         onclose={(tabId) => void send({ type: "closeTemporaryTab", tabId })}
+        onmenu={(tab, x, y) => tabMenu.open(tab, x, y)}
       />
     </div>
     {#if editing.menu}
@@ -214,6 +233,9 @@
     {/if}
     {#if entries.menu}
       <Menu items={entries.items()} x={entries.menu.x} y={entries.menu.y} label={entries.menu.entry.title} onclose={() => entries.closeMenu()} />
+    {/if}
+    {#if tabMenu.menu}
+      <Menu items={tabMenu.items()} x={tabMenu.menu.x} y={tabMenu.menu.y} label={tabMenu.menu.tab.title || tabMenu.menu.tab.url} onclose={() => tabMenu.close()} />
     {/if}
     {#if entries.card}
       <EntryCard

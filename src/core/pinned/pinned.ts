@@ -272,6 +272,34 @@ export class Pinned {
   }
 
   /**
+   * Pins a temporary tab of the active Space with the sidebar's own pin
+   * (ARC-73, choices 24 to 26): a new bookmark of the tab's page, with its
+   * title, at the place given in the Space's folder, else at its end. The tab
+   * is bound to it directly, without reloading, so the pin rule, which binds
+   * only the active tab, does not decide which tab it binds. Other folders
+   * holding the same page change nothing. Returns the new entry's id.
+   */
+  pinTab(tabId: number, place?: { parentId: string; index: number }): Promise<{ entryId: string }> {
+    return this.serial(async () => {
+      const space = this.activeSpace();
+      const tree = await this.activeTree();
+      const parent = folderIn(tree, place?.parentId ?? tree.id);
+      const tab = await this.adapter.tabs.get(tabId);
+      if (!tab || tab.containerId !== space.containerId || tab.url === undefined || this.isBoundTab(tabId)) {
+        throw new Error(`The tab ${tabId} is no temporary tab of the active Space`);
+      }
+      const { url } = tab;
+      const title = tab.title ?? url;
+      const at = place === undefined ? {} : { index: place.index };
+      const entryId = await this.adapter.bookmarks.create({ parentId: parent.id, ...at, title, url });
+      this.bindings.set(entryId, { entryId, tabId, url, title, containerId: space.containerId });
+      await this.save();
+      this.report({ type: "pinned", entryId, tabId });
+      return { entryId };
+    });
+  }
+
+  /**
    * Undoes an unpin within 5 seconds: each entry it took is created again in
    * its folder at its position, the last removed first, so each comes back at
    * its place. An entry that was open binds its tab again if that is still

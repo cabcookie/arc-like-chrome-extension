@@ -299,6 +299,16 @@ kbd {
   background: var(--selected);
 }
 
+/* The empty pinned tabs take a temporary tab dragged up, highlighted as a folder would be. */
+.empty-state.drop-into {
+  background: var(--selected);
+}
+
+/* A temporary tab dragged up to pin it fades while it moves (ARC-73, frame 23). */
+.row.dragging {
+  opacity: 0.4;
+}
+
 /* Below the last row: a drop there moves the node to the end of the Space (ARC-45). */
 .tree-end {
   position: relative;
