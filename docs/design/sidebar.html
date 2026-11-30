@@ -343,13 +343,27 @@
   .checkbox svg { width: 12px; height: 12px; stroke-width: 2; }
   .setting p { margin: 4px 0 0; color: var(--text-muted); font-size: 13px; }
   .options .link { color: var(--accent); text-decoration: underline; }
+  /* Part 4 (ARC-67). A temporary tab dragged into the pinned tabs: ARC-45's
+     2 px accent line where it lands, or a folder that takes it. */
+  .row { position: relative; }
+  .row.dragging { opacity: 0.4; }
+  .row.drop-before::before { content: ""; position: absolute; inset-inline: 6px 0; top: -1px; height: 2px; border-radius: 1px; background: var(--accent); }
+  .row.drop-into { background: var(--selected); }
+  /* The edit card: an address that a pinned tab cannot open. */
+  .field.invalid { box-shadow: 0 0 0 2px var(--danger); margin-bottom: 4px; }
+  .field-error { margin: 0 0 12px; color: var(--danger); font-size: 12px; }
+  .button[aria-disabled="true"] { opacity: 0.45; }
+  .menu .shortcut { margin-inline-start: auto; color: var(--text-closed); font-size: 12px; }
+  /* The same page pinned in two Spaces: two sidebars side by side. */
+  figure.pair { width: calc(2 * var(--sidebar-width) + 16px); max-width: 100%; }
+  .pair .sidebars { display: flex; flex-wrap: wrap; gap: 16px; }
 </style>
 </head>
 <body>
 
 <header class="intro" data-annotation>
-  <h1>Sidebar proposal (ARC-22, ARC-26, ARC-53)</h1>
-  <p>Frames 1 to 12 are approved (ARC-24, ARC-25, ARC-35); frames 13 to 18 are new and wait for approval.</p>
+  <h1>Sidebar proposal (ARC-22, ARC-26, ARC-53, ARC-67)</h1>
+  <p>Frames 1 to 18 are approved (ARC-24, ARC-25, ARC-35, ARC-55); frames 19 to 26 are new and wait for approval.</p>
   <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px, except frame 18, the options page, at the width about:addons gives it. Page titles, folder names, addresses, favicons and every Space name but the first Space's, “Personal”, are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
   <p>The sidebar follows Firefox's theme, light or dark. To see the other one, pick it here:</p>
   <fieldset class="theme">
@@ -1017,6 +1031,305 @@
   </div>
   <figcaption data-annotation>
     <b>The options page,</b> as about:addons shows it in the add-on's Preferences tab, inside a card at most 664 px wide; the frame is drawn at that width. The setting is on after install, as today, and takes effect at once, without a Save button. The link to the setup guide is the one the page already has (ARC-41). ⌘T is Ctrl+T on Windows and Linux.
+  </figcaption>
+</figure>
+
+<!-- 19. Renaming a pinned tab in place -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed" data-state="entry-rename"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="inline-field" role="textbox" aria-label="Pinned tab name"><span class="selected-text" data-sample>Calendar</span></span></div></li>
+        <li class="folder" aria-expanded="false"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Team</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Renaming a pinned tab in place,</b> after a double-click on it, or <kbd>F2</kbd> on the focused row. The field of frame 9, with the name selected. Enter keeps the new name, Esc keeps the old one, and an empty name keeps the old one too. The first click of the double-click opens the tab, as one click always does; the second click starts nothing more. The name is the bookmark's title, so Firefox's bookmarks show it too. A double-click on a folder renames it the same way.
+  </figcaption>
+</figure>
+
+<!-- 20. A pinned tab's menu -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed anchor"><div class="row active"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div>
+          <div class="menu" role="menu" data-state="entry-menu" style="top: 32px; left: 48px;">
+            <button role="menuitem">Rename<span class="shortcut">F2</span></button>
+            <button role="menuitem" class="hovered">Edit pinned tab…</button>
+          </div>
+        </li>
+        <li class="folder" aria-expanded="false"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Team</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>A pinned tab's menu,</b> after a right-click on it, or the menu key or Shift+F10 on the focused row. Rename names it in place (frame 19); Edit pinned tab… opens the card with its name and address (frame 21). Pinned tabs get no ⋯ button: their rows already show the close button on hover.
+  </figcaption>
+</figure>
+
+<!-- 21. Editing a pinned tab -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+      </ul>
+    </div>
+    <div class="scrim">
+      <div class="dialog" role="dialog" aria-labelledby="entry-edit-title" data-state="entry-edit">
+        <h2 id="entry-edit-title">Edit pinned tab</h2>
+        <span class="field-label">Name</span>
+        <div class="field" role="textbox" aria-label="Name"><span data-sample>Calendar</span></div>
+        <span class="field-label">Address</span>
+        <div class="field" style="box-shadow: none;" role="textbox" aria-label="Address"><span data-sample>https://calendar.example.org/week</span></div>
+        <div class="buttons"><button class="button">Cancel</button><button class="button primary">Save</button></div>
+      </div>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Editing a pinned tab:</b> its name and its address, in one card like Edit Space. Save changes the bookmark's title and URL, and nothing else; Enter does the same. A tab that is open on the pinned tab stays on its page; when that page is not the new address, the pinned tab shows as moved away (frame 1), and “Back to the pinned page” loads the new address.
+  </figcaption>
+</figure>
+
+<!-- 22. An invalid address -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+      </ul>
+    </div>
+    <div class="scrim">
+      <div class="dialog" role="dialog" aria-labelledby="entry-edit-invalid-title" data-state="entry-edit-invalid">
+        <h2 id="entry-edit-invalid-title">Edit pinned tab</h2>
+        <span class="field-label">Name</span>
+        <div class="field" role="textbox" aria-label="Name" style="box-shadow: none;"><span data-sample>Calendar</span></div>
+        <span class="field-label">Address</span>
+        <div class="field invalid" role="textbox" aria-label="Address" aria-invalid="true" aria-describedby="entry-edit-error"><span data-sample>calendar.example.org/week 49</span></div>
+        <p class="field-error" id="entry-edit-error">Enter a web address, starting with https:// or http://</p>
+        <div class="buttons"><button class="button">Cancel</button><button class="button primary" aria-disabled="true">Save</button></div>
+      </div>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>An address a pinned tab cannot open.</b> The field turns red, the line under it says what is wanted, and Save stays grey until the address is one. An address without a scheme, such as “calendar.example.org/week”, is taken as https://; a space inside it, as here, is not an address.
+  </figcaption>
+</figure>
+
+<!-- 23. A temporary tab dragged into the pinned tabs -->
+<figure>
+  <div class="sidebar" data-state="pin-drag-line">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>example.org/club/schedule</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row drop-before"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+        <li class="folder" aria-expanded="false"><div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Team</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+      <ul class="tabs" aria-label="Temporary tabs">
+          <li><div class="row active dragging"><span class="favicon" data-sample style="--c:#c2410c">S</span><span class="title" data-sample>Club schedule</span></div></li>
+          <li><div class="row"><span class="favicon" data-sample style="--c:#15803d">N</span><span class="title" data-sample>Release notes 161.0</span></div></li>
+      </ul>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>A temporary tab dragged into the pinned tabs.</b> “Club schedule” fades while it moves, and ARC-45's 2 px line shows where it lands: between “Mail” and “Calendar”. Dropping it there pins it at that place: a bookmark of its page, with its title, in the Space's folder. The tab stays open where it is, without reloading, and is the new pinned tab's tab from then on; it leaves the temporary tabs. Dropped back among the temporary tabs, or outside the sidebar, nothing changes.
+  </figcaption>
+</figure>
+
+<!-- 24. A temporary tab dragged onto a folder -->
+<figure>
+  <div class="sidebar" data-state="pin-drag-folder">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>example.org/club/schedule</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+        <li class="folder" aria-expanded="false"><div class="row drop-into"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Team</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+      <ul class="tabs" aria-label="Temporary tabs">
+          <li><div class="row active dragging"><span class="favicon" data-sample style="--c:#c2410c">S</span><span class="title" data-sample>Club schedule</span></div></li>
+          <li><div class="row"><span class="favicon" data-sample style="--c:#15803d">N</span><span class="title" data-sample>Release notes 161.0</span></div></li>
+      </ul>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>A temporary tab dragged onto a folder.</b> The folder “Team” takes the drop, highlighted as in ARC-45's drag. Dropped there, the tab is pinned at the end of the folder, and the folder opens to show it. On an open folder, the line between its rows places it there instead (frame 23).
+  </figcaption>
+</figure>
+
+<!-- 25. A temporary tab's menu -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>example.org/club/schedule</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+      <ul class="tabs" aria-label="Temporary tabs">
+          <li class="anchor"><div class="row active"><span class="favicon" data-sample style="--c:#c2410c">S</span><span class="title" data-sample>Club schedule</span></div>
+            <div class="menu" role="menu" data-state="temporary-menu" style="top: 32px; left: 48px;">
+              <button role="menuitem" class="hovered">Pin tab</button>
+            </div>
+          </li>
+          <li><div class="row"><span class="favicon" data-sample style="--c:#15803d">N</span><span class="title" data-sample>Release notes 161.0</span></div></li>
+      </ul>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>A temporary tab's menu,</b> after a right-click on it, or the menu key or Shift+F10 on the focused row: the way to pin without a drag. Pin tab pins it at the end of the Space's pinned tabs, where ⌥↑ and ⌥→ (frame 17) move it on. It pins in the active Space even when the page is pinned in another Space already (frame 26), which ⌘D cannot do.
+  </figcaption>
+</figure>
+
+<!-- 26. The same page pinned in two Spaces -->
+<figure class="pair">
+  <div class="sidebars" data-state="pinned-twice">
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>example.org/club/news</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Club</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#c2410c">S</span><span class="title" data-sample>Club schedule</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#0f7b8a">T</span><span class="title" data-sample>Training times</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space active" aria-current="true" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>example.org/club/schedule</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Family</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open"><div class="row active"><span class="favicon" data-sample style="--c:#c2410c">S</span><span class="open-dot"></span><span class="title" data-sample>Club schedule</span>
+          <span class="actions"><button class="icon-button" title="Close tab"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#6b4fbb">G</span><span class="title" data-sample>Groceries</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space active" aria-current="true" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  </div>
+  <figcaption data-annotation>
+    <b>The same page pinned in two Spaces.</b> “Club schedule” is pinned in “Club” (orange, left) and in “Family” (green, right), as two bookmarks of one address, one in each Space's folder. Each opens in its own Space's container, so each shows what that Space is logged in as: here “Family” has it open. Renaming or editing one leaves the other as it is. Firefox's ⌘D cannot make the second one (choice 26): it opens Edit bookmark on the first. Dragging the tab up (frame 23) or Pin tab (frame 25) can.
   </figcaption>
 </figure>
 
