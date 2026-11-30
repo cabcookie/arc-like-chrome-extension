@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "A Firefox extension (Chrome later) that brings Arc's sidebar, pinned entries and Spaces to Firefox.",
+  "license": "Apache-2.0",
   "engines": {
     "node": ">=22"
   },
