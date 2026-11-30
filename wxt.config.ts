@@ -69,7 +69,9 @@ export default defineConfig({
       // Pinned entries and temporary tabs (ARC-20, ARC-21): `cookies` opens a
       // tab in its Space's container; `tabs` reads tabs' URLs, titles and
       // favicons, to find bound tabs after a restart and list temporary tabs.
-      permissions: ["bookmarks", "contextualIdentities", "cookies", "storage", "tabs"],
+      // Recent-use switching (ARC-39): `tabHide` hides the other Spaces' tabs,
+      // so Firefox's Ctrl+Tab stays in the active Space; approved in ARC-16.
+      permissions: ["bookmarks", "contextualIdentities", "cookies", "storage", "tabHide", "tabs"],
       browser_specific_settings: {
         gecko: {
           // Each channel is its own add-on (scripts/release/channels.mjs).

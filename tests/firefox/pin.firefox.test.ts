@@ -27,7 +27,7 @@ it("pins the active tab when it is bookmarked, unpins it when the bookmark is re
     folderId: string;
   };
   // The core starts with "Personal"; the test works in its own Space.
-  await firefox.sendToCore({ type: "switchSpace", spaceId: space.id });
+  await firefox.switchToEmptySpace(space);
   const tab = await sidebar.evaluate<{ id: number }>(
     `browser.tabs.create({ url: "about:blank", cookieStoreId: ${JSON.stringify(space.containerId)}, active: true })`,
   );

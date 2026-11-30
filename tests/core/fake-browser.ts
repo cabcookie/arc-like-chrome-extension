@@ -19,6 +19,8 @@ import { FakeTabs, FakeTabAdapter } from "./fake-tabs";
 import type { TabListAdapter } from "../../src/core/tabs/adapter";
 import type { CopyUrlAdapter, FocusedTab } from "../../src/core/copy-url/adapter";
 import { FakeTabList, FakeTabListAdapter } from "./fake-tab-list";
+import type { TabVisibilityAdapter } from "../../src/core/tabs/adapter";
+import { FakeTabVisibility, FakeTabVisibilityAdapter } from "./fake-tab-visibility";
 
 export const OTHER_BOOKMARKS = "unfiled_____";
 
@@ -55,6 +57,7 @@ export class FakeBrowser {
   startReport: StartReport | undefined = "installed";
   tabList = new FakeTabList();
   tabs = new FakeTabs(this);
+  tabVisibility = new FakeTabVisibility(this);
   bookmarkListeners: BookmarkListener[] = [];
   createdListeners: ((bookmark: CreatedBookmark) => void)[] = [];
   removedListeners: ((removed: RemovedBookmark) => void)[] = [];
@@ -368,6 +371,7 @@ export class FakeAdapter implements BrowserAdapter {
   readonly tabList: TabListAdapter;
   readonly commands: CommandAdapter;
   readonly copyUrl: CopyUrlAdapter;
+  readonly tabVisibility: TabVisibilityAdapter;
 
   constructor(readonly browser = new FakeBrowser()) {
     this.containers = new FakeContainers(browser);
@@ -379,6 +383,7 @@ export class FakeAdapter implements BrowserAdapter {
     this.tabList = new FakeTabListAdapter(browser.tabList);
     this.commands = new FakeCommands(browser);
     this.copyUrl = new FakeCopyUrl(browser);
+    this.tabVisibility = new FakeTabVisibilityAdapter(browser);
   }
 
   onMessage(handler: MessageHandler): void {
