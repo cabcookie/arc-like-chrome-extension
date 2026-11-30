@@ -11,8 +11,7 @@ export default defineConfig({
   imports: false,
   manifest: {
     name: "Browse-like-with-Arc",
-    description:
-      "Arc's sidebar workflow in Firefox: pinned entries, temporary tabs and Spaces.",
+    description: "Brings the Arc browser's sidebar workflow to Firefox.",
     permissions: [],
     browser_specific_settings: {
       gecko: {
