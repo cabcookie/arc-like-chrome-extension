@@ -149,7 +149,7 @@ const DOC_FACTS = {
 for (const [path, facts] of Object.entries(DOC_FACTS)) {
   for (const [fact, phrase] of Object.entries(facts)) {
     test(`the documentation page ${path} names ${fact}`, () => {
-      assert.match(read(`site/${path}`), phrase);
+      assert.match(read(`site/${path}`).replace(/\s+/g, " "), phrase);
     });
   }
 }
