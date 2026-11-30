@@ -13,8 +13,7 @@ import {
 import { Pinned } from "./pinned/pinned";
 import { Spaces } from "./spaces/spaces";
 import { FolderState } from "./sidebar/folders";
-import { isSetFolderOpenRequest, isSidebarStateRequest, isSwitchSpaceRequest } from "./sidebar/messages";
-import { sidebarState } from "./sidebar/state";
+import { sidebarAction } from "./sidebar/actions";
 import { Adoption } from "./tabs/adoption";
 import { isOpenTemporaryTabRequest, isTemporaryTabsRequest } from "./tabs/messages";
 import { TemporaryTabs } from "./tabs/temporary";
@@ -57,12 +56,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isTakeBackEntryRequest(message)) return ready.then(() => pinned.takeBack(message.entryId));
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
-    if (isSidebarStateRequest(message)) return ready.then(() => sidebarState(parts));
-    if (isSwitchSpaceRequest(message)) return ready.then(() => spaces.switchTo(message.spaceId));
-    if (isSetFolderOpenRequest(message)) {
-      return ready.then(() => folders.setOpen(message.folderId, message.open));
-    }
-    return undefined;
+    const action = sidebarAction(message, adapter, parts);
+    return action && ready.then(action);
   });
 
   await ready;

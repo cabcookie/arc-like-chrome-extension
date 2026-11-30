@@ -35,6 +35,7 @@ interface FirefoxTabsApi {
   }): Promise<FirefoxTab>;
   remove(tabId: number): Promise<void>;
   reload(tabId: number): Promise<void>;
+  update(tabId: number, changes: { active: true }): Promise<FirefoxTab>;
   onActivated: Event<(activeInfo: { tabId: number; windowId: number }) => void>;
   onCreated: Event<(tab: FirefoxTab) => void>;
   onUpdated: Event<
@@ -73,6 +74,10 @@ export class FirefoxTabList implements TabListAdapter {
 
   async remove(tabId: number): Promise<void> {
     await tabs.remove(tabId);
+  }
+
+  async activate(tabId: number): Promise<void> {
+    await tabs.update(tabId, { active: true });
   }
 
   async reload(tabId: number): Promise<void> {

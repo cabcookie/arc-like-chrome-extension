@@ -71,6 +71,23 @@ export class TemporaryTabs {
     return toTemporary(tab);
   }
 
+  /** Closes a temporary tab of the active Space; any other tab is refused. */
+  async close(tabId: number): Promise<void> {
+    await this.adapter.tabList.remove(this.temporary(tabId));
+  }
+
+  /** Makes a temporary tab of the active Space the one its window shows; any other tab is refused. */
+  async focus(tabId: number): Promise<void> {
+    await this.adapter.tabList.activate(this.temporary(tabId));
+  }
+
+  private temporary(tabId: number): number {
+    if (!this.list().some((tab) => tab.id === tabId)) {
+      throw new Error(`The tab ${tabId} is no temporary tab of the active Space`);
+    }
+    return tabId;
+  }
+
   /** The tab each window shows, with its address, by window id. */
   activeTabs(): { windowId: number; tabId: number; url: string }[] {
     return [...this.tabs.values()]

@@ -109,6 +109,16 @@ export class Pinned {
     });
   }
 
+  /** Closes an open entry's bound tab; the entry stays, and shows as closed. */
+  closeTab(entryId: string): Promise<void> {
+    return this.serial(async () => {
+      const entry = await this.entry(this.activeSpace(), entryId);
+      const binding = this.bindings.get(entry.id);
+      if (!binding) throw new Error(`The entry ${entryId} has no bound tab`);
+      await this.adapter.tabList.remove(binding.tabId);
+    });
+  }
+
   /**
    * Takes a drifted entry's bound tab back to the entry's URL. The drift
    * clears at once; the tab's own report of its new page follows.

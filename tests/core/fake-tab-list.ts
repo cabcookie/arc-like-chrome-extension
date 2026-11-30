@@ -105,6 +105,10 @@ export class FakeTabListAdapter implements TabListAdapter {
     this.tabs.close(tabId);
   }
 
+  async activate(tabId: number): Promise<void> {
+    this.tabs.activate(tabId);
+  }
+
   async reload(tabId: number): Promise<void> {
     this.tabs.reloaded.push(tabId);
   }
