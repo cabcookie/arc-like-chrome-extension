@@ -44,6 +44,10 @@ export default defineConfig({
   // No auto-imports: every use of `browser` must be an explicit import, so the
   // lint rule that keeps it inside src/adapters/ can see it.
   imports: false,
+  // The setup page shows the one-channel step only in alpha and beta (ARC-41).
+  vite: () => ({
+    define: { __ARC_CHANNEL__: JSON.stringify(release()?.channel ?? "development") },
+  }),
   manifest: () => {
     const current = release();
     const channel = current && CHANNELS[current.channel];
