@@ -26,7 +26,7 @@ export type SpaceColor = (typeof SPACE_COLORS)[number];
 /** Containers: the cookie stores that keep Spaces apart. */
 export interface ContainerAdapter {
   /** Creates a container and returns its id (Firefox's `cookieStoreId`). */
-  create(name: string, color: SpaceColor): Promise<string>;
+  create(name: string, color: SpaceColor, icon: string): Promise<string>;
   update(id: string, changes: { name?: string; color?: SpaceColor }): Promise<void>;
   remove(id: string): Promise<void>;
   exists(id: string): Promise<boolean>;

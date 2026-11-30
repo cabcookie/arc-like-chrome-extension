@@ -3,12 +3,9 @@
 import type { ContainerAdapter, SpaceColor } from "../../core/adapter";
 import { firefox } from "./firefox";
 
-/** Firefox requires an icon for every container; Spaces use the plain circle. */
-const CONTAINER_ICON = "circle";
-
 export class FirefoxContainers implements ContainerAdapter {
-  async create(name: string, color: SpaceColor): Promise<string> {
-    const identity = await firefox.contextualIdentities.create({ name, color, icon: CONTAINER_ICON });
+  async create(name: string, color: SpaceColor, icon: string): Promise<string> {
+    const identity = await firefox.contextualIdentities.create({ name, color, icon });
     return identity.cookieStoreId;
   }
 

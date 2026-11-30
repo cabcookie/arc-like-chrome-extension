@@ -7,6 +7,9 @@ import { readLayout, writeLayout, type Space, type StoredSpaces } from "./stored
 
 export const ROOT_FOLDER_TITLE = "Spaces";
 
+/** The icon of every Space's container, which Firefox shows on its tabs. */
+export const SPACE_CONTAINER_ICON = "circle";
+
 export class Spaces {
   private layout: StoredSpaces | undefined;
 
@@ -42,7 +45,7 @@ export class Spaces {
   /** Creates a Space with its own container and bookmark folder. */
   async create({ name, color }: { name: string; color: SpaceColor }): Promise<Space> {
     const layout = this.state();
-    const containerId = await this.adapter.containers.create(name, color);
+    const containerId = await this.adapter.containers.create(name, color, SPACE_CONTAINER_ICON);
     const folderId = await this.adapter.bookmarks.createFolder(this.rootId(), name);
     const order = Math.max(-1, ...layout.spaces.map((s) => s.order)) + 1;
     const space: Space = { id: crypto.randomUUID(), name, color, order, containerId, folderId };
@@ -109,7 +112,7 @@ export class Spaces {
   private async repair(space: Space): Promise<void> {
     const { containers, bookmarks } = this.adapter;
     if (!(await containers.exists(space.containerId))) {
-      space.containerId = await containers.create(space.name, space.color);
+      space.containerId = await containers.create(space.name, space.color, SPACE_CONTAINER_ICON);
     }
     if (!(await bookmarks.folderExists(space.folderId))) {
       space.folderId = await bookmarks.createFolder(this.rootId(), space.name);
