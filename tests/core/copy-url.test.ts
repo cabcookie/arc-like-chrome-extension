@@ -20,3 +20,26 @@ describe("copying the current URL", () => {
     expect(browser.clipboard).toBe("https://example.com/a?b=c#d");
   });
 });
+
+describe("leaving the clipboard as it was", () => {
+  it("does not copy in a private window", async () => {
+    const browser = await pressCopyUrl({ url: "https://example.com/", private: true });
+
+    expect(browser.clipboard).toBe("what the user copied before");
+  });
+
+  it.each(["about:blank", "about:newtab", "about:home", "about:privatebrowsing", "", undefined])(
+    "does not copy a tab without a URL to paste (%s)",
+    async (url) => {
+      const browser = await pressCopyUrl({ url, private: false });
+
+      expect(browser.clipboard).toBe("what the user copied before");
+    },
+  );
+
+  it("does not copy when no window has focus", async () => {
+    const browser = await pressCopyUrl(undefined);
+
+    expect(browser.clipboard).toBe("what the user copied before");
+  });
+});
