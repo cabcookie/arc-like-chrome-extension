@@ -7,6 +7,7 @@ import type { ImageAdapter } from "../../core/adapter";
 
 export class FirefoxImages implements ImageAdapter {
   async scaleDown(url: string, size: number): Promise<string | undefined> {
+    if (!url.startsWith("data:image/")) return undefined;
     try {
       const image = new Image();
       image.src = url;
