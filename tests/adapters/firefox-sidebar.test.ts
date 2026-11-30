@@ -78,6 +78,30 @@ describe("the sidebar panel's end of the channel", () => {
     expect(listener.mock.calls).toEqual([[{ activeSpaceId: "a" }]]);
   });
 
+  it("hands each report the core sends on the same port to the report listener (ARC-46)", () => {
+    const port = fakePort();
+    browser.runtime.connect.mockReturnValue(port);
+    const onState = vi.fn();
+    const onReport = vi.fn();
+    const channel = new FirefoxSidebarChannel();
+
+    channel.onReport(onReport);
+    channel.onState(onState);
+    const unpinned = { type: "unpinned", entryId: "b1", tabId: 4, title: "Guide", undoUntil: 5_000 };
+    port.receive(unpinned);
+    port.receive({ type: "pinned", entryId: "b2", tabId: 4 });
+    port.receive({ type: "linkCopied", url: "https://example.com/" });
+    port.receive({ type: "somethingElse" });
+
+    expect(browser.runtime.connect).toHaveBeenCalledTimes(1);
+    expect(onReport.mock.calls).toEqual([
+      [unpinned],
+      [{ type: "pinned", entryId: "b2", tabId: 4 }],
+      [{ type: "linkCopied", url: "https://example.com/" }],
+    ]);
+    expect(onState).not.toHaveBeenCalled();
+  });
+
   it("connects again when the core's end closes, as when the background script restarts", async () => {
     vi.useFakeTimers();
     const first = fakePort();
