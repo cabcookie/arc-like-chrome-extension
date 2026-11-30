@@ -1,15 +1,18 @@
-// The extension's storage.local.
+// The extension's storage areas: storage.local, and storage.session, which
+// Firefox clears when it restarts and when the extension reloads or updates.
 
 import type { StorageAdapter } from "../../core/adapter";
-import { firefox } from "./firefox";
+import { firefox, type StorageArea } from "./firefox";
 
 export class FirefoxStorage implements StorageAdapter {
+  constructor(private readonly area: StorageArea = firefox.storage.local) {}
+
   async get(key: string): Promise<unknown> {
-    const items = await firefox.storage.local.get(key);
+    const items = await this.area.get(key);
     return items[key];
   }
 
   async set(key: string, value: unknown): Promise<void> {
-    await firefox.storage.local.set({ [key]: value });
+    await this.area.set({ [key]: value });
   }
 }

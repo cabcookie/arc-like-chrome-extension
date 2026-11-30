@@ -4,6 +4,7 @@ import type { BrowserAdapter, MessageHandler } from "../../core/adapter";
 import { FirefoxBookmarks } from "./bookmarks";
 import { FirefoxContainers } from "./containers";
 import { firefox } from "./firefox";
+import { FirefoxLifecycle } from "./lifecycle";
 import { FirefoxStorage } from "./storage";
 import { FirefoxTabs } from "./tabs";
 import { FirefoxTabList } from "./tab-list";
@@ -13,6 +14,8 @@ export class FirefoxAdapter implements BrowserAdapter {
   readonly bookmarks = new FirefoxBookmarks();
   readonly tabs = new FirefoxTabs();
   readonly storage = new FirefoxStorage();
+  readonly session = new FirefoxStorage(firefox.storage.session);
+  readonly lifecycle = new FirefoxLifecycle();
   readonly tabList = new FirefoxTabList();
 
   onMessage(handler: MessageHandler): void {

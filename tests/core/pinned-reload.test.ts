@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BINDINGS_KEY } from "../../src/core/pinned/bindings";
 import { FakeAdapter } from "./fake-browser";
-import { pinnedStarted, restartPinned } from "./pinned-started";
+import { pinnedStarted } from "./pinned-started";
 
 // A bound tab that navigates while the core is not running (ARC-32): when
 // Firefox ran on, the binding keeps its tab by id and container, and the entry
