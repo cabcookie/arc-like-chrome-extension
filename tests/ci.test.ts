@@ -52,6 +52,41 @@ describe("the CI workflow", () => {
   });
 });
 
+describe("the Firefox tests in CI (ARC-3)", () => {
+  /** The exact version a workflow-level variable pins. */
+  const pinned = (name: string) =>
+    ci.match(new RegExp(`^ {2}${name}: "([^"]+)"$`, "m"))?.[1];
+
+  it("pins the Firefox release and the Firefox ESR 140 to exact versions", () => {
+    expect(pinned("FIREFOX_RELEASE")).toMatch(/^\d+\.\d+(?:\.\d+)?$/);
+    expect(pinned("FIREFOX_ESR")).toMatch(/^140\.\d+\.\d+esr$/);
+  });
+
+  /** A job installs the pinned version from Mozilla into /opt/firefox, where $FIREFOX points. */
+  const installs = (text: string, variable: string) => {
+    expect(text).toMatch(/^ {6}FIREFOX: \/opt\/firefox\/firefox$/m);
+    expect(text).toContain(
+      `https://download.mozilla.org/?product=firefox-\${${variable}}-ssl&os=linux64&lang=en-US`,
+    );
+    expect(text).toMatch(/tar -xJ -C \/opt$/m);
+  };
+
+  it("runs the gate, Firefox tests included, against the pinned Firefox release", () => {
+    installs(job("gates"), "FIREFOX_RELEASE");
+  });
+
+  it("runs the Firefox tests against the pinned Firefox ESR 140 in a job of its own", () => {
+    const esr = job("firefox-esr");
+    installs(esr, "FIREFOX_ESR");
+    expect(esr).toMatch(/pnpm install --frozen-lockfile/);
+    expect(esr).toMatch(/run: pnpm test:firefox$/m);
+  });
+
+  it("passes the versions to the shell as variables, never as code", () => {
+    expect(ci).not.toMatch(/run: .*\$\{\{/);
+  });
+});
+
 describe("every workflow", () => {
   for (const file of readdirSync(WORKFLOWS)) {
     it(`${file} pins every action to an exact version`, () => {
