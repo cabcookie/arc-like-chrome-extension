@@ -163,6 +163,12 @@ const DOC_FACTS = {
     "that deleting a Space logs it out": /logged out of every site you used in it/,
     "that pinned tabs go with a deleted Space after a confirmation": /pinned tabs are deleted with it/,
     "that the last Space cannot be deleted": /last Space/,
+    // ARC-58: reordering Spaces (frames 13 and 14), in the words of docs/design/sidebar.md.
+    "that a Space's dot is dragged to reorder": /Drag a Space's dot/,
+    "the Space menu's Move left": /“Move left”/,
+    "the Space menu's Move right": /“Move right”/,
+    "that the menu key or Shift+F10 opens the Space menu": /menu key or <kbd>Shift\+F10<\/kbd>/,
+    "that the Space keys follow the order": /keys follow the new order/,
     "the folder menu's New folder": /“New folder”/,
     "the folder menu's Rename folder": /“Rename folder”/,
     "the folder menu's Delete folder": /“Delete folder”/,
