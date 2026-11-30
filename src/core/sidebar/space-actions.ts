@@ -1,7 +1,13 @@
 // The core's answers to the sidebar's Space messages (ARC-49).
 
 import type { Spaces } from "../spaces/spaces";
-import { isDeleteSpaceRequest, isEditSpaceRequest, isNewSpaceRequest, isSpacePinnedCountRequest } from "./space-messages";
+import {
+  isDeleteSpaceRequest,
+  isEditSpaceRequest,
+  isMoveSpaceRequest,
+  isNewSpaceRequest,
+  isSpacePinnedCountRequest,
+} from "./space-messages";
 
 /** The work that answers a Space message, or undefined when the message is not one. */
 export function spaceAction(message: unknown, spaces: Spaces): (() => Promise<unknown>) | undefined {
@@ -29,5 +35,6 @@ export function spaceAction(message: unknown, spaces: Spaces): (() => Promise<un
     };
   }
   if (isSpacePinnedCountRequest(message)) return () => spaces.pinnedCount(message.spaceId);
+  if (isMoveSpaceRequest(message)) return () => spaces.move(message.spaceId, message.index);
   return undefined;
 }

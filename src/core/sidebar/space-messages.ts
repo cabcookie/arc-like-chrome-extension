@@ -19,7 +19,18 @@ export type DeleteSpaceRequest = { type: "deleteSpace"; spaceId: string; confirm
 /** Asks how many pinned entries a Space holds, counting its folders; the answer is a number. */
 export type SpacePinnedCountRequest = { type: "spacePinnedCount"; spaceId: string };
 
-export type SpaceRequest = NewSpaceRequest | EditSpaceRequest | DeleteSpaceRequest | SpacePinnedCountRequest;
+/**
+ * Asks the core to move a Space to another place in the order (ARC-58): `index`
+ * is its place once it has moved, as in a move of a pinned entry (ARC-45).
+ */
+export type MoveSpaceRequest = { type: "moveSpace"; spaceId: string; index: number };
+
+export type SpaceRequest =
+  | NewSpaceRequest
+  | EditSpaceRequest
+  | DeleteSpaceRequest
+  | SpacePinnedCountRequest
+  | MoveSpaceRequest;
 
 /** A Space's name: text that is more than spaces. */
 const isName = (name: unknown): name is string => typeof name === "string" && name.trim() !== "";
@@ -47,4 +58,8 @@ export function isDeleteSpaceRequest(message: unknown): message is DeleteSpaceRe
 
 export function isSpacePinnedCountRequest(message: unknown): message is SpacePinnedCountRequest {
   return ofType(message, "spacePinnedCount") && typeof message.spaceId === "string";
+}
+
+export function isMoveSpaceRequest(message: unknown): message is MoveSpaceRequest {
+  return ofType(message, "moveSpace") && typeof message.spaceId === "string" && Number.isInteger(message.index);
 }
