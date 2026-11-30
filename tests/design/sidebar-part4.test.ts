@@ -131,7 +131,7 @@ describe("docs/design/sidebar.html, part 4", () => {
 });
 
 describe("docs/design/sidebar.md, choices 20 and on", () => {
-  it.each([20, 21, 22, 23, 24, 25, 26, 27])(
+  it.each([20, 21, 22, 24, 25, 26, 27])(
     "lists choice %i with its alternative and a recommendation",
     (n) => {
       expect(choice(n)).toMatch(/alternative/i);
@@ -147,9 +147,11 @@ describe("docs/design/sidebar.md, choices 20 and on", () => {
     expect(choice(20)).toMatch(/Esc/);
   });
 
-  it("says what a new address does to an open bound tab", () => {
+  it("records the owner's decision on what a new address does to an open bound tab", () => {
     expect(choice(23)).toMatch(/drift/i);
     expect(choice(23)).toMatch(/loads? the new address/i);
+    expect(choice(23)).toMatch(/no reload|nothing reloads/i);
+    expect(choice(23)).toContain("Decided by Carsten, 2026-11-30");
   });
 
   it("says what dragging a temporary tab up does to the tab", () => {
