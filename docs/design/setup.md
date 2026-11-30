@@ -17,7 +17,7 @@ Each step is one screen: a step count, the title, a drawing, why the step helps,
 | 5 | How pinning works (ARC-13) | Every build |
 | 6 | One channel per Firefox profile, because alpha, beta and stable share the "Spaces" bookmark folder | Alpha and beta only |
 
-Firefox's names in the steps were read from the en-US strings of Firefox 140.17.0esr and Firefox 161.0. Where the two differ, the step names both: "Browser Layout" (140 ESR) and "Browser layout" (161) in Settings, "General" (140 ESR) and "Tabs and browsing" (161) for the Ctrl+Tab setting, the "Interaction" heading that 161 adds under Tabs, and "Sidebar settings" (140 ESR) and "Settings" (161) in Customize Sidebar.
+Firefox's names in the steps were read from the en-US strings of Firefox 140.17.0esr and Firefox 161.0. Where the two differ, the step names both: "Browser Layout" (140 ESR) and "Browser layout" (161) in Settings, "General" (140 ESR) and "Tabs and browsing" (161) for the vertical tabs and Ctrl+Tab settings, the "Interaction" heading that 161 adds under Tabs, and "Sidebar settings" (140 ESR) and "Settings" (161) in Customize Sidebar.
 
 ## The pictures
 
@@ -43,7 +43,7 @@ Every word the setup page and the options page show. Words in braces are filled 
 | Turn on vertical tabs | Step 1: title | |
 | Arc keeps its tabs on the side. Firefox can do the same. | Step 1: why | |
 | Settings → General → Browser Layout → Vertical tabs | Step 1: place in Firefox 140 ESR | |
-| Settings → General → Browser layout → Vertical tabs | Step 1: place in current Firefox | |
+| Settings → Tabs and browsing → Browser layout → Vertical tabs | Step 1: place in current Firefox | |
 | Open Settings from Firefox's menu, the ☰ button at the right of the toolbar. | Step 1: note | |
 | Or right-click the tab bar and choose “Turn on Vertical Tabs”. | Step 1: note | Firefox's own menu item, the same in both versions |
 | Collapse Firefox's tab list | Step 2: title | |

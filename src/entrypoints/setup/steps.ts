@@ -38,7 +38,7 @@ const STEPS: SetupStep[] = [
     why: "Arc keeps its tabs on the side. Firefox can do the same.",
     places: [
       { versions: ESR, path: "Settings → General → Browser Layout → Vertical tabs" },
-      { versions: CURRENT, path: "Settings → General → Browser layout → Vertical tabs" },
+      { versions: CURRENT, path: "Settings → Tabs and browsing → Browser layout → Vertical tabs" },
     ],
     notes: [
       "Open Settings from Firefox's menu, the ☰ button at the right of the toolbar.",
