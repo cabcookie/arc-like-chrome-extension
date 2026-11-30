@@ -230,8 +230,18 @@ export interface TabTitleAdapter {
    * back on a restore.
    */
   name(tabId: number, name: string, ownTitle?: string): Promise<void>;
-  /** Gives the tab's page its own latest title back; a tab with no name shown is left as it is. */
-  restore(tabId: number): Promise<void>;
+  /**
+   * Gives the tab's page its own latest title back; a tab with no name shown
+   * is left as it is. With `shown`, a page that shows that name while the
+   * script's state is gone (the extension reloaded) gets the kept title.
+   */
+  restore(tabId: number, shown?: ShownName): Promise<void>;
+}
+
+/** A name a tab shows from before an extension reload (ARC-77), and the page's own title the core kept. */
+export interface ShownName {
+  name: string;
+  ownTitle: string;
 }
 
 export interface BrowserAdapter {

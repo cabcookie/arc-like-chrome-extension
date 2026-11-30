@@ -3,7 +3,7 @@
 // in the bound tab's top page only, and gets the entry's name and the page's
 // own title the core kept, and nothing else.
 
-import type { TabTitleAdapter } from "../../core/adapter";
+import type { ShownName, TabTitleAdapter } from "../../core/adapter";
 import { firefox } from "./firefox";
 import { nameInPage, restoreInPage } from "./page-title";
 
@@ -21,7 +21,11 @@ export class FirefoxTabTitles implements TabTitleAdapter {
     await firefox.scripting.executeScript({ target: { tabId }, func: nameInPage, args }).then(refused, refused);
   }
 
-  async restore(tabId: number): Promise<void> {
-    await firefox.scripting.executeScript({ target: { tabId }, func: restoreInPage }).then(refused, refused);
+  async restore(tabId: number, shown?: ShownName): Promise<void> {
+    const target = { tabId };
+    const run = shown
+      ? firefox.scripting.executeScript({ target, func: restoreInPage, args: [shown.name, shown.ownTitle] })
+      : firefox.scripting.executeScript({ target, func: restoreInPage });
+    await run.then(refused, refused);
   }
 }

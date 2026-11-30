@@ -1,4 +1,4 @@
-import type { TabTitleAdapter } from "../../src/core/adapter";
+import type { ShownName, TabTitleAdapter } from "../../src/core/adapter";
 import type { FakeBrowser } from "./fake-browser";
 
 /**
@@ -30,10 +30,13 @@ export class FakeTabTitles {
     this.browser.tabs.retitle(tabId, name);
   }
 
-  async restore(tabId: number): Promise<void> {
+  async restore(tabId: number, shown?: ShownName): Promise<void> {
     this.calls.push({ op: "restore", tabId });
     await this.restoreGate;
-    if (!this.shown.delete(tabId) || !this.browser.tabs.open.has(tabId)) return;
+    const tab = this.browser.tabs.open.get(tabId);
+    // A page with no script state (the extension reloaded) that shows the name gets the kept title.
+    if (!this.shown.has(tabId) && shown && tab?.title === shown.name) this.browser.tabs.retitle(tabId, shown.ownTitle);
+    if (!this.shown.delete(tabId) || !tab) return;
     const title = this.pageTitles.get(tabId);
     if (title !== undefined) this.browser.tabs.retitle(tabId, title);
   }
@@ -61,7 +64,7 @@ export class FakeTabTitlesAdapter implements TabTitleAdapter {
     return this.browser.tabTitles.name(tabId, name, ownTitle);
   }
 
-  restore(tabId: number): Promise<void> {
-    return this.browser.tabTitles.restore(tabId);
+  restore(tabId: number, shown?: ShownName): Promise<void> {
+    return this.browser.tabTitles.restore(tabId, shown);
   }
 }

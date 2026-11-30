@@ -63,6 +63,22 @@ export class TabNames {
     send(this.adapter.name(tab.id, entry.title, ownTitle));
   }
 
+  /**
+   * At the core's start: a bound tab whose title is its entry's name may show
+   * it from before an extension reload or update (ARC-77), with no script
+   * state left in its page. Off its entry's page, it gets the kept title
+   * back; on it, it shows the name as any bound tab does.
+   */
+  started(tab: NamedTab, entry: NamedEntry | undefined, ownTitle: string | undefined): void {
+    const fromBefore =
+      entry !== undefined && tab.title === entry.title && ownTitle !== undefined && ownTitle !== entry.title;
+    if (fromBefore && tab.url !== undefined && drifted(entry.url, tab.url)) {
+      send(this.adapter.restore(tab.id, { name: entry.title, ownTitle }));
+      return;
+    }
+    this.show(tab, entry, ownTitle);
+  }
+
   /** Gives a tab that shows a name its page's own title back. */
   release(tabId: number): void {
     if (this.names.delete(tabId)) send(this.adapter.restore(tabId));

@@ -67,10 +67,16 @@ export function nameInPage(name: string, ownTitle?: string): void {
   apply();
 }
 
-/** Gives the page its own latest title back and stops watching it; a page that shows no name is left as it is. */
-export function restoreInPage(): void {
+/**
+ * Gives the page its own latest title back and stops watching it; a page that
+ * shows no name is left as it is. A page with no state of the script's (the
+ * extension reloaded) that shows `name` gets `ownTitle`, the title the core
+ * kept.
+ */
+export function restoreInPage(name?: string, ownTitle?: string): void {
   const page = window as unknown as { __browseLikeWithArcTitle?: PageTitleState };
   const state = page.__browseLikeWithArcTitle;
+  if (!state && name !== undefined && ownTitle !== undefined && document.title === name) document.title = ownTitle;
   if (!state?.observer) return;
   state.observer.disconnect();
   state.observer = null;
