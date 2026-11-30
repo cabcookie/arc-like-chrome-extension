@@ -9,6 +9,7 @@ describe("the core's pinned entries", () => {
     void startCore(adapter);
 
     expect(adapter.browser.tabs.removedListeners).toHaveLength(1);
+    expect(adapter.browser.tabs.updatedListeners).toHaveLength(1);
     expect(adapter.browser.bookmarkListeners).toHaveLength(1);
   });
 
@@ -51,5 +52,27 @@ describe("the core's pinned entries", () => {
     void startCore(adapter);
 
     expect(adapter.send({ type: "openEntry", entryId: 7 })).toBeUndefined();
+  });
+
+  it("takes a drifted entry's bound tab back to the entry's URL when the sidebar asks", async () => {
+    const adapter = new FakeAdapter();
+    const core = await startCore(adapter);
+    const space = await core.spaces.create({ name: "Work", color: "blue" });
+    const docs = adapter.browser.add(space.folderId, "Docs", "https://docs.example/");
+    await adapter.send({ type: "openEntry", entryId: docs });
+    const [tabId] = adapter.browser.tabs.open.keys();
+    adapter.browser.tabs.navigate(tabId!, "https://blog.example/post", "A post");
+
+    await adapter.send({ type: "takeBackEntry", entryId: docs });
+
+    expect(adapter.browser.tabs.open.get(tabId!)?.url).toBe("https://docs.example/");
+    await expect(core.pinned.tree()).resolves.toMatchObject({ children: [{ open: true, drifted: false }] });
+  });
+
+  it("leaves a takeBackEntry message without an entry id unanswered", () => {
+    const adapter = new FakeAdapter();
+    void startCore(adapter);
+
+    expect(adapter.send({ type: "takeBackEntry" })).toBeUndefined();
   });
 });

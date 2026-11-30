@@ -111,6 +111,42 @@ describe("a bound tab that navigates away", () => {
   });
 });
 
+describe("taking a drifted entry back", () => {
+  it("navigates its bound tab to the entry's URL and clears the drift at once", async () => {
+    const { pinned, browser, adapter, docs, tabId } = await boundDocs();
+    browser.tabs.navigate(tabId, "https://blog.example/post", "A post");
+    // The tab will report its new page later; the drift clears before that.
+    adapter.tabs.navigate = async (id, url) => void browser.tabs.open.set(id, { ...browser.tabs.open.get(id)!, url });
+
+    await pinned.takeBack(docs);
+
+    expect(browser.tabs.open.get(tabId)?.url).toBe("https://docs.example/guide");
+    expect(browser.tabs.open.size).toBe(1);
+    expect(entry(await pinned.tree(), docs)).toMatchObject({ open: true, drifted: false });
+    expect(browser.storage.get(BINDINGS_KEY)).toMatchObject({
+      bindings: [{ entryId: docs, tabId, url: "https://docs.example/guide" }],
+    });
+  });
+
+  it("refuses an entry that has no bound tab, and opens nothing", async () => {
+    const { pinned, browser, add } = await pinnedStarted();
+    const docs = add("Docs", "https://docs.example/");
+
+    await expect(pinned.takeBack(docs)).rejects.toThrow();
+    expect(browser.tabs.open.size).toBe(0);
+  });
+
+  it("refuses an entry outside the active Space's folder", async () => {
+    const { pinned, spaces, docs, tabId, browser } = await boundDocs();
+    browser.tabs.navigate(tabId, "https://blog.example/post", "A post");
+    const home = await spaces.create({ name: "Home", color: "green" });
+    await spaces.switchTo(home.id);
+
+    await expect(pinned.takeBack(docs)).rejects.toThrow();
+    expect(browser.tabs.open.get(tabId)?.url).toBe("https://blog.example/post");
+  });
+});
+
 describe("a bound tab that redirects while it loads", () => {
   it("has not drifted when only the scheme, query or fragment changed", async () => {
     const { pinned, browser, docs, tabId } = await boundDocs("http://docs.example/guide");

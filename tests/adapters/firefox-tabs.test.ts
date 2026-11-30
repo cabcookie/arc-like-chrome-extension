@@ -122,6 +122,12 @@ describe("the Firefox adapter's tabs", () => {
     expect(browser.windows.update).toHaveBeenCalledWith(3, { focused: true });
   });
 
+  it("navigates a tab to a URL", async () => {
+    await tabs.navigate(7, "https://docs.example/");
+
+    expect(browser.tabs.update).toHaveBeenCalledWith(7, { url: "https://docs.example/" });
+  });
+
   it("gets a tab by id, and none for a closed one", async () => {
     browser.tabs.get.mockResolvedValueOnce(firefoxTab);
     browser.tabs.get.mockRejectedValueOnce(new Error("Invalid tab ID: 8"));
