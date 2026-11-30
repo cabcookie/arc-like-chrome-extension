@@ -21,6 +21,126 @@
         <li><a href="spaces.html">Spaces</a></li>
       </ul>
       <h1>Guided setup</h1>
+      <p>
+        A few of Firefox's own settings give it Arc's layout: tabs on the side, Firefox's tab
+        list out of the way, and this extension's sidebar next to your pages. The guided setup is
+        a page of the extension that walks you through these settings, one step at a time, each
+        with a drawing of Firefox's window.
+      </p>
+
+      <h2>When it opens</h2>
+      <p>
+        The setup page opens once, right after you install the extension, in a new tab: after a
+        fresh install, not after an update.
+      </p>
+      <p>
+        To open it again, type about:addons in the address bar, choose Browse-like-with-Arc, then
+        Preferences (Options on Windows), and click “Open the setup guide”.
+      </p>
+
+      <h2>What it does, and what it doesn't</h2>
+      <p>
+        The page changes none of Firefox's settings itself. It shows where each setting is, and
+        you make each change yourself, in Firefox. You can skip any step: “Next” leads to the
+        next one, and “Skip setup” ends the guide on every screen.
+      </p>
+      <p>
+        Firefox names some settings differently in Firefox 140 ESR and in current Firefox. Where
+        the two differ, the page shows both places.
+      </p>
+
+      <h2>The steps</h2>
+      <p>
+        Stable shows steps 1 to 5. Step 6 shows only in the alpha and the beta, which can be
+        installed beside the stable version.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Step</th>
+            <th>Why</th>
+            <th>Where</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Step">1. Turn on vertical tabs</td>
+            <td data-label="Why">Arc keeps its tabs on the side. Firefox can do the same.</td>
+            <td data-label="Where">
+              Firefox 140 ESR: Settings → General → Browser Layout → Vertical tabs<br />
+              Current Firefox: Settings → Tabs and browsing → Browser layout → Vertical tabs<br />
+              Settings opens from Firefox's menu, the ☰ button at the right of the toolbar. Or
+              right-click the tab bar and choose “Turn on Vertical Tabs”.
+            </td>
+          </tr>
+          <tr>
+            <td data-label="Step">2. Collapse Firefox's tab list</td>
+            <td data-label="Why">
+              Collapsed, Firefox's tab list shows only icons, and this extension's sidebar gets
+              the room.
+            </td>
+            <td data-label="Where">
+              Both versions: Toolbar → Sidebar button, at the left → Collapse sidebar<br />
+              To see the tab list when the pointer is over it, right-click the tab list, choose
+              “Customize Sidebar”, and turn on “Expand sidebar on hover”. Firefox 140 ESR lists it
+              under “Sidebar settings”, current Firefox under “Settings”.
+            </td>
+          </tr>
+          <tr>
+            <td data-label="Step">3. Show the extension in the sidebar</td>
+            <td data-label="Why">
+              Your Spaces, pinned tabs and temporary tabs live in this extension's sidebar.
+            </td>
+            <td data-label="Where">
+              Both versions: Sidebar → the extension's icon, below Firefox's own tools<br />
+              Or: Menu bar → View → Sidebar → Browse-like-with-Arc<br />
+              The alpha and the beta carry their stage after the name, such as
+              “Browse-like-with-Arc Alpha”.
+            </td>
+          </tr>
+          <tr>
+            <td data-label="Step">4. Switch tabs in recently used order</td>
+            <td data-label="Why">
+              Ctrl+Tab then goes back to the tab you used last, as in Arc, and stays inside the
+              active Space. The <a href="shortcuts.html">shortcuts page</a> says more.
+            </td>
+            <td data-label="Where">
+              Firefox 140 ESR: Settings → General → Tabs → Ctrl+Tab cycles through tabs in
+              recently used order<br />
+              Current Firefox: Settings → Tabs and browsing → Tabs → Interaction → Ctrl+Tab cycles
+              through tabs in recently used order
+            </td>
+          </tr>
+          <tr>
+            <td data-label="Step">5. Pin a tab with Firefox's bookmark</td>
+            <td data-label="Why">Bookmark a tab and it becomes a pinned tab of the active Space.</td>
+            <td data-label="Where">
+              Both versions: Keyboard → ⌘D on macOS, Ctrl+D on Windows and Linux<br />
+              Or: Address bar → the star<br />
+              Or: Menu bar → Bookmarks → Bookmark Current Tab…<br />
+              Firefox's panel names the folder “Bookmarks Toolbar”, but the bookmark lands in the
+              Space's folder. To unpin, bookmark a pinned tab again and click “Remove bookmark” in
+              the panel.
+            </td>
+          </tr>
+          <tr>
+            <td data-label="Step">6. Run one channel per Firefox profile (alpha and beta only)</td>
+            <td data-label="Why">
+              Alpha, beta and the stable version all use the same “Spaces” bookmark folder, so
+              only one of them may run in a Firefox profile.
+            </td>
+            <td data-label="Where">
+              Both versions: Address bar → about:addons → Extensions<br />
+              Keep one Browse-like-with-Arc enabled there, and disable or remove the others.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>
+        After the last step, or after “Skip setup”, the page says how to open the guide again.
+        You can close its tab then.
+      </p>
     </main>
   </body>
 </html>
