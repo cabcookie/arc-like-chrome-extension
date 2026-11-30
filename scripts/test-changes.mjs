@@ -69,10 +69,13 @@ export const parseDiff = (diff) => {
   return { removed, added };
 };
 
-/** How far a line opens parentheses, leaving out those inside strings. */
+/** A line with the text of its string literals left out: `it("a")` reads `it("")`. */
+const code = (text) => text.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '""');
+
+/** How far a line's code opens parentheses. */
 const parenDepth = (text) => {
-  const code = text.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '""');
-  return (code.match(/\(/g) ?? []).length - (code.match(/\)/g) ?? []).length;
+  const line = code(text);
+  return (line.match(/\(/g) ?? []).length - (line.match(/\)/g) ?? []).length;
 };
 
 /** The 1-based numbers of the lines that belong to an assertion in `text`. */
@@ -80,9 +83,10 @@ export const assertionLines = (text) => {
   const lines = text.split("\n");
   const inside = new Set();
   for (let i = 0; i < lines.length; i++) {
-    const start = lines[i].search(ASSERTION);
+    const line = code(lines[i]);
+    const start = line.search(ASSERTION);
     if (start === -1) continue;
-    let depth = parenDepth(lines[i].slice(start));
+    let depth = parenDepth(line.slice(start));
     inside.add(i + 1);
     // Until its parentheses close, then through chained `.toBe(…)` lines.
     while (
@@ -125,7 +129,7 @@ export const findTestChanges = (diff, readOld) => {
   const removedTests = inTests(removed);
   const addedTests = inTests(added);
   const addedNames = bag(
-    addedTests.filter(({ text }) => TEST_DECL.test(text)).map(({ text }) => testKey(text)),
+    addedTests.filter(({ text }) => TEST_DECL.test(code(text))).map(({ text }) => testKey(text)),
   );
   const addedLines = bag(addedTests.map(({ text }) => text.trim()));
   const removedLines = bag(removedTests.map(({ text }) => text.trim()));
@@ -137,7 +141,7 @@ export const findTestChanges = (diff, readOld) => {
 
   const changes = [];
   for (const entry of removedTests) {
-    if (TEST_DECL.test(entry.text)) {
+    if (TEST_DECL.test(code(entry.text))) {
       if (!addedNames.take(testKey(entry.text))) {
         changes.push({ ...entry, kind: REMOVES_TEST });
       }
@@ -146,7 +150,7 @@ export const findTestChanges = (diff, readOld) => {
     }
   }
   for (const entry of addedTests) {
-    if (SKIP.test(entry.text) && !removedLines.take(entry.text.trim())) {
+    if (SKIP.test(code(entry.text)) && !removedLines.take(entry.text.trim())) {
       changes.push({ ...entry, kind: SKIPS_TEST });
     }
   }
