@@ -6,6 +6,13 @@ import { visibleWords } from "./sidebar-text";
 // ARC-26: the parts of the sidebar that ARC-22's proposal left out, added to
 // the same mock-up.
 const read = () => readFileSync("docs/design/sidebar.html", "utf8");
+const markdown = () => readFileSync("docs/design/sidebar.md", "utf8");
+
+/** The numbered item `n` under "## Choices this proposal makes" in sidebar.md. */
+const choice = (n: number): string =>
+  (markdown().split(/^## Choices this proposal makes$/m)[1] ?? "")
+    .split(/^(?=\d+\. )/m)
+    .find((item) => item.startsWith(`${n}. `)) ?? "";
 
 /** The HTML of the element that carries `data-state="<state>"`, up to its closing tag. */
 const frame = (html: string, state: string): string => {
@@ -85,5 +92,26 @@ describe("docs/design/sidebar.html, part 2", () => {
     expect(dots.length).toBeGreaterThan(0);
     const palette = Object.values(CONTAINER_COLOURS);
     expect(dots.map((dot) => dot[1]?.toLowerCase()).filter((hex) => !palette.includes(hex ?? ""))).toEqual([]);
+  });
+
+  // ARC-25, option B: deleting a Space deletes its bookmark folder too.
+  it("says in the Delete Space confirmation that the pinned tabs are deleted with the Space", () => {
+    const words = visibleWords(frame(read(), "confirm-delete-space"));
+    expect(words).toContain("Its {count} pinned tabs are deleted with it. You cannot undo this.");
+    expect(words.join(" ")).not.toMatch(/\bstay\b/);
+  });
+
+  it("marks the choice on deleting a Space as decided, with option B", () => {
+    expect(choice(2)).toMatch(/Decided/);
+    expect(choice(2)).toMatch(/ARC-25/);
+    expect(choice(2)).toMatch(/deletes its bookmark folder/);
+  });
+
+  // ARC-24: the first Space after install is "Personal", in blue.
+  it("names the first Space after install Personal, in blue", () => {
+    const html = frame(read(), "empty");
+    expect(visibleWords(html)).toContain("Personal");
+    expect(html).toMatch(/class="space active"[^>]*--c:#37adff/);
+    expect(choice(3)).toMatch(/Decided/);
   });
 });
