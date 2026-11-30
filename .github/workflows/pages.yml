@@ -1,9 +1,11 @@
 # Publishes the website in site/ to GitHub Pages (ARC-7). The site is plain
 # HTML and CSS, so site/ is published as it is, after its tests pass, with
 # the release pages written in at every deploy from the GitHub releases
-# (ARC-8): the alpha update manifest, the newest alpha on the install page
-# and the alpha release notes. It deploys again after every successful Alpha
-# run, so a new alpha reaches the website without a commit to main.
+# (ARC-8, ARC-57): the update manifests of alpha and beta, the newest alpha
+# and beta on the install page, and their release notes. It deploys again
+# after every successful Alpha or Beta run for a push, so a new alpha or beta
+# reaches the website without a commit to main; a Beta dry run on a pull
+# request deploys nothing.
 name: Pages
 
 on:
@@ -17,7 +19,7 @@ on:
       - "scripts/site-check.test.mjs"
       - "scripts/release/**"
   workflow_run:
-    workflows: [Alpha]
+    workflows: [Alpha, Beta]
     types: [completed]
   workflow_dispatch:
 
@@ -32,7 +34,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     environment:
       name: github-pages

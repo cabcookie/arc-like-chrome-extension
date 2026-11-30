@@ -35,6 +35,22 @@ test("the install page has one place per channel", () => {
   }
 });
 
+test("the install page offers the beta next to the alpha, with one line on the difference", () => {
+  const html = read("site/install.html");
+  const beta = html.slice(html.indexOf('<section id="beta">'), html.indexOf('<section id="stable">'));
+  assert.ok(html.indexOf('<section id="alpha">') < html.indexOf('<section id="beta">'));
+  assert.match(beta, /<!-- beta:install -->/);
+  // ARC-57: one sentence on what sets the beta apart from the alpha.
+  assert.match(beta, /<p>\s*The beta is a planned release[^<]*\.\s+The alpha follows every change[^<]*\.\s*<\/p>/);
+});
+
+test("the release notes page has a place for the alpha and for the beta", () => {
+  const html = read("site/release-notes.html");
+  for (const channel of ["alpha", "beta"]) {
+    assert.match(html, new RegExp(`<section id="${channel}">\\s*<h2>[^<]+</h2>\\s*<!-- ${channel}:notes -->`), channel);
+  }
+});
+
 for (const channel of ["alpha", "beta"]) {
   test(`site serves the ${channel} update manifest at updates/${channel}.json`, () => {
     const path = `site/updates/${channel}.json`;

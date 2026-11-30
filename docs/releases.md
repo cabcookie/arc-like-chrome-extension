@@ -1,6 +1,6 @@
 # Releases
 
-The extension ships in three channels (GENESIS.md, "Releases and website"). This page says how the alpha channel works; beta and stable follow later tickets.
+The extension ships in three channels (GENESIS.md, "Releases and website"). This page says how the alpha and the beta channel work, step by step; stable follows a later ticket.
 
 ## Channels
 
@@ -32,7 +32,7 @@ The Alpha workflow (`.github/workflows/alpha.yml`) runs on every push to `main`:
 4. `scripts/release/sign.mjs` signs the build through addons.mozilla.org's unlisted channel, with the secrets `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`.
 5. `gh release create` tags the commit and creates a prerelease with the signed `.xpi` and the notes.
 
-After every successful Alpha run, the Pages workflow deploys the website again. `scripts/release/site.mjs` reads the GitHub releases and writes into a copy of `site/` the alpha update manifest, the newest alpha on the install page (its file under `downloads/`) and the alpha release notes. Nothing is committed back to `main`.
+After every successful Alpha run, the Pages workflow deploys the website again. `scripts/release/site.mjs` reads the GitHub releases and writes into a copy of `site/`, for alpha and beta alike, the channel's update manifest, its newest release on the install page (its file under `downloads/`) and its release notes. Nothing is committed back to `main`.
 
 To see what the signing step would run, without the secrets:
 
@@ -42,3 +42,76 @@ node scripts/release/sign.mjs --dry-run --source-dir .output/firefox-mv3 --artif
 ```
 
 Once X.Y.Z is released as stable, the plan refuses further alphas of it: raise the version in `package.json`.
+
+## A beta for a planned release
+
+A beta is a planned release whose scope is met. pm proposes it, the owner approves it, and pm cuts and tags it (GENESIS.md). The examples use `0.2`; put in the X.Y of the release.
+
+### 1. Cut the release branch
+
+Check that `package.json` on `main` holds the release's plain X.Y.Z, here `0.2.0`, then cut `release/X.Y` from `main`:
+
+```sh
+git fetch origin main
+git switch --create release/0.2 origin/main
+git push --set-upstream origin release/0.2
+```
+
+Then raise the version in `package.json` on `main` to the next release, here `0.3.0`, in a PR of its own, so the alphas go on towards the next release while the beta waits. The alpha plan refuses a version that is released as stable, so `main` must not stay at `0.2.0` once `v0.2.0` exists.
+
+### 2. Write the curated notes
+
+The beta's notes are curated, not generated: an agent writes `release-notes/0.2.md` in a PR against `release/0.2`, and pm merges it. The file holds the notes of the whole X.Y release in Markdown (headings, lists and paragraphs), written for users; the change fragments under `changes/` are its raw material. Each beta of `0.2.x` publishes the file as it stands on the tagged commit, so a later beta updates the same file.
+
+Without the file, or with an empty one, the Beta workflow stops with: `release-notes/0.2.md is missing or empty on release/0.2: write the curated beta notes there`.
+
+### 3. Tag the beta
+
+On the release branch, ask for the next tag and push it:
+
+```sh
+git fetch origin release/0.2 --tags
+git switch release/0.2 && git pull
+node scripts/release/beta.mjs --next     # prints v0.2.0-beta.1
+git tag v0.2.0-beta.1
+git push origin v0.2.0-beta.1
+```
+
+Pushing the tag starts the Beta workflow (`.github/workflows/beta.yml`):
+
+1. `scripts/release/beta.mjs --tag` checks the tag and stops the run, saying why, when the tag is not on `release/0.2`, names another X.Y.Z than `package.json`, skips a number or repeats one, follows a stable `v0.2.0`, or the notes are missing.
+2. The extension is built for the tag, as "Browse-like-with-Arc Beta" with the add-on id `browse-like-with-arc-beta@cabcookie.github.io` and version `0.2.0.1`, and linted with `web-ext lint --self-hosted`.
+3. `scripts/release/sign.mjs` signs the build through addons.mozilla.org's unlisted channel, with the same secrets as the alpha, `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`.
+4. `gh release create` makes a prerelease of the tag with the signed `.xpi` and `release-notes/0.2.md` as its notes.
+
+The Pages workflow then deploys the website again: the beta appears on the install page next to the alpha, in the release notes, and in `updates/beta.json`, from which Firefox updates installed betas on its own. The beta has its own add-on id and its own update manifest, so a beta never updates into the alpha, nor an alpha into the beta.
+
+When the workflow stops before the release, nothing was published. Fix the cause on `release/0.2`, delete the tag and push it again on the fixed commit:
+
+```sh
+git push origin :refs/tags/v0.2.0-beta.1
+git tag --force v0.2.0-beta.1 origin/release/0.2
+git push origin v0.2.0-beta.1
+```
+
+### 4. Fix a beta
+
+A fix lands on `main` first, as every change does: its own ticket, test and change fragment. Then it is brought onto the release branch in a PR against `release/0.2`:
+
+```sh
+git fetch origin release/0.2 main
+git switch --create fix/ARC-123-on-0.2 origin/release/0.2
+git cherry-pick -x <commit of the fix on main>
+```
+
+The same PR updates `release-notes/0.2.md` for the fix. Once pm merges it, pm tags the next beta, `v0.2.0-beta.2`, as in step 3.
+
+### The dry run on pull requests
+
+The Beta workflow also runs on every pull request, without signing: it plans the next beta of `package.json`, builds and lints it, and prints the command `sign.mjs` would run. The secrets appear only in the Sign step, which runs only for a pushed tag, and `web-ext` reads them from the environment, so no step prints them. A Beta dry run never deploys the website. To run the dry run locally:
+
+```sh
+ARC_RELEASE=$(node scripts/release/beta.mjs --next) pnpm build
+pnpm exec web-ext lint --self-hosted --source-dir .output/firefox-mv3
+node scripts/release/sign.mjs --dry-run --source-dir .output/firefox-mv3 --artifacts-dir web-ext-artifacts
+```

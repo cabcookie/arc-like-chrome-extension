@@ -9,7 +9,14 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { CHANNELS } from "./channels.mjs";
-import { alphaReleases, installSection, notesSection, updateManifest, writeSite } from "./site.mjs";
+import {
+  alphaReleases,
+  channelReleases,
+  installSection,
+  notesSection,
+  updateManifest,
+  writeSite,
+} from "./site.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const REPO = "https://github.com/cabcookie/browse-like-with-arc";
@@ -141,6 +148,77 @@ test("writeSite without alphas leaves the update manifest empty and says there i
     await writeSite({ site: join(ROOT, "site"), out, releases: [], download: async () => assert.fail("no download") });
     assert.deepEqual(JSON.parse(readFileSync(join(out, "updates/alpha.json"), "utf8")), { addons: {} });
     assert.match(readFileSync(join(out, "install.html"), "utf8"), /No alpha yet/);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+// The beta channel (ARC-57): the same pages, from the beta releases, under
+// the beta add-on's id, so a beta never updates into the alpha or back.
+
+test("the beta releases are the published beta tags with a signed file, newest first", () => {
+  const releases = [release("v0.1.0-beta.1"), release("v0.1.0-alpha.5"), release("v0.1.1-beta.1"), release("v0.1.0-beta.2")];
+  assert.deepEqual(
+    channelReleases(releases, "beta").map((beta) => beta.tag),
+    ["v0.1.1-beta.1", "v0.1.0-beta.2", "v0.1.0-beta.1"],
+  );
+  assert.deepEqual(
+    channelReleases(releases, "alpha").map((alpha) => alpha.tag),
+    ["v0.1.0-alpha.5"],
+  );
+});
+
+test("the beta update manifest lists only betas, under the beta add-on id", () => {
+  const betas = channelReleases([release("v0.1.0-beta.1"), release("v0.1.0-alpha.1")], "beta");
+  assert.deepEqual(updateManifest(betas, "beta"), {
+    addons: {
+      [CHANNELS.beta.id]: {
+        updates: [
+          {
+            version: "0.1.0.1",
+            update_link: `${REPO}/releases/download/v0.1.0-beta.1/browse-like-with-arc-0.1.0-beta.1.xpi`,
+            update_hash: "sha256:ab12",
+          },
+        ],
+      },
+    },
+  });
+  assert.notEqual(CHANNELS.beta.id, CHANNELS.alpha.id);
+  assert.deepEqual(updateManifest([], "beta"), { addons: {} });
+});
+
+test("the beta install and notes sections name the beta, or say there is none yet", () => {
+  const betas = channelReleases([release("v0.1.0-beta.2")], "beta");
+  const install = installSection(betas[0], "beta");
+  assert.ok(install.includes('href="downloads/browse-like-with-arc-0.1.0-beta.2.xpi"'), install);
+  assert.match(install, /The newest beta is <strong>0\.1\.0-beta\.2<\/strong>/);
+  assert.match(installSection(undefined, "beta"), /No beta yet/);
+  assert.ok(notesSection(betas, "beta").includes('<article id="v0.1.0-beta.2">'));
+  assert.match(notesSection([], "beta"), /No beta yet/);
+});
+
+test("writeSite writes the beta update manifest, install link, notes and file next to the alpha's", async () => {
+  const out = mkdtempSync(join(tmpdir(), "arc-site-"));
+  try {
+    await writeSite({
+      site: join(ROOT, "site"),
+      out,
+      releases: [release("v0.1.0-alpha.3"), release("v0.1.0-beta.1"), release("v0.1.0-beta.2", { body: "### Curated\n\n- Beta notes.\n" })],
+      download: async (url) => Buffer.from(url.slice(url.lastIndexOf("/") + 1)),
+    });
+    const read = (path) => readFileSync(join(out, path), "utf8");
+    const beta = JSON.parse(read("updates/beta.json"));
+    assert.deepEqual(Object.keys(beta.addons), [CHANNELS.beta.id]);
+    assert.deepEqual(beta.addons[CHANNELS.beta.id].updates.map((u) => u.version), ["0.1.0.1", "0.1.0.2"]);
+    assert.deepEqual(Object.keys(JSON.parse(read("updates/alpha.json")).addons), [CHANNELS.alpha.id]);
+    const install = read("install.html");
+    assert.ok(install.includes('href="downloads/browse-like-with-arc-0.1.0-beta.2.xpi"'), install);
+    assert.ok(install.includes('href="downloads/browse-like-with-arc-0.1.0-alpha.3.xpi"'), install);
+    assert.ok(!install.includes("<!-- beta:"));
+    const notes = read("release-notes.html");
+    assert.ok(notes.includes('<article id="v0.1.0-beta.2">') && notes.includes("<li>Beta notes.</li>"), notes);
+    assert.ok(!notes.includes("<!-- beta:"));
+    assert.equal(read("downloads/browse-like-with-arc-0.1.0-beta.2.xpi"), "browse-like-with-arc-0.1.0-beta.2.xpi");
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
