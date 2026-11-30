@@ -114,3 +114,44 @@ describe("folder actions in the sidebar panel, with 500 pinned entries (ARC-48)"
     expect(channel.sent).toEqual([{ type: "deleteFolder", id: "folder-0", confirmed: true }]);
   });
 });
+
+describe("editing a pinned tab in the sidebar panel, with 500 pinned entries (ARC-72)", () => {
+  it(`names a pinned tab in place, and sends the new name, each in under ${BUDGET_MS} ms`, async () => {
+    const { channel, $ } = await render(fiveHundredEntries());
+
+    let start = performance.now();
+    $("[data-id='entry-499'] > .row")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    flushSync();
+    expect(performance.now() - start).toBeLessThan(BUDGET_MS);
+    const field = $<HTMLInputElement>("input.inline-field")!;
+    expect(field.value).toBe("Entry 499");
+
+    start = performance.now();
+    field.value = "Renamed";
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    flushSync();
+    expect(performance.now() - start).toBeLessThan(BUDGET_MS);
+    expect(channel.sent).toEqual([{ type: "editEntry", id: "entry-499", title: "Renamed" }]);
+  });
+
+  it(`opens the Edit pinned tab card from the menu, and sends the change, each in under ${BUDGET_MS} ms`, async () => {
+    const { channel, $, $$ } = await render(fiveHundredEntries());
+
+    let start = performance.now();
+    $("[data-id='entry-499'] > .row")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    flushSync();
+    click($$("[role=menuitem]").find((item) => item.textContent === "Edit pinned tab…"));
+    expect(performance.now() - start).toBeLessThan(BUDGET_MS);
+
+    start = performance.now();
+    const address = $<HTMLInputElement>(".dialog input[aria-label='Address']")!;
+    address.value = "example.com/new";
+    address.dispatchEvent(new Event("input", { bubbles: true }));
+    flushSync();
+    click($$(".dialog button").find((button) => button.textContent === "Save"));
+    expect(performance.now() - start).toBeLessThan(BUDGET_MS);
+    expect(channel.sent).toEqual([
+      { type: "editEntry", id: "entry-499", title: "Entry 499", url: "https://example.com/new" },
+    ]);
+  });
+});

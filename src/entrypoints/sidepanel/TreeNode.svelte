@@ -10,7 +10,9 @@
 
 <script lang="ts">
   import type { PinnedNode } from "../../core/pinned/tree";
+  import { tick } from "svelte";
   import type { Dragging } from "./dragging.svelte";
+  import type { EntryEditing } from "./entry-editing.svelte";
   import Favicon from "./Favicon.svelte";
   import type { FolderEditing } from "./folder-editing.svelte";
   import NameField from "./NameField.svelte";
@@ -25,6 +27,7 @@
     actions,
     dragging,
     editing,
+    entries,
     keys,
   }: {
     node: PinnedNode;
@@ -36,6 +39,8 @@
     dragging: Dragging;
     /** The folder menu, naming and delete: every row of the tree shares them. */
     editing: FolderEditing;
+    /** Naming a pinned tab in place: every row of the tree shares it. */
+    entries: EntryEditing;
     /** The keyboard's focus and moves: every row of the tree shares them. */
     keys: TreeKeys;
   } = $props();
@@ -43,7 +48,23 @@
   // A folder that gets a new folder shows it at once, before the core's state
   // says the folder is open.
   const expanded = $derived(node.kind === "folder" && (!collapsed.has(node.id) || editing.newIn(node.id)));
-  const renaming = $derived(editing.renaming(node.id));
+  const renaming = $derived(node.kind === "folder" ? editing.renaming(node.id) : entries.renaming(node.id));
+  let item: HTMLElement | undefined = $state();
+
+  /** Starts naming this row in place: a double-click or F2 (ARC-72, choice 20). */
+  function rename(): void {
+    if (node.kind === "folder") editing.startRename(node);
+    else entries.startRename(node);
+  }
+
+  /** Once the field is gone, the row takes the focus back, unless the user put it elsewhere. */
+  function named(finish: () => void): void {
+    finish();
+    void tick().then(() => {
+      const focus = document.activeElement;
+      if (!focus || focus === document.body) item?.focus();
+    });
+  }
   const drop = $derived(dragging.placeOn(node.id));
 
   /** A key on the tree item itself, not on one of its buttons, its name field or a row inside it. */
@@ -51,6 +72,18 @@
     if (event.target !== event.currentTarget) return;
     keys.keydown(node.id, event);
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (node.kind === "entry" && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
+      // The menu key or Shift+F10 opens the pinned tab's menu under its row (choice 21).
+      event.preventDefault();
+      const box = event.currentTarget instanceof HTMLElement ? event.currentTarget.getBoundingClientRect() : undefined;
+      entries.openMenu(node, box?.left ?? 0, box?.bottom ?? 0);
+      return;
+    }
+    if (event.key === "F2" && !event.shiftKey) {
+      event.preventDefault();
+      rename();
+      return;
+    }
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       action();
@@ -73,6 +106,7 @@
     role="treeitem"
     aria-expanded={expanded}
     aria-selected="false"
+    bind:this={item}
     tabindex={keys.tabIndex(node.id)}
     onfocus={() => keys.focused(node.id)}
     onkeydown={(event) => keydown(event, toggle)}
@@ -85,6 +119,7 @@
       role="presentation"
       draggable={renaming === undefined}
       onclick={toggle}
+      ondblclick={rename}
       oncontextmenu={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -120,13 +155,17 @@
           </button>
         </span>
       {:else}
-        <NameField value={renaming} onsubmit={(name) => editing.name(name)} oncancel={() => editing.cancelNaming()} />
+        <NameField
+          value={renaming}
+          onsubmit={(name) => named(() => editing.name(name))}
+          oncancel={() => named(() => editing.cancelNaming())}
+        />
       {/if}
     </div>
     {#if expanded}
       <ul role="group">
         {#each node.children as child (child.id)}
-          <TreeNode node={child} {collapsed} {activeTabId} {actions} {dragging} {editing} {keys} />
+          <TreeNode node={child} {collapsed} {activeTabId} {actions} {dragging} {editing} {entries} {keys} />
         {/each}
         {#if editing.newIn(node.id)}<NewFolderRow {editing} />{/if}
       </ul>
@@ -143,6 +182,7 @@
     data-id={node.id}
     role="treeitem"
     aria-selected={active}
+    bind:this={item}
     tabindex={keys.tabIndex(node.id)}
     onfocus={() => keys.focused(node.id)}
     onkeydown={(event) => keydown(event, open)}
@@ -153,8 +193,14 @@
       class:drop-before={drop === "before"}
       class:drop-after={drop === "after"}
       role="presentation"
-      draggable="true"
-      onclick={open}
+      draggable={renaming === undefined}
+      onclick={() => renaming === undefined && open()}
+      ondblclick={rename}
+      oncontextmenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (node.kind === "entry") entries.openMenu(node, event.clientX, event.clientY);
+      }}
       ondragstart={(event) => dragging.start(node.id, event)}
       ondragover={(event) => dragging.over(node.id, { kind: "entry", expanded: false }, event)}
       ondragleave={(event) => dragging.leave(node.id, event)}
@@ -163,13 +209,23 @@
     >
       <Favicon url={node.favIconUrl} title={node.title} />
       {#if node.open}<span class="open-dot"></span>{/if}
-      <span class="title">{node.drifted ? node.current?.title : node.title}</span>
-      {#if node.drifted}
+      {#if renaming !== undefined}
+        <NameField
+          value={renaming}
+          label="Pinned tab name"
+          placeholder=""
+          onsubmit={(name) => named(() => entries.name(name))}
+          oncancel={() => named(() => entries.cancelNaming())}
+        />
+      {:else}
+        <span class="title">{node.drifted ? node.current?.title : node.title}</span>
+      {/if}
+      {#if node.drifted && renaming === undefined}
         <span class="drift-marker" title="Moved away from the pinned page">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4v3.5a2 2 0 0 0 2 2h7" /><path d="M9.5 7l2.5 2.5L9.5 12" /></svg>
         </span>
       {/if}
-      {#if node.open}
+      {#if node.open && renaming === undefined}
         <span class="actions">
           {#if node.drifted}
             <button class="icon-button" title="Back to the pinned page" onclick={only(() => actions.takeBack(node.id))}>

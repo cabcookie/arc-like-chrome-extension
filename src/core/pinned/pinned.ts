@@ -10,6 +10,7 @@ import { BrowserSession } from "../browser-session";
 import type { Spaces } from "../spaces/spaces";
 import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
 import { drifted } from "./drift";
+import { pinnedAddress } from "./entry-address";
 import { pinSpace } from "./pin-filter";
 import { copyContents, deleteCopies, importableFolder, importableFolders, ImportUndos, type ImportFolder } from "./import";
 import { inSpaces, undoable, UNDO_MS, Undos, type RemovedEntry, type Unpin } from "./undo";
@@ -207,6 +208,25 @@ export class Pinned {
     return this.serial(async () => {
       const folder = folderBelow(await this.activeTree(), id);
       await this.adapter.bookmarks.renameFolder(folder.id, title);
+    });
+  }
+
+  /**
+   * Renames a pinned entry of the active Space, and gives it a new URL when
+   * one is given (ARC-72): only this bookmark changes. The URL must be http
+   * or https. Its bound tab stays on its page; when that is another page, the
+   * entry shows as drifted, and takeBack loads the new URL.
+   */
+  editEntry(id: string, changes: { title: string; url?: string }): Promise<void> {
+    return this.serial(async () => {
+      const node = below(await this.activeTree(), id);
+      if (node.kind !== "entry") throw new Error(`${id} is a folder, not a pinned entry`);
+      const title = changes.title.trim();
+      if (title === "") throw new Error("A pinned entry needs a name");
+      if (changes.url === undefined) return this.adapter.bookmarks.updateBookmark(node.id, { title });
+      const url = pinnedAddress(changes.url);
+      if (url === undefined) throw new Error(`${changes.url} is no http or https address`);
+      await this.adapter.bookmarks.updateBookmark(node.id, { title, url });
     });
   }
 
