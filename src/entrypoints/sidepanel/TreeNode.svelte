@@ -12,6 +12,9 @@
   import type { PinnedNode } from "../../core/pinned/tree";
   import type { Dragging } from "./dragging.svelte";
   import Favicon from "./Favicon.svelte";
+  import type { FolderEditing } from "./folder-editing.svelte";
+  import NameField from "./NameField.svelte";
+  import NewFolderRow from "./NewFolderRow.svelte";
   import TreeNode from "./TreeNode.svelte";
 
   let {
@@ -20,6 +23,7 @@
     activeTabId,
     actions,
     dragging,
+    editing,
   }: {
     node: PinnedNode;
     collapsed: ReadonlySet<string>;
@@ -28,9 +32,14 @@
     actions: TreeActions;
     /** The drag of a pinned row, if any: every row of the tree shares it. */
     dragging: Dragging;
+    /** The folder menu, naming and delete: every row of the tree shares them. */
+    editing: FolderEditing;
   } = $props();
 
-  const expanded = $derived(node.kind === "folder" && !collapsed.has(node.id));
+  // A folder that gets a new folder shows it at once, before the core's state
+  // says the folder is open.
+  const expanded = $derived(node.kind === "folder" && (!collapsed.has(node.id) || editing.newIn(node.id)));
+  const renaming = $derived(editing.renaming(node.id));
   const drop = $derived(dragging.placeOn(node.id));
 
   function activate(event: KeyboardEvent, action: () => void) {
@@ -49,7 +58,8 @@
 </script>
 
 {#if node.kind === "folder"}
-  {@const toggle = () => actions.setFolderOpen(node.id, !expanded)}
+  {@const toggle = () => renaming === undefined && actions.setFolderOpen(node.id, !expanded)}
+  {@const folder = node}
   <li class="folder" data-id={node.id} role="treeitem" aria-expanded={expanded} aria-selected="false">
     <div
       class="row"
@@ -57,9 +67,14 @@
       class:drop-after={drop === "after"}
       class:drop-into={drop === "into"}
       role="presentation"
-      draggable="true"
+      draggable={renaming === undefined}
       onclick={toggle}
       onkeydown={(event) => activate(event, toggle)}
+      oncontextmenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        editing.openMenu(folder, event.clientX, event.clientY);
+      }}
       ondragstart={(event) => dragging.start(node.id, event)}
       ondragover={(event) => dragging.over(node.id, { kind: "folder", expanded }, event)}
       ondragleave={(event) => dragging.leave(node.id, event)}
@@ -72,13 +87,33 @@
       <svg class="folder-icon" viewBox="0 0 16 16" aria-hidden="true"
         ><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" /></svg
       >
-      <span class="title">{node.title}</span>
+      {#if renaming === undefined}
+        <span class="title">{node.title}</span>
+        <span class="actions">
+          <button
+            class="icon-button hover-only"
+            title="Folder actions"
+            onclick={(event) => {
+              event.stopPropagation();
+              const box = event.currentTarget.getBoundingClientRect();
+              editing.openMenu(folder, box.right, box.bottom);
+            }}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"
+              ><circle cx="4" cy="8" r=".75" /><circle cx="8" cy="8" r=".75" /><circle cx="12" cy="8" r=".75" /></svg
+            >
+          </button>
+        </span>
+      {:else}
+        <NameField value={renaming} onsubmit={(name) => editing.name(name)} oncancel={() => editing.cancelNaming()} />
+      {/if}
     </div>
     {#if expanded}
       <ul role="group">
         {#each node.children as child (child.id)}
-          <TreeNode node={child} {collapsed} {activeTabId} {actions} {dragging} />
+          <TreeNode node={child} {collapsed} {activeTabId} {actions} {dragging} {editing} />
         {/each}
+        {#if editing.newIn(node.id)}<NewFolderRow {editing} />{/if}
       </ul>
     {/if}
   </li>

@@ -4,7 +4,12 @@
   import type { SidebarChannel, SidebarReport, SidebarRequest } from "../../core/sidebar/channel";
   import type { SidebarState } from "../../core/sidebar/state";
   import { Dragging } from "./dragging.svelte";
+  import ConfirmCard from "./ConfirmCard.svelte";
+  import { FolderEditing } from "./folder-editing.svelte";
+  import { deleteFolderWords } from "./folder-words";
   import Header from "./Header.svelte";
+  import Menu from "./Menu.svelte";
+  import NewFolderRow from "./NewFolderRow.svelte";
   import { reuseUnchanged } from "./reuse";
   import SpaceIcons from "./SpaceIcons.svelte";
   import TemporaryTabs from "./TemporaryTabs.svelte";
@@ -70,6 +75,22 @@
     (move) => void send({ type: "movePinned", ...move }),
   );
 
+  // The folder menu, naming a folder in place, and the delete confirmation.
+  const editing = new FolderEditing(
+    () => current?.pinned,
+    (folderId) => collapsed.has(folderId),
+    (request) => void send(request),
+  );
+
+  const root = $derived(current?.pinned.id ?? "");
+  const newAtTop = $derived(editing.newIn(root));
+
+  /** A right-click in the pinned tabs, not on a folder: a new folder at the top. */
+  function pinnedMenu(event: MouseEvent): void {
+    event.preventDefault();
+    editing.openMenu(undefined, event.clientX, event.clientY);
+  }
+
   async function navigate(text: string): Promise<boolean> {
     if (!activeTab) return false;
     return (await send({ type: "navigateTab", tabId: activeTab.tabId, text })) === true;
@@ -86,27 +107,29 @@
     />
     <div class="space-name">{activeSpace?.name}</div>
     <div class="lists">
-      {#if current.pinned.children.length === 0}
-        <div class="empty-state">
-          <h2>Nothing pinned yet</h2>
-          <p>Press <kbd>{mac ? "⌘D" : "Ctrl+D"}</kbd> on a tab to pin it here. Pinned tabs stay when you close them.</p>
-        </div>
-      {:else}
-        <ul class="tree" role="tree" aria-label="Pinned tabs">
-          {#each current.pinned.children as node (node.id)}
-            <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} {dragging} />
-          {/each}
-        </ul>
-        {@const root = current.pinned.id}
-        <div
-          class="tree-end"
-          class:drop-before={dragging.atEnd()}
-          role="presentation"
-          ondragover={(event) => dragging.overEnd(event)}
-          ondragleave={(event) => dragging.leave(root, event)}
-          ondrop={(event) => dragging.drop(root, event)}
-        ></div>
-      {/if}
+      <div class="pinned" role="presentation" oncontextmenu={pinnedMenu}>
+        {#if current.pinned.children.length === 0 && !newAtTop}
+          <div class="empty-state">
+            <h2>Nothing pinned yet</h2>
+            <p>Press <kbd>{mac ? "⌘D" : "Ctrl+D"}</kbd> on a tab to pin it here. Pinned tabs stay when you close them.</p>
+          </div>
+        {:else}
+          <ul class="tree" role="tree" aria-label="Pinned tabs">
+            {#each current.pinned.children as node (node.id)}
+              <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} {dragging} {editing} />
+            {/each}
+            {#if newAtTop}<NewFolderRow {editing} />{/if}
+          </ul>
+          <div
+            class="tree-end"
+            class:drop-before={dragging.atEnd()}
+            role="presentation"
+            ondragover={(event) => dragging.overEnd(event)}
+            ondragleave={(event) => dragging.leave(root, event)}
+            ondrop={(event) => dragging.drop(root, event)}
+          ></div>
+        {/if}
+      </div>
       <div class="divider" role="separator"></div>
       <TemporaryTabs
         tabs={current.temporary}
@@ -117,6 +140,19 @@
         onclose={(tabId) => void send({ type: "closeTemporaryTab", tabId })}
       />
     </div>
+    {#if editing.menu}
+      <Menu items={editing.items()} x={editing.menu.x} y={editing.menu.y} label="Folder actions" onclose={() => editing.closeMenu()} />
+    {/if}
+    {#if editing.confirming}
+      {@const words = deleteFolderWords(editing.confirming)}
+      <ConfirmCard
+        heading={words.heading}
+        lines={words.lines}
+        confirm="Delete folder"
+        onconfirm={() => editing.confirmDelete()}
+        oncancel={() => editing.cancelDelete()}
+      />
+    {/if}
     {#if undo}
       <UndoBar onundo={undoUnpin} />
     {/if}
