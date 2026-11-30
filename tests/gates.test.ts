@@ -9,10 +9,12 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
 describe("pnpm gates", () => {
   const steps = pkg.scripts.gates?.split(" && ") ?? [];
 
-  it("runs type check, lint, unit tests, the decision log check and the build, in that order", () => {
+  it("runs type check, lint, the repository checks, unit tests, the decision log check and the build, in that order", () => {
     expect(steps).toEqual([
       "pnpm typecheck",
       "pnpm lint",
+      "pnpm repo:file-size",
+      "pnpm repo:test-changes",
       "pnpm test",
       "node scripts/decisions.mjs --check",
       "pnpm build",
@@ -37,6 +39,13 @@ describe("pnpm gates", () => {
   it("runs Vitest and the node --test tests of scripts/", () => {
     expect(pkg.scripts.test).toBe(
       'vitest run && node --test "scripts/**/*.test.mjs"',
+    );
+  });
+
+  it("checks the file size limit and the test changes with the scripts in scripts/", () => {
+    expect(pkg.scripts["repo:file-size"]).toBe("node scripts/file-size.mjs");
+    expect(pkg.scripts["repo:test-changes"]).toBe(
+      "node scripts/test-changes.mjs",
     );
   });
 
