@@ -49,6 +49,12 @@ describe("pnpm gates", () => {
     );
   });
 
+  it("runs the Firefox tests on a fresh build, with their own Vitest config", () => {
+    expect(pkg.scripts["test:firefox"]).toBe(
+      "wxt build && vitest run --config vitest.firefox.config.ts",
+    );
+  });
+
   it("builds the extension with WXT", () => {
     expect(pkg.scripts.build).toBe("wxt build");
   });
