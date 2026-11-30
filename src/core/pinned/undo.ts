@@ -44,8 +44,7 @@ export interface Unpin {
  * unpin always did, or several entries at once.
  */
 export const undoable = (unpin: Unpin): boolean =>
-  unpin.entries.length > 1 ||
-  unpin.entries.some((entry) => entry.bound !== undefined);
+  unpin.entries.length > 1 || unpin.entries.some((entry) => entry.bound !== undefined);
 
 /** The unpins that can still be undone, by their first entry's id. */
 export class Undos {
@@ -54,19 +53,13 @@ export class Undos {
   /** Adds a removed entry to the running burst of its URL, or starts an unpin of its own; returns that unpin. */
   add(entry: RemovedEntry, now: number): Unpin {
     this.drop(now);
-    const running = [...this.unpins.values()].find(
-      (u) => u.entries[0]!.url === entry.url && now - u.last <= BURST_MS,
-    );
+    const running = [...this.unpins.values()].find((u) => u.entries[0]!.url === entry.url && now - u.last <= BURST_MS);
     if (running) {
       running.entries.push(entry);
       running.last = now;
       return running;
     }
-    const unpin: Unpin = {
-      entryId: entry.entryId,
-      entries: [entry],
-      last: now,
-    };
+    const unpin: Unpin = { entryId: entry.entryId, entries: [entry], last: now };
     this.unpins.set(entry.entryId, unpin);
     return unpin;
   }
@@ -83,21 +76,14 @@ export class Undos {
   /** Drops an offered unpin whose time is up, and a burst that ended without being offered. */
   private drop(now: number): void {
     for (const [id, unpin] of this.unpins) {
-      const ended =
-        unpin.until === undefined
-          ? now - unpin.last > BURST_MS
-          : unpin.until < now;
+      const ended = unpin.until === undefined ? now - unpin.last > BURST_MS : unpin.until < now;
       if (ended) this.unpins.delete(id);
     }
   }
 }
 
 /** Whether the folder is one of the Spaces' folders or inside one, below the root folder "Spaces". */
-export function inSpaces(
-  root: BookmarkNode | undefined,
-  spaceFolderIds: string[],
-  folderId: string,
-): boolean {
+export function inSpaces(root: BookmarkNode | undefined, spaceFolderIds: string[], folderId: string): boolean {
   const within = (node: BookmarkNode, inSpace: boolean): boolean => {
     const here = inSpace || spaceFolderIds.includes(node.id);
     if (node.id === folderId) return here;
