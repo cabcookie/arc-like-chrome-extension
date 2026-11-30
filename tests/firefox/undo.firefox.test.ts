@@ -37,11 +37,12 @@ it("shows the undo bar after an unpin, and pins the tab again on Undo", async ()
   await sidebar.evaluate(`browser.bookmarks.remove(${JSON.stringify(bookmark.id)})`);
 
   await expect.poll(() => text(".toast span")).toBe("Unpinned");
-  expect(await count(`[data-tab='${tab.id}']`)).toBe(1);
+  // The report comes at once; the state with the tab among the temporary tabs follows.
+  await expect.poll(() => count(`[data-tab='${tab.id}']`)).toBe(1);
 
   await sidebar.evaluate(`(document.querySelector(".toast button").click(), true)`);
 
   await expect.poll(() => count(".tree .entry.open")).toBe(1);
-  expect(await count(`[data-tab='${tab.id}']`)).toBe(0);
+  await expect.poll(() => count(`[data-tab='${tab.id}']`)).toBe(0);
   expect(await count(".toast")).toBe(0);
 });
