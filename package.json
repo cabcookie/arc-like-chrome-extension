@@ -14,7 +14,9 @@
     "typecheck": "wxt prepare && tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "eslint .",
     "test": "vitest run && node --test \"scripts/**/*.test.mjs\"",
-    "gates": "pnpm typecheck && pnpm lint && pnpm test && node scripts/decisions.mjs --check && pnpm build"
+    "repo:file-size": "node scripts/file-size.mjs",
+    "repo:test-changes": "node scripts/test-changes.mjs",
+    "gates": "pnpm typecheck && pnpm lint && pnpm repo:file-size && pnpm repo:test-changes && pnpm test && node scripts/decisions.mjs --check && pnpm build"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
