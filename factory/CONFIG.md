@@ -23,6 +23,6 @@ The values of this repository's factory. FACTORY.md is copied unchanged between 
 | Daily note                         | Every day at 06:00 Europe/Berlin |
 | Runtime                            | Claude Code cloud environment `arc-like-chrome-extension` |
 | Browsers for tests                 | Firefox (release) at `/opt/firefox/firefox`, installed by the environment's setup script; `web-ext` on the PATH |
-| Release channels                   | Alpha on every product-changing merge to `main`; beta and stable tagged by the owner (GENESIS.md, "Releases and website") |
+| Release channels                   | Alpha on every product-changing merge to `main`; beta and stable tagged by pm after the owner's approval (GENESIS.md, "Releases and website") |
 | Website                            | `site/`, published to GitHub Pages on every merge |
 | Language                           | English for everything durable (tickets, code, comments, docs, decisions); chat follows the owner's language (German) |
