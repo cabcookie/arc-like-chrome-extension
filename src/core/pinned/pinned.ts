@@ -6,9 +6,31 @@ import type { BookmarkNode, BrowserAdapter } from "../adapter";
 import type { Space } from "../spaces/stored";
 import type { Spaces } from "../spaces/spaces";
 import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
-import { findBelow, toPinnedTree, type PinnedEntry, type PinnedFolder } from "./tree";
+import { findBelow, toPinnedTree, type PinnedEntry, type PinnedFolder, type PinnedNode } from "./tree";
 
-const notBuilt = () => Promise.reject(new Error("Not built yet"));
+const outside = (id: string) => new Error(`${id} is not inside the active Space's folder`);
+
+/** The node below the Space's folder; anything else is refused. */
+function below(tree: PinnedFolder, id: string): PinnedNode {
+  const node = findBelow(tree, id);
+  if (!node) throw outside(id);
+  return node;
+}
+
+/** A folder below the Space's folder; the Space's folder itself is refused. */
+function folderBelow(tree: PinnedFolder, id: string): PinnedFolder {
+  const node = below(tree, id);
+  if (node.kind !== "folder") throw new Error(`${id} is an entry, not a folder`);
+  return node;
+}
+
+/** The Space's folder itself or a folder below it. */
+function folderIn(tree: PinnedFolder, id: string): PinnedFolder {
+  return id === tree.id ? tree : folderBelow(tree, id);
+}
+
+const holdsEntries = (folder: PinnedFolder): boolean =>
+  folder.children.some((child) => child.kind === "entry" || holdsEntries(child));
 
 export class Pinned {
   /** The binding of each open entry, by entry id. */
@@ -83,25 +105,47 @@ export class Pinned {
 
   /** Moves an entry or folder to a folder of the active Space, at an index in it. */
   move(id: string, destination: { parentId: string; index?: number }): Promise<void> {
-    void id, destination;
-    return notBuilt();
+    return this.serial(async () => {
+      const tree = await this.activeTree();
+      const node = below(tree, id);
+      const parent = folderIn(tree, destination.parentId);
+      if (node.kind === "folder" && (parent.id === node.id || findBelow(node, parent.id))) {
+        throw new Error("A folder cannot move into itself");
+      }
+      const { index } = destination;
+      await this.adapter.bookmarks.move(id, index === undefined ? { parentId: parent.id } : { parentId: parent.id, index });
+    });
   }
 
-  /** Creates a folder inside the active Space's folder and returns its id. */
+  /** Creates a folder in the active Space's folder or a folder inside it, and returns its id. */
   createFolder(parentId: string, title: string): Promise<string> {
-    void parentId, title;
-    return notBuilt();
+    return this.serial(async () => {
+      const parent = folderIn(await this.activeTree(), parentId);
+      return this.adapter.bookmarks.createFolder(parent.id, title);
+    });
   }
 
+  /** Renames a folder inside the active Space's folder. */
   renameFolder(id: string, title: string): Promise<void> {
-    void id, title;
-    return notBuilt();
+    return this.serial(async () => {
+      const folder = folderBelow(await this.activeTree(), id);
+      await this.adapter.bookmarks.renameFolder(folder.id, title);
+    });
   }
 
-  /** Deletes a folder; one that holds entries only with `confirmed` true. */
-  deleteFolder(id: string, options: { confirmed?: boolean } = {}): Promise<void> {
-    void id, options;
-    return notBuilt();
+  /**
+   * Deletes a folder inside the active Space's folder with everything in it.
+   * A folder that holds entries is deleted only with `confirmed` true: the
+   * extension never deletes bookmarks silently, so the caller asks the user.
+   */
+  deleteFolder(id: string, { confirmed = false }: { confirmed?: boolean } = {}): Promise<void> {
+    return this.serial(async () => {
+      const folder = folderBelow(await this.activeTree(), id);
+      if (holdsEntries(folder) && !confirmed) {
+        throw new Error(`The folder ${id} holds entries; deleting it needs confirmed: true`);
+      }
+      await this.adapter.bookmarks.removeFolderTree(folder.id);
+    });
   }
 
   /** Drops the bindings that match; their entries stay and show as closed. */
@@ -133,6 +177,13 @@ export class Pinned {
       if (changes === this.changes) this.cached = folder;
     }
     return folder && toPinnedTree(folder, (id) => this.bindings.has(id));
+  }
+
+  /** The active Space's folder, read fresh: an action never relies on a stale tree. */
+  private async activeTree(): Promise<PinnedFolder> {
+    const tree = await this.read(this.activeSpace(), { fresh: true });
+    if (!tree) throw new Error("The active Space's folder is gone");
+    return tree;
   }
 
   private activeSpace(): Space {
