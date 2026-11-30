@@ -13,6 +13,13 @@ pnpm build                              # development: no add-on id, the version
 
 Alpha and beta carry an `update_url` to `updates/alpha.json` or `updates/beta.json` on the website; stable updates from addons.mozilla.org. Every build declares that it collects no data.
 
+Firefox ignores `version_name`: its manifest schema has no such key (checked in Firefox 161), so `browser.management.getSelf()` reports no `versionName`, and about:addons shows only the numeric version, `0.1.0.1` for `v0.1.0-alpha.1`. The build still writes `version_name`, for the Chrome port and for the day Firefox reads it; `tests/firefox/release.firefox.test.ts` pins what Firefox reports today and fails when that changes. Until then the stage shows on the website and in the GitHub release, not in Firefox.
+
+`web-ext lint` passes every channel's build without errors. Two warnings are expected and need no fix:
+
+- `UNSAFE_VAR_ASSIGNMENT`: an `innerHTML` assignment inside Svelte's runtime in the sidebar's bundle, not in our code; Svelte only assigns its own compiled templates there.
+- `KEY_FIREFOX_ANDROID_UNSUPPORTED_BY_MIN_VERSION`: `data_collection_permissions` needs a newer Firefox for Android than `strict_min_version` 140; the extension does not target Android.
+
 ## An alpha on every product change
 
 The Alpha workflow (`.github/workflows/alpha.yml`) runs on every push to `main`:
