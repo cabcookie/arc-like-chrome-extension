@@ -2,6 +2,7 @@
 // script and reaches the browser only through a BrowserAdapter.
 
 import type { BrowserAdapter } from "./adapter";
+import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
 import {
   isCoreRequest,
   isCreateSpaceRequest,
@@ -43,6 +44,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     .then(() => Promise.all([pinned.start(), temporaryTabs.start(), adoption.start()]));
 
   adapter.commands.onCommand((name) => {
+    if (name === COPY_URL_COMMAND) return copyUrl(adapter).then(() => undefined);
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
     return ready.then(() => switchToPosition(spaces, position));
