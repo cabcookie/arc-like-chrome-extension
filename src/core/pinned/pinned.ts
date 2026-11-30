@@ -8,6 +8,7 @@ import type { Space } from "../spaces/stored";
 import { BrowserSession } from "../browser-session";
 import type { Spaces } from "../spaces/spaces";
 import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
+import { drifted } from "./drift";
 import { pinSpace } from "./pin-filter";
 import { UNDO_MS, Undos } from "./undo";
 import { findBelow, toPinnedTree, type PinnedEntry, type PinnedFolder, type PinnedNode } from "./tree";
@@ -221,16 +222,21 @@ export class Pinned {
    * Pins the active tab when the new bookmark is of its page (pin-filter.ts):
    * the bookmark moves to the end of the tab's Space's folder, unless it is
    * inside that folder already, and the tab becomes its bound tab, without
-   * reloading. A tab that is bound already keeps its entry.
+   * reloading. A bound tab keeps its entry, unless it drifted to the
+   * bookmark's page: it then moves to the new entry, and its old entry stays,
+   * closed and unchanged (ARC-40).
    */
   private async pin(bookmark: CreatedBookmark): Promise<void> {
     if (this.bindings.has(bookmark.id)) return;
     const tab = await this.adapter.tabs.active();
     const space = pinSpace(bookmark, tab, this.spaces.list(), Date.now());
-    if (!tab || !space || this.isBoundTab(tab.id)) return;
+    if (!tab || !space) return;
+    const old = this.bindingOfTab(tab.id);
+    if (old && !(await this.driftedTo(old, bookmark.url))) return;
     const folder = await this.read(space, { fresh: true });
     if (!folder) return;
     if (!findBelow(folder, bookmark.id)) await this.adapter.bookmarks.move(bookmark.id, { parentId: space.folderId });
+    if (old) this.bindings.delete(old.entryId);
     const binding: Binding = { entryId: bookmark.id, tabId: tab.id, url: bookmark.url, containerId: space.containerId };
     if (tab.title !== undefined) binding.title = tab.title;
     this.bindings.set(bookmark.id, binding);
@@ -291,6 +297,12 @@ export class Pinned {
     if (title !== undefined) followed.title = title;
     this.bindings.set(binding.entryId, followed);
     await this.save();
+  }
+
+  /** Whether the binding's tab drifted from its entry to `url`; a binding whose bookmark is gone has not. */
+  private async driftedTo(binding: Binding, url: string): Promise<boolean> {
+    const entry = await this.adapter.bookmarks.subTree(binding.entryId);
+    return entry?.url !== undefined && drifted(entry.url, url);
   }
 
   private bindingOfTab(tabId: number): Binding | undefined {
