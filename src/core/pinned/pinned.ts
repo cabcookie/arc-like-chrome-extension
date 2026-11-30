@@ -12,6 +12,7 @@ import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
 import { drifted } from "./drift";
 import { pinnedAddress } from "./entry-address";
 import { pinSpace } from "./pin-filter";
+import { TabNames, type NamedEntry, type NamedTab } from "./tab-names";
 import { copyContents, deleteCopies, importableFolder, importableFolders, ImportUndos, type ImportFolder } from "./import";
 import { inSpaces, undoable, UNDO_MS, Undos, type RemovedEntry, type Unpin } from "./undo";
 import { findBelow, toPinnedTree, type PinnedEntry, type PinnedFolder, type PinnedNode } from "./tree";
@@ -64,6 +65,10 @@ export class Pinned {
   private readonly copies = new Set<string>();
   /** While an import or its undo runs, its many bookmark changes tell the listeners once, at its end. */
   private quiet = false;
+  /** The name each bound tab shows as its title (ARC-76). */
+  private readonly names: TabNames;
+  /** Whether a pass that brings the tabs' names in line with their entries waits in the queue. */
+  private renaming = false;
 
   /**
    * Registers the core's listeners at once, so an event that wakes the
@@ -74,10 +79,12 @@ export class Pinned {
     private readonly spaces: Spaces,
   ) {
     this.session = new BrowserSession(adapter);
+    this.names = new TabNames(adapter.tabTitles);
     adapter.bookmarks.onChanged(() => {
       this.changes++;
       this.cached = undefined;
       if (!this.quiet) this.changed();
+      this.renameTabs();
     });
     adapter.bookmarks.onRemoved((removed) => {
       if (removed.url !== undefined || removed.removedIds.some((id) => this.bindings.has(id))) {
@@ -85,7 +92,10 @@ export class Pinned {
       }
     });
     adapter.bookmarks.onCreated((bookmark) => void this.serial(() => this.pin(bookmark)).catch(ignore));
-    adapter.tabs.onRemoved((tabId) => void this.serial(() => this.unbind((b) => b.tabId === tabId)));
+    adapter.tabs.onRemoved((tabId) => {
+      this.names.forget(tabId);
+      void this.serial(() => this.unbind((b) => b.tabId === tabId));
+    });
     adapter.tabs.onUpdated((tab) => void this.serial(() => this.follow(tab)));
   }
 
@@ -107,6 +117,15 @@ export class Pinned {
     for (const listener of this.reportListeners) listener(report);
   }
 
+  /**
+   * The entry's name a bound tab was asked to show as its title (ARC-76), if
+   * any: a tab title equal to it is not the page's own, and the extension's
+   * own lists leave it out.
+   */
+  shownName(tabId: number): string | undefined {
+    return this.names.shownIn(tabId);
+  }
+
   /** Whether the tab is the bound tab of an entry: temporary tabs leave it out. */
   isBoundTab(tabId: number): boolean {
     return this.bindingOfTab(tabId) !== undefined;
@@ -122,10 +141,15 @@ export class Pinned {
         if ((await bookmarks.subTree(binding.entryId))?.kind === "bookmark") kept.push(binding);
       }
       const tabIdsKept = await this.session.tabIdsKept();
-      for (const binding of rebind(kept, await tabs.all(), { tabIdsKept })) {
+      const open = await tabs.all();
+      for (const binding of rebind(kept, open, { tabIdsKept })) {
         this.bindings.set(binding.entryId, binding);
       }
       await this.save();
+      for (const binding of this.bindings.values()) {
+        const tab = open.find((t) => t.id === binding.tabId);
+        if (tab) await this.showName(binding.entryId, tab);
+      }
     });
   }
 
@@ -269,6 +293,7 @@ export class Pinned {
     this.bindings.set(bookmark.id, binding);
     await this.save();
     this.report({ type: "pinned", entryId: bookmark.id, tabId: tab.id });
+    this.names.show(tab, bookmark);
   }
 
   /**
@@ -295,6 +320,7 @@ export class Pinned {
       this.bindings.set(entryId, { entryId, tabId, url, title, containerId: space.containerId });
       await this.save();
       this.report({ type: "pinned", entryId, tabId });
+      this.names.show(tab, { title, url });
       return { entryId };
     });
   }
@@ -336,6 +362,7 @@ export class Pinned {
       this.bindings.set(id, binding);
       await this.save();
       this.report({ type: "pinned", entryId: id, tabId: tab.id });
+      this.names.show(tab, { title, url });
     }
     return id;
   }
@@ -426,17 +453,45 @@ export class Pinned {
   /**
    * Keeps a bound tab's binding on the page it shows: the binding stays, and
    * its last known URL and title follow the tab. The bookmark never changes.
+   * The tab shows its entry's name while it is on the entry's page, and the
+   * binding never takes that name for the page's title.
    */
   private async follow(tab: Tab): Promise<void> {
     if (tab.url === undefined) return;
     const binding = this.bindingOfTab(tab.id);
     if (!binding) return;
-    const title = tab.title ?? binding.title;
+    const own = tab.title === this.names.shownIn(tab.id) ? undefined : tab.title;
+    await this.showName(binding.entryId, tab);
+    const title = own ?? binding.title;
     if (binding.url === tab.url && binding.title === title) return;
     const followed: Binding = { ...binding, url: tab.url };
     if (title !== undefined) followed.title = title;
     this.bindings.set(binding.entryId, followed);
     await this.save();
+  }
+
+  /** Brings a bound tab's title in line with its entry, read fresh (tab-names.ts). */
+  private async showName(entryId: string, tab: NamedTab): Promise<void> {
+    const node = await this.adapter.bookmarks.subTree(entryId);
+    const entry: NamedEntry | undefined = node?.url === undefined ? undefined : { title: node.title, url: node.url };
+    this.names.show(tab, entry);
+  }
+
+  /**
+   * After a bookmark change, shows each bound tab its entry's name as it is
+   * now: a renamed entry's tab takes the new name at once, and a tab whose
+   * entry got another URL gets its page's title back. A burst of changes
+   * runs one pass.
+   */
+  private renameTabs(): void {
+    if (this.renaming) return;
+    this.renaming = true;
+    void this.serial(async () => {
+      this.renaming = false;
+      for (const binding of [...this.bindings.values()]) {
+        await this.showName(binding.entryId, { id: binding.tabId, url: binding.url });
+      }
+    });
   }
 
   /** Whether the binding's tab drifted from its entry to `url`; a binding whose bookmark is gone has not. */
@@ -456,6 +511,7 @@ export class Pinned {
     if (dropped.length === 0) return;
     for (const binding of dropped) this.bindings.delete(binding.entryId);
     await this.save();
+    for (const binding of dropped) this.names.release(binding.tabId);
   }
 
   private async save(): Promise<void> {
