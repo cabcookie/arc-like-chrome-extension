@@ -16,19 +16,23 @@ export class FakeTabList {
   failNextCreate = false;
   private nextId = 1;
 
-  /** Opens a tab, as the user would; listeners hear of it. */
-  add(url: string, containerId: string | undefined, title = url, windowId = 1): OpenTab {
+  /**
+   * Opens a tab, as the user would; listeners hear of it. An active tab is the
+   * one its window shows from the start, as a tab opened with Cmd+T is.
+   */
+  add(url: string, containerId: string | undefined, title = url, windowId = 1, active = false): OpenTab {
     const index = [...this.open.values()].filter((t) => t.windowId === windowId).length;
     const tab: OpenTab = {
       id: this.nextId++,
       windowId,
       index,
-      active: false,
+      active,
       containerId,
       url,
       title,
       favIconUrl: undefined,
     };
+    if (active) for (const other of this.open.values()) if (other.windowId === windowId) other.active = false;
     this.open.set(tab.id, tab);
     for (const listener of this.created) listener({ ...tab });
     return { ...tab };

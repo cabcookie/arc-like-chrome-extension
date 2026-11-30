@@ -16,8 +16,7 @@ describe("adopting a new tab on Firefox's new tab page", () => {
         return create(details);
       };
       browser.add("https://other.example/", work.containerId);
-      const original = browser.add(url, undefined);
-      browser.activate(original.id);
+      const original = browser.add(url, undefined, url, 1, true);
       await settled();
 
       expect(asked).toEqual([
