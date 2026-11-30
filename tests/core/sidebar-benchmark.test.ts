@@ -47,6 +47,27 @@ describe("the sidebar, with 500 pinned entries", () => {
     expect(performance.now() - start).toBeLessThan(BUDGET_MS);
   });
 
+  it(`gives its state with 500 closed entries, each with a kept favicon, in under ${BUDGET_MS} ms (ARC-68)`, async () => {
+    const adapter = new FakeAdapter();
+    const core = await startCore(adapter);
+    const { browser } = adapter;
+    const space = core.spaces.active()!;
+    const entries = Array.from({ length: 500 }, (_, i) =>
+      browser.add(space.folderId, `Entry ${i}`, `https://example.com/${i}`),
+    );
+    const icons = Object.fromEntries(entries.map((id, i) => [id, `data:image/png;base64,${i}${"A".repeat(8000)}`]));
+    browser.storage.set("favicons", { version: 1, icons });
+    browser.restart();
+    const after = new FakeAdapter(browser);
+    await startCore(after);
+
+    const start = performance.now();
+    const state = (await after.send({ type: "sidebarState" })) as { pinned: { children: { favIconUrl?: string }[] } };
+
+    expect(performance.now() - start).toBeLessThan(BUDGET_MS);
+    expect(state.pinned.children.filter((entry) => entry.favIconUrl !== undefined)).toHaveLength(500);
+  });
+
   it(`answers each action with the next state in under ${BUDGET_MS} ms`, async () => {
     const { adapter, sidebar, space, work, folders, entries, tabs } = await fiveHundredEntries();
     const actions: unknown[] = [

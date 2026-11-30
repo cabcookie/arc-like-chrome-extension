@@ -11,7 +11,10 @@ import { spaceInUse } from "./states";
 // core's share is in tests/core/sidebar-benchmark.test.ts.
 const BUDGET_MS = 100;
 
-function fiveHundredEntries(openEntry = -1): SidebarState {
+/** A kept favicon near the size cap (ARC-68), different for each entry. */
+const icon = (i: number) => `data:image/png;base64,${String(i).padStart(8, "0")}${"A".repeat(8000)}`;
+
+function fiveHundredEntries(openEntry = -1, { favicons = false } = {}): SidebarState {
   const entry = (i: number): PinnedEntry => ({
     kind: "entry",
     id: `entry-${i}`,
@@ -20,6 +23,7 @@ function fiveHundredEntries(openEntry = -1): SidebarState {
     open: i === openEntry,
     ...(i === openEntry && { tabId: 1000 + i }),
     drifted: false,
+    ...(favicons && { favIconUrl: icon(i) }),
   });
   const folders: PinnedFolder[] = Array.from({ length: 10 }, (_, f) => ({
     kind: "folder",
@@ -45,6 +49,17 @@ describe("the sidebar panel, with 500 pinned entries", () => {
 
     expect($$(".entry")).toHaveLength(500);
     expect($$(".entry.open")).toHaveLength(1);
+    expect(ms).toBeLessThan(BUDGET_MS);
+  });
+
+  it(`shows 500 closed entries, each with its kept favicon, in under ${BUDGET_MS} ms (ARC-68)`, async () => {
+    const { channel, $$ } = await render(fiveHundredEntries());
+
+    const start = performance.now();
+    channel.push(fiveHundredEntries(-1, { favicons: true }));
+    const ms = performance.now() - start;
+
+    expect($$(".entry.closed img.favicon")).toHaveLength(500);
     expect(ms).toBeLessThan(BUDGET_MS);
   });
 

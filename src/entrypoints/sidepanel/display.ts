@@ -20,9 +20,10 @@ export function editedAddress(url: string | undefined): string {
 }
 
 /**
- * The favicon the sidebar may show. Only an image the tab itself holds, a
- * data: URL, is shown: loading a favicon from the web would be a network call
- * of the extension's own, outside every Space's container (principles 2, 3).
+ * The favicon the sidebar may show. Only a data: image is shown, the tab's
+ * own or the one the core kept for a closed pinned entry (ARC-68): loading a
+ * favicon from the web would be a network call of the extension's own,
+ * outside every Space's container (principles 2, 3).
  */
 export function shownFavicon(url: string | undefined): string | undefined {
   return url?.startsWith("data:image/") ? url : undefined;
