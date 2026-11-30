@@ -9,7 +9,7 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
 describe("pnpm gates", () => {
   const steps = pkg.scripts.gates?.split(" && ") ?? [];
 
-  it("runs type check, lint, the repository checks, unit tests, the decision log check and the build, in that order", () => {
+  it("runs type check, lint, the repository checks, unit tests, the decision log check, the build and the Firefox tests, in that order", () => {
     expect(steps).toEqual([
       "pnpm typecheck",
       "pnpm lint",
@@ -18,6 +18,7 @@ describe("pnpm gates", () => {
       "pnpm test",
       "node scripts/decisions.mjs --check",
       "pnpm build",
+      "pnpm test:firefox",
     ]);
   });
 
@@ -46,6 +47,12 @@ describe("pnpm gates", () => {
     expect(pkg.scripts["repo:file-size"]).toBe("node scripts/file-size.mjs");
     expect(pkg.scripts["repo:test-changes"]).toBe(
       "node scripts/test-changes.mjs",
+    );
+  });
+
+  it("runs the Firefox tests on a fresh build, with their own Vitest config", () => {
+    expect(pkg.scripts["test:firefox"]).toBe(
+      "wxt build && vitest run --config vitest.firefox.config.ts",
     );
   });
 

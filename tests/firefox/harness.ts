@@ -1,0 +1,163 @@
+// The Firefox harness (ARC-3, docs/testing.md): starts the installed Firefox
+// headless in a fresh profile, installs the built extension and lets a test
+// open its pages and run code in them over WebDriver BiDi.
+
+import { spawn, type ChildProcess } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { BiDi } from "./bidi";
+import { EXTENSION_UUID, profilePreferences, withTestId } from "./profile";
+
+/** The Firefox to test with: $FIREFOX, else the one factory/CONFIG.md names. */
+const FIREFOX = process.env.FIREFOX ?? "/opt/firefox/firefox";
+
+/** Where `wxt build` puts the Firefox build. */
+const BUILD = resolve(".output/firefox-mv3");
+
+/** The extension's own pages, as the harness installs it. */
+export const extensionUrl = (path: string) =>
+  `moz-extension://${EXTENSION_UUID}/${path}`;
+
+type EvaluateResult =
+  | { type: "success"; result: { type: string; value?: unknown } }
+  | { type: "exception"; exceptionDetails: { text: string } };
+
+/** A tab in the harness's Firefox. */
+export class Page {
+  constructor(
+    private readonly bidi: BiDi,
+    readonly context: string,
+  ) {}
+
+  /**
+   * Runs a JavaScript expression in the page and returns its value. A promise
+   * is awaited. The value travels as JSON, so it must survive JSON.stringify.
+   */
+  async evaluate<T = unknown>(expression: string): Promise<T> {
+    const outcome = await this.bidi.send<EvaluateResult>("script.evaluate", {
+      target: { context: this.context },
+      expression: `(async () => JSON.stringify(await (${expression})))()`,
+      awaitPromise: true,
+    });
+    if (outcome.type === "exception") {
+      throw new Error(`${expression}: ${outcome.exceptionDetails.text}`);
+    }
+    const json = outcome.result.value;
+    return (typeof json === "string" ? JSON.parse(json) : undefined) as T;
+  }
+
+  /** Closes the tab. */
+  async close(): Promise<void> {
+    await this.bidi.send("browsingContext.close", { context: this.context });
+  }
+}
+
+export interface Firefox {
+  /** The fresh profile this Firefox runs in; removed on close. */
+  readonly profile: string;
+  /** Whether the Firefox process is still running. */
+  readonly running: boolean;
+  /** Opens the extension's sidebar page in a new tab. */
+  openSidebarPage(): Promise<Page>;
+  /** Opens a URL in a new tab: http(s), data: or about:blank. */
+  openTab(url: string): Promise<Page>;
+  /**
+   * Sends a message to the core in the background script, the way the
+   * sidebar does, and returns its answer.
+   */
+  sendToCore(message: unknown): Promise<unknown>;
+  /** Ends the session, stops Firefox and removes the profile. */
+  close(): Promise<void>;
+}
+
+/** Copies the build and gives the copy the harness's add-on id. */
+function prepareExtension(): string {
+  const dir = mkdtempSync(join(tmpdir(), "arc-extension-"));
+  cpSync(BUILD, dir, { recursive: true });
+  const manifest = join(dir, "manifest.json");
+  writeFileSync(manifest, JSON.stringify(withTestId(JSON.parse(readFileSync(manifest, "utf8")))));
+  return dir;
+}
+
+/** Resolves with the WebDriver BiDi URL Firefox prints once it listens. */
+function listeningUrl(process: ChildProcess): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let output = "";
+    process.stderr?.on("data", (chunk: Buffer) => {
+      output += chunk.toString();
+      const match = output.match(/WebDriver BiDi listening on (ws:\/\/\S+)/);
+      if (match) resolve(match[1]!);
+    });
+    process.once("error", reject);
+    process.once("exit", (code) =>
+      reject(new Error(`Firefox exited with ${code} before it listened:\n${output}`)),
+    );
+  });
+}
+
+export async function startFirefox(): Promise<Firefox> {
+  const profile = mkdtempSync(join(tmpdir(), "arc-profile-"));
+  writeFileSync(join(profile, "user.js"), profilePreferences());
+  const extension = prepareExtension();
+
+  const child = spawn(
+    FIREFOX,
+    ["-headless", "-no-remote", "-profile", profile, "--remote-debugging-port", "0", "about:blank"],
+    {
+      stdio: ["ignore", "ignore", "pipe"],
+      // Recent Firefox releases refuse WebDriver navigation to moz-extension://
+      // pages without system access; the harness needs it to open them.
+      env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" },
+    },
+  );
+  const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
+  let running = true;
+  void exited.then(() => (running = false));
+
+  const close = async () => {
+    bidi?.close();
+    if (running) child.kill();
+    await exited;
+    rmSync(profile, { recursive: true, force: true });
+    rmSync(extension, { recursive: true, force: true });
+  };
+
+  let bidi: BiDi | undefined;
+  try {
+    bidi = await BiDi.connect(await listeningUrl(child));
+    await bidi.send("webExtension.install", {
+      extensionData: { type: "path", path: extension },
+    });
+  } catch (error) {
+    await close();
+    throw error;
+  }
+  const session = bidi;
+
+  const openPage = async (url: string) => {
+    const { context } = await session.send<{ context: string }>("browsingContext.create", {
+      type: "tab",
+    });
+    await session.send("browsingContext.navigate", { context, url, wait: "complete" });
+    return new Page(session, context);
+  };
+
+  // One extension page, opened on first use, that carries messages to the core.
+  let messenger: Promise<Page> | undefined;
+
+  return {
+    profile,
+    get running() {
+      return running;
+    },
+    openSidebarPage: () => openPage(extensionUrl("sidepanel.html")),
+    openTab: openPage,
+    async sendToCore(message) {
+      messenger ??= openPage(extensionUrl("sidepanel.html"));
+      const page = await messenger;
+      return page.evaluate(`browser.runtime.sendMessage(${JSON.stringify(message)})`);
+    },
+    close,
+  };
+}
