@@ -1,23 +1,6 @@
 import { defineConfig } from "wxt";
-import { parseTag, type Channel } from "./scripts/release/version.mjs";
-
-/** Where the website lives (factory/CONFIG.md). */
-const SITE = "https://cabcookie.github.io/browse-like-with-arc";
-
-// Each channel is its own add-on, so a channel never updates into another
-// (factory/decisions, ARC-8). Alpha and beta update from the website; stable
-// updates from addons.mozilla.org.
-const CHANNELS: Record<Channel, { id: string; update_url?: string }> = {
-  alpha: {
-    id: "browse-like-with-arc-alpha@cabcookie.github.io",
-    update_url: `${SITE}/updates/alpha.json`,
-  },
-  beta: {
-    id: "browse-like-with-arc-beta@cabcookie.github.io",
-    update_url: `${SITE}/updates/beta.json`,
-  },
-  stable: { id: "browse-like-with-arc@cabcookie.github.io" },
-};
+import { CHANNELS } from "./scripts/release/channels.mjs";
+import { parseTag } from "./scripts/release/version.mjs";
 
 /**
  * The release a build is for: the tag in ARC_RELEASE (v0.1.0-alpha.4), or
@@ -52,6 +35,7 @@ export default defineConfig({
       permissions: [],
       browser_specific_settings: {
         gecko: {
+          // Each channel is its own add-on (scripts/release/channels.mjs).
           ...(current && CHANNELS[current.channel]),
           strict_min_version: "140.0",
           // Nothing leaves the device (GENESIS.md, principle 3).
