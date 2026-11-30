@@ -9,7 +9,7 @@ import { FakeAdapter } from "./fake-browser";
 export async function tabsStarted({
   adapter = new FakeAdapter(),
   bound = new Set<number>() as BoundTabIds,
-  before = (_adapter: FakeAdapter) => {},
+  before = (() => {}) as (adapter: FakeAdapter) => void,
 } = {}) {
   const spaces = new Spaces(adapter);
   await spaces.start();

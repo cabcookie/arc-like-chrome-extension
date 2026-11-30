@@ -9,7 +9,7 @@ import { FakeAdapter } from "./fake-browser";
 export async function adoptionStarted({
   adapter = new FakeAdapter(),
   noSpace = false,
-  before = (_adapter: FakeAdapter) => {},
+  before = (() => {}) as (adapter: FakeAdapter) => void,
 } = {}) {
   const spaces = new Spaces(adapter);
   await spaces.start();
