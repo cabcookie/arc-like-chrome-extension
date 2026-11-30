@@ -1,8 +1,9 @@
 // A pinned tab's name as its page's title (ARC-76), with `scripting` and the
 // host permission `<all_urls>` the owner approved in ARC-75. The script runs
-// in the bound tab's top page only, and gets the entry's name and nothing else.
+// in the bound tab's top page only, and gets the entry's name and the page's
+// own title the core kept, and nothing else.
 
-import type { TabTitleAdapter } from "../../core/adapter";
+import type { ShownName, TabTitleAdapter } from "../../core/adapter";
 import { firefox } from "./firefox";
 import { nameInPage, restoreInPage } from "./page-title";
 
@@ -15,11 +16,16 @@ import { nameInPage, restoreInPage } from "./page-title";
 const refused = () => undefined;
 
 export class FirefoxTabTitles implements TabTitleAdapter {
-  async name(tabId: number, name: string): Promise<void> {
-    await firefox.scripting.executeScript({ target: { tabId }, func: nameInPage, args: [name] }).then(refused, refused);
+  async name(tabId: number, name: string, ownTitle?: string): Promise<void> {
+    const args: [string] | [string, string] = ownTitle === undefined ? [name] : [name, ownTitle];
+    await firefox.scripting.executeScript({ target: { tabId }, func: nameInPage, args }).then(refused, refused);
   }
 
-  async restore(tabId: number): Promise<void> {
-    await firefox.scripting.executeScript({ target: { tabId }, func: restoreInPage }).then(refused, refused);
+  async restore(tabId: number, shown?: ShownName): Promise<void> {
+    const target = { tabId };
+    const run = shown
+      ? firefox.scripting.executeScript({ target, func: restoreInPage, args: [shown.name, shown.ownTitle] })
+      : firefox.scripting.executeScript({ target, func: restoreInPage });
+    await run.then(refused, refused);
   }
 }

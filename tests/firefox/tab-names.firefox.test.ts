@@ -153,3 +153,17 @@ it("leaves an about: page alone, and nothing breaks", async () => {
   expect(await labels()).not.toContain("Blank entry");
   expect(await firefox.sendToCore({ type: "getState" })).toEqual({ name: "Browse-like-with-Arc" });
 });
+
+// Last in this file: the reload closes the extension's pages, the sidebar page included.
+it("gives the page its own title back on a drift after the extension reloaded (ARC-77)", async () => {
+  const { tabId } = await openPinned("Reload", "Reloaded session", `${origin}/chat`);
+  await expect.poll(() => titleOf(tabId), { timeout: 5000 }).toBe("Reloaded session");
+
+  await firefox.reloadExtension();
+  sidebar = await firefox.openSidebarPage();
+  expect(await titleOf(tabId)).toBe("Reloaded session");
+
+  await inPage(tabId, `history.pushState(null, "", "/other")`);
+
+  await expect.poll(() => titleOf(tabId), { timeout: 2000 }).toBe("Claude Code");
+});

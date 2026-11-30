@@ -77,6 +77,55 @@ describe("the name in the page", () => {
   });
 });
 
+describe("after the extension reloaded (ARC-77)", () => {
+  // The old script's state is gone with the old extension; the page still shows the name.
+  beforeEach(() => {
+    document.title = "ARC-76 session";
+  });
+
+  it("takes the page's own title the core kept, and gives it back on a restore", () => {
+    nameInPage("ARC-76 session", "Claude Code");
+    expect(document.title).toBe("ARC-76 session");
+
+    restoreInPage();
+
+    expect(document.title).toBe("Claude Code");
+  });
+
+  it("takes a title the page sets later over the kept one", async () => {
+    nameInPage("ARC-76 session", "Claude Code");
+    document.title = "(1) Claude Code";
+    await settled();
+
+    restoreInPage();
+
+    expect(document.title).toBe("(1) Claude Code");
+  });
+
+  it("gives a page whose script's state is gone the kept title back on a restore that names what it shows", () => {
+    restoreInPage("ARC-76 session", "Claude Code");
+
+    expect(document.title).toBe("Claude Code");
+  });
+
+  it("leaves a page whose script's state is gone as it is when it shows another title", () => {
+    document.title = "Pull request #12";
+
+    restoreInPage("ARC-76 session", "Claude Code");
+
+    expect(document.title).toBe("Pull request #12");
+  });
+
+  it("ignores the kept title on a page that shows its own title", () => {
+    document.title = "Pull request #12";
+    nameInPage("ARC-76 session", "Claude Code");
+
+    restoreInPage();
+
+    expect(document.title).toBe("Pull request #12");
+  });
+});
+
 describe("a page that fights back", () => {
   it("keeps its own title: after 20 re-sets within one second the script stops", async () => {
     const own = new MutationObserver(() => {
