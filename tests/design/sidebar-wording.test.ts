@@ -33,6 +33,17 @@ describe("visibleWords", () => {
   });
 });
 
+describe("tableWords", () => {
+  it("reads only the table under \"## Every word\"", () => {
+    const markdown = [
+      "| Frame | What |", "| --- | --- |", "| A | B |", "",
+      "## Every word", "", "| Words | Where |", "| --- | --- |", "| `Undo` | Unpin bar |", "",
+      "## Later", "| X | Y |",
+    ].join("\n");
+    expect(tableWords(markdown)).toEqual([{ word: "Undo", where: "Unpin bar" }]);
+  });
+});
+
 describe("docs/design/sidebar.md", () => {
   it("exists", () => {
     expect(existsSync(markdownPath)).toBe(true);

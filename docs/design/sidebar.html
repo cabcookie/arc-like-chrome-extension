@@ -135,7 +135,8 @@
   .open-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text-muted); margin-inline-start: -4px; }
   /* A drifted entry: the new page's title, in italics, with the drift marker. */
   .entry.drifted .title { font-style: italic; }
-  .drift-marker { color: var(--accent); width: 14px; height: 14px; }
+  .drift-marker { display: grid; color: var(--accent); }
+  .drift-marker svg { width: 14px; height: 14px; }
 
   .divider { height: 1px; margin: 8px 6px; background: var(--line); }
   .new-tab { width: 100%; color: var(--text-muted); }
@@ -249,7 +250,7 @@
               <ul>
                 <li class="entry drifted" data-state="entry-drifted">
                   <div class="row"><span class="favicon" data-sample style="--c:#d0573b">B</span><span class="open-dot"></span><span class="title" data-sample>Bugzilla 1873654 – Sidebar width</span>
-                    <svg class="drift-marker" viewBox="0 0 16 16" role="img" aria-label="Moved away from the pinned page"><path d="M3 4v3.5a2 2 0 0 0 2 2h7"/><path d="M9.5 7l2.5 2.5L9.5 12"/></svg>
+                    <span class="drift-marker" title="Moved away from the pinned page"><svg viewBox="0 0 16 16"><path d="M3 4v3.5a2 2 0 0 0 2 2h7"/><path d="M9.5 7l2.5 2.5L9.5 12"/></svg></span>
                     <span class="actions"><button class="icon-button" title="Back to the pinned page"><svg viewBox="0 0 16 16"><path d="M6 4L3 7l3 3"/><path d="M3 7h6.5a3.5 3.5 0 0 1 0 7H8"/></svg></button></span></div>
                 </li>
                 <li class="entry closed">

@@ -73,9 +73,10 @@ export const visibleWords = (html: string): string[] => {
   return words;
 };
 
-/** The first cell of every row in the wording table of docs/design/sidebar.md. */
+/** The words and places in the table under "## Every word" in docs/design/sidebar.md. */
 export const tableWords = (markdown: string): { word: string; where: string }[] =>
-  markdown
+  (markdown.split(/^## Every word$/m)[1] ?? "")
+    .split(/^## /m)[0]
     .split("\n")
     .filter((line) => line.startsWith("|") && !/^\|\s*-/.test(line))
     .slice(1)
