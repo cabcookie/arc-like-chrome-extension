@@ -76,6 +76,24 @@ export class Spaces {
     await this.save();
   }
 
+  /**
+   * Deletes a Space and its container. Its bookmark folder stays unless
+   * `deleteFolder` is true: the extension never deletes bookmarks silently, so
+   * the caller asks the user first.
+   */
+  async delete(id: string, { deleteFolder = false }: { deleteFolder?: boolean } = {}): Promise<void> {
+    const layout = this.state();
+    const space = this.find(id);
+    const { containers, bookmarks } = this.adapter;
+    if (await containers.exists(space.containerId)) await containers.remove(space.containerId);
+    if (deleteFolder && (await bookmarks.folderExists(space.folderId))) {
+      await bookmarks.removeFolderTree(space.folderId);
+    }
+    layout.spaces = layout.spaces.filter((s) => s.id !== id);
+    if (layout.activeSpaceId === id) layout.activeSpaceId = this.list()[0]?.id;
+    await this.save();
+  }
+
   /** Makes another Space the active one. */
   async switchTo(id: string): Promise<void> {
     this.find(id);
