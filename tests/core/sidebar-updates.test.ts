@@ -72,6 +72,16 @@ describe("the sidebar's updates", () => {
     expect(last(sidebar).state.activeSpaceId).toBe(work.id);
   });
 
+  it("sends the state again after a Space key switched Space", async () => {
+    const { browser, core, sidebar } = await connected();
+    const work = await core.spaces.create({ name: "Work", color: "green" });
+
+    await browser.pressCommand("switch-space-2");
+    await settled();
+
+    expect(last(sidebar).state.activeSpaceId).toBe(work.id);
+  });
+
   it("sends the state again after an entry's tab opens and closes", async () => {
     const { adapter, browser, sidebar, space } = await connected();
     const docs = browser.add(space.folderId, "Docs", "https://docs.example/");
