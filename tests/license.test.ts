@@ -46,6 +46,6 @@ describe("licence", () => {
     const license = JSON.parse(read("package.json")).license as string;
     const heading = HEADINGS[license];
     expect(heading, `no known licence heading for "${license}"`).toBeDefined();
-    expect(firstLines(read("LICENSE"))).toMatch(heading);
+    expect(firstLines(read("LICENSE"))).toMatch(heading as RegExp);
   });
 });
