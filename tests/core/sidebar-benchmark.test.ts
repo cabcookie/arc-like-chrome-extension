@@ -68,6 +68,31 @@ describe("the sidebar, with 500 pinned entries", () => {
     expect(state.pinned.children.filter((entry) => entry.favIconUrl !== undefined)).toHaveLength(500);
   });
 
+  it(`gives its state in under ${BUDGET_MS} ms once 500 open entries' large favicons are scaled down (ARC-71)`, async () => {
+    const adapter = new FakeAdapter();
+    const core = await startCore(adapter);
+    const { browser } = adapter;
+    const space = core.spaces.active()!;
+    const entries = Array.from({ length: 500 }, (_, i) =>
+      browser.add(space.folderId, `Entry ${i}`, `https://example.com/${i}`),
+    );
+    for (const [i, id] of entries.entries()) {
+      await core.pinned.open(id);
+      const tabId = [...browser.tabs.open.keys()].at(-1)!;
+      const large = `data:image/png;base64,${i}${"L".repeat(9000)}`;
+      browser.decodable.set(large, `data:image/png;base64,${i}${"S".repeat(4000)}`);
+      browser.tabList.update(tabId, { favIconUrl: large });
+    }
+    for (let i = 0; i < 20; i++) await settled();
+
+    const start = performance.now();
+    await adapter.send({ type: "sidebarState" });
+
+    expect(performance.now() - start).toBeLessThan(BUDGET_MS);
+    expect(browser.scaledDown).toHaveLength(500);
+    expect(Object.keys((browser.storage.get("favicons") as { icons: object }).icons)).toHaveLength(500);
+  });
+
   it(`answers each action with the next state in under ${BUDGET_MS} ms`, async () => {
     const { adapter, sidebar, space, work, folders, entries, tabs } = await fiveHundredEntries();
     const actions: unknown[] = [

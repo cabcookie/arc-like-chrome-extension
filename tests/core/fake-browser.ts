@@ -77,6 +77,13 @@ export class FakeBrowser {
   clipboardRefuses = false;
   /** Every search the extension ran with the default engine, oldest first. */
   searches: { tabId: number; text: string }[] = [];
+  /**
+   * The images the browser can decode, by data: URL, each with what scaling it
+   * down gives; scaling any other image fails.
+   */
+  decodable = new Map<string, string>();
+  /** Every image the extension asked to scale down, oldest first. */
+  scaledDown: { url: string; size: number }[] = [];
   separators = new Set<string>();
   /** Each node's place among its siblings: they are listed by it. */
   private positions = new Map<string, number>();
@@ -417,6 +424,12 @@ export class FakeAdapter implements BrowserAdapter {
   readonly copyUrl: CopyUrlAdapter;
   readonly tabVisibility: TabVisibilityAdapter;
   readonly search: SearchAdapter;
+  readonly images = {
+    scaleDown: async (url: string, size: number): Promise<string | undefined> => {
+      this.browser.scaledDown.push({ url, size });
+      return this.browser.decodable.get(url);
+    },
+  };
 
   constructor(readonly browser = new FakeBrowser()) {
     this.containers = new FakeContainers(browser);

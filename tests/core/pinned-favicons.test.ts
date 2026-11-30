@@ -82,7 +82,7 @@ describe("a closed pinned entry's favicon", () => {
     expect(browser.storage.get(FAVICONS_KEY)).toBeUndefined();
   });
 
-  it(`is not kept when it is longer than ${FAVICON_MAX_LENGTH} characters`, async () => {
+  it(`is not kept when it is longer than ${FAVICON_MAX_LENGTH} characters and Firefox cannot decode it`, async () => {
     const { browser, openWith, shown } = await withEntry();
     const big = `data:image/png;base64,${"A".repeat(FAVICON_MAX_LENGTH)}`;
     const tabId = await openWith(big);
