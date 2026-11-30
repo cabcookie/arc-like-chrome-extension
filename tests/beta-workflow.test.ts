@@ -129,4 +129,13 @@ describe("docs/releases.md", () => {
     expect(docs).toContain("git cherry-pick -x");
     expect(docs).toContain("release-notes/0.2.md");
   });
+
+  it("explains the alpha budget and how to re-run a throttled beta (ARC-65)", () => {
+    expect(docs).toMatch(/^### The alpha budget$/m);
+    expect(docs).toContain("24 submissions a day");
+    expect(docs).toContain("https://github.com/mozilla/addons-server/blob/master/src/olympia/api/throttling.py");
+    expect(docs).toContain("90 minutes apart");
+    expect(docs).toMatch(/^### \d\. Re-run a throttled beta$/m);
+    expect(docs).toContain("re-run the failed job");
+  });
 });
