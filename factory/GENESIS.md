@@ -1,7 +1,5 @@
 # GENESIS.md — Arc-like browser extension
 
-> **Status: draft (2026-11-30).** The owner and Claude are working through the open questions at the end. The editable source during this interview is the owner's Claude doc "GENESIS.md – Arc-like Browser Extension"; this file is replaced with the final text when the interview is done. pm writes no tickets from it until then.
-
 You are a senior browser-extension engineer. You build a Firefox extension (Chrome later) that brings the Arc browser's sidebar workflow to Firefox before Arc is discontinued on 2026-12-22. This file is the human-written source of truth: read it before every task, and when a requirement conflicts with the principles, follow the principles and flag the conflict.
 
 ## Mission and audience
@@ -9,9 +7,9 @@ You are a senior browser-extension engineer. You build a Firefox extension (Chro
 Arc is discontinued on 2026-12-22. Its users lose a sidebar that merges bookmarks and tabs into one list, and Spaces that keep work and private life apart. This extension gives them that workflow in Firefox, with nothing but a browser extension to install.
 
 - **Who it is for:** people who used Arc every day and move to Firefox. They know Arc's vocabulary (Spaces, pinned tabs, today tabs) but not WebExtension limits. Assume they never open `about:config`.
-- **Working name:** Arc-like (open question 1).
+- **Name:** Browse-like-with-Arc.
 - **Success:** the owner uses it as the daily driver in Firefox, with every requirement marked Must working, before Chrome work starts.
-- **Not the goal:** a pixel copy of Arc, Arc's own art, name or brand, or features beyond the nine requirements below without the owner's go.
+- **Not the goal:** a pixel copy of Arc, Arc's own art, name or brand, or features beyond the requirements below without the owner's go.
 
 ## Principles, in priority order
 
@@ -67,20 +65,26 @@ Each requirement becomes one or more Linear projects. Must = needed before the F
 | 5 | Option+click opens a link in a split pair; a split pair can be pinned | Could | Unclear: no extension API for split view; spike |
 | 6 | Sidebar header: URL field, copy URL, reload, other extensions' buttons | Should | Partly: other extensions' buttons cannot be shown by an extension |
 | 7 | Cmd+Shift+C copies the current URL | Must | Likely: conflicts with Firefox's inspector shortcut; spike |
-| 8 | Tab switching by recent use, not sidebar order | Should | Partly: macOS owns Cmd+Tab; see constraints |
+| 8 | Tab switching by recent use, not sidebar order | Should | Likely: Ctrl+Tab is Firefox's own key and may be reserved; Firefox's built-in recent-order setting is the fallback; spike |
 | 9 | Spaces with fully isolated session data | Must | Yes: `contextualIdentities` (containers) |
+| 10 | Command bar: a Spotlight-like search over the active Space's bookmarks, tabs and history, opened with Cmd+T or Cmd+L | Could | Likely: a popup or extension window with bookmarks, tabs and history search; Cmd+T and Cmd+L may be reserved by Firefox, and history is shared across containers; spike |
+| 11 | Temporary tabs unused for 7 days close on their own | Could | Yes: `tabs` (`lastAccessed`) and `alarms` |
+| 12 | Guided setup page after install for the Arc look, using Firefox's own settings | Should | Yes: `runtime.onInstalled` and an extension page; it changes no settings itself |
 
 ### Acceptance criteria
 
-1. **Bookmark sidebar.** The sidebar lists the active Space's bookmark folder as a tree; folders expand and collapse and keep that state. Clicking an entry opens it as its bound tab, or focuses the bound tab when it is already open. Cmd+W closes the bound tab; the entry stays and shows as closed. Entries can be reordered and moved between folders by drag and drop.
+1. **Bookmark sidebar.** The sidebar lists the active Space's bookmark folder as a tree; folders expand and collapse and keep that state. Clicking an entry opens it as its bound tab, or focuses the bound tab when it is already open. Cmd+W closes the bound tab; the entry stays and shows as closed. Entries can be reordered and moved between folders by drag and drop. The user creates, renames and deletes folders in the sidebar too, not only in Firefox's bookmark manager; deleting a folder that holds entries asks first.
 2. **Temporary tabs.** Every tab in the Space's container that is not a bound tab is listed below the pinned entries, newest at the top, with favicon and title. Closing it removes it from the list. Cmd+T opens a new temporary tab in the active Space.
-3. **Pin with Cmd+D.** Cmd+D on a temporary tab creates a bookmark in the Space's folder and turns the tab into its bound tab; it moves from the lower to the upper list without reloading. On a bound tab, Cmd+D does nothing (or unpins after a confirmation; open question 4). Native pinning is never used.
-4. **Drift.** When a bound tab navigates to another URL, its entry shows the new page's title with a drift marker and a "back to pinned URL" action. No new sidebar entry appears. Cmd+click and middle-click still open a temporary tab. Clicking a drifted entry returns it to the pinned URL (open question 5).
-5. **Split pair.** Option+click on a link shows the link next to the current page in the same window. A split pair can be pinned as one entry that restores both pages. If the spike shows no supported way, the owner decides on a fallback.
+3. **Pin with Cmd+D.** Cmd+D on a temporary tab creates a bookmark in the Space's folder and turns the tab into its bound tab; it moves from the lower to the upper list without reloading. On a bound tab, Cmd+D unpins it: its bookmark is deleted, the tab moves to the temporary tabs, and the sidebar offers a short undo instead of a confirmation dialog. Native pinning is never used.
+4. **Drift.** When a bound tab navigates to another URL, its entry shows the new page's title with a drift marker and a "back to pinned URL" action. No new sidebar entry appears. Cmd+click and middle-click still open a temporary tab. Clicking a drifted entry focuses its tab; a small button on the entry takes the tab back to the pinned URL.
+5. **Split pair.** Option+click on a link shows the link next to the current page in the same window. A split pair can be pinned as one entry that restores both pages. If the spike shows no supported way, the fallback is two tiled windows: Option+click opens the link in a second window of the same Space, and the extension places both windows side by side on the screen. A pinned split pair then restores both windows, tiled.
 6. **Sidebar header.** The top of the sidebar shows the current URL in a text field, a copy button and a reload button. Editing the field and pressing Enter navigates the tab. Other extensions' buttons stay in Firefox's toolbar (platform limit).
 7. **Copy URL.** Cmd+Shift+C copies the active tab's URL to the clipboard and shows a short confirmation in the sidebar.
-8. **Recent-use switching.** A shortcut cycles through the active Space's tabs in most-recently-used order, holding the modifier to keep going, like Arc's Ctrl+Tab.
-9. **Spaces.** The user creates, renames, colours, reorders and deletes Spaces. Each Space has its own container and bookmark folder. Every tab opened from a Space opens in its container. Switching Space switches the sidebar to that Space's entries and tabs. Logging in to a site in one Space leaves every other Space logged out. Deleting a Space asks first and never deletes its bookmarks silently.
+8. **Recent-use switching.** Ctrl+Tab cycles through the active Space's tabs in most-recently-used order, holding Ctrl to keep going, as in Arc. Firefox's built-in recent-order setting cycles through all tabs of the window, not one Space's; it is the fallback if the extension cannot take Ctrl+Tab.
+9. **Spaces.** The user creates, renames, colours, reorders and deletes Spaces. Each Space has its own container and bookmark folder. Every tab opened from a Space opens in its container. The user switches Space with the Space icons at the bottom of the sidebar or with Ctrl+1…9; switching shows that Space's entries and tabs. Logging in to a site in one Space leaves every other Space logged out. Deleting a Space asks first and never deletes its bookmarks silently. Each Space's folder lives under a root folder "Spaces" in Other Bookmarks; bookmarks outside it stay untouched, and the user can import an existing folder into a Space on request. A tab that opens outside any Space (a link from another app lands in Firefox's default container) is adopted by the active Space: the extension reopens it once in that Space's container and closes the original. A setting turns this off.
+10. **Command bar.** A shortcut opens a centred search field over the page, like Arc's Cmd+T and Cmd+L. Typing searches the active Space only: its pinned entries, its open tabs and the pages visited in its container. Enter opens the result (an open tab is focused instead of opened twice); text that is no match opens as a web search or URL in a new temporary tab. Firefox shares history across containers, so the extension keeps its own list of URLs visited per Space, stored locally. Reading history needs the `history` permission, which the owner approves.
+11. **Temporary tab clean-up.** A temporary tab that has not been used for 7 days closes on its own, as Arc's archiving did. The user can set the period (12 hours, 24 hours, 7 days) or turn it off. Bound tabs and their pinned entries are never closed or removed by it. Closed tabs stay reachable through Firefox's own Recently Closed list.
+12. **Guided setup.** After install, the extension opens a setup page that walks through Firefox's own settings, one step at a time with pictures: vertical tabs on, the tab list collapsed, the sidebar showing the extension. The page changes no setting itself, can be skipped, and can be reopened from the extension's settings. A macOS helper app that applies `userChrome.css` with one click and undoes it with another is a later project, after the Firefox release.
 
 ## Platform constraints
 
@@ -88,10 +92,10 @@ An extension can add a sidebar and react to tabs and bookmarks, but it cannot re
 
 | Limit | Affects | Plan |
 | --- | --- | --- |
-| The native tab strip and URL bar cannot be hidden by an extension | 1, 2, 6 | Document Firefox's own vertical tabs with the tab list collapsed, and optional `userChrome.css` for power users. Never required. |
+| The native tab strip and URL bar cannot be hidden by an extension | 1, 2, 6 | A guided setup page (requirement 12) walks the user through Firefox's own vertical tabs with the tab list collapsed. A signed macOS helper app that sets `userChrome.css` may follow after the release. Never required. |
 | Cmd+D and Cmd+Shift+C are Firefox shortcuts; overriding them through `commands` may be refused (to verify) | 3, 7 | First try `commands`. Fallback for Cmd+D: react to `bookmarks.onCreated` for the active tab and move the bookmark into the Space folder. Fallback for copy: another default key the user can rebind. |
-| macOS keeps Cmd+Tab for switching apps; no extension can receive it | 8 | Use Ctrl+Tab (Arc's own key for this). Firefox also has a built-in "Ctrl+Tab cycles through tabs in recently used order" setting. |
-| No WebExtension API for split view (to verify against current Firefox releases) | 5 | Spike. Without an API the owner chooses: drop it, a side-by-side page inside the extension, or two windows tiled. |
+| Ctrl+Tab is Firefox's own tab-switching key; overriding it through `commands` may be refused (to verify) | 8 | Use Ctrl+Tab (Arc's own key for this). Firefox also has a built-in "Ctrl+Tab cycles through tabs in recently used order" setting. |
+| No WebExtension API for split view (to verify against current Firefox releases) | 5 | Spike. Without an API: two windows tiled side by side through `windows.update` (owner's choice). |
 | Extensions cannot show other extensions' toolbar buttons | 6 | Leave them in the toolbar. |
 | Containers (`contextualIdentities`) exist only in Firefox | 9, Chrome port | Chrome has no per-tab cookie stores. The Chrome port needs its own Space design; decided when that phase starts. |
 | Firefox's sidebar shows one extension panel at a time, and the user can close it | 1, 2 | Keep all state in the background script, so the panel can close and reopen without losing anything. |
@@ -112,7 +116,7 @@ flowchart TD
 The background script owns all state; the sidebar only shows it and sends actions, so closing the panel loses nothing. Only the adapter touches `browser.*`, which keeps the core testable without a browser and makes the Chrome port an adapter swap plus a new Space design.
 
 - **Data:** pinned entries and folders are real bookmarks in the Space's folder; Space settings and the tab-to-entry bindings live in `storage.local`, rebuilt from open tabs after a restart. Firefox Sync carries the bookmarks to the user's other devices, Firefox for iOS included (as plain bookmarks; iOS runs no extensions). The extension has no sync of its own; NoCentralDB is reconsidered later.
-- **Stack (proposed, open question 11):** TypeScript, WXT, Svelte, Vitest, web-ext with headless Firefox, pnpm.
+- **Stack:** TypeScript, WXT, Svelte, Vitest, web-ext with headless Firefox, pnpm. Supported: Firefox ESR 140 and every newer release; `strict_min_version` in the manifest says so.
 - **Gate:** `pnpm gates` runs type check, lint, unit tests, the decision log check and the extension build.
 
 ## Roadmap
@@ -138,20 +142,3 @@ This repository runs the software factory described in `factory/FACTORY.md`; its
 - **Decision log:** `factory/decisions/`, one file per decision; read it with `pnpm decisions --index`.
 - **Language:** English for everything durable: tickets, code, comments, docs, decisions. pm talks to the owner in German.
 - **Return channel:** one daily note from pm in Linear: what shipped, what waits for the owner, what broke, what pm decided.
-
-## Open questions
-
-We answer these one at a time; each answer moves into the section it belongs to, and the question is removed. The recommendation follows each question.
-
-1. **Name.** What is the extension called in the store and in the UI? Recommendation: a neutral name that does not use "Arc", to stay clear of the trademark.
-2. **Where do Spaces live in bookmarks?** Recommendation: one folder per Space under a root folder "Spaces" in Other Bookmarks; existing bookmarks stay untouched and can be imported into a Space on request.
-3. **Space switching.** How do you switch Spaces: icons at the bottom of the sidebar, Ctrl+1…9, swipe? Recommendation: icons at the bottom plus Ctrl+1…9, as in Arc.
-4. **Cmd+D on a bound tab.** Do nothing, or unpin (the bookmark is deleted and the tab becomes temporary)? Recommendation: unpin, with a short undo instead of a confirmation dialog.
-5. **Drift reset.** Clicking a drifted entry: go back to the pinned URL, or just focus the tab? Recommendation: focus on click; back to the pinned URL through a small button on the entry, as in Arc.
-6. **Temporary tab clean-up.** Arc archives temporary tabs after 12 hours. Do you want that, and with which default? Recommendation: off by default, settable to 12 h, 24 h, 7 days.
-7. **Folders in the sidebar.** Can the user create folders from the sidebar, or only in Firefox's bookmark manager? Recommendation: from the sidebar (new folder, rename, drag and drop).
-8. **Tabs outside any Space.** Tabs opened by other apps land in the default container. Which Space shows them? Recommendation: the active Space adopts them by reopening them in its container, once, with a setting to turn it off.
-9. **Split view fallback.** If Firefox offers no API, which fallback: drop it, a split page inside the extension (blocked by many sites), or two tiled windows? Recommendation: decide after the spike.
-10. **Merge rule.** Which PRs may pm merge without you? Recommendation: tooling-only PRs and PRs that only implement an acceptance criterion of this file with tests; everything that changes what a user sees waits for you.
-11. **Tech stack.** Recommendation: TypeScript, WXT as the cross-browser build (Firefox now, Chrome later from the same code), Svelte for the sidebar UI, Vitest for unit tests, and web-ext with a headless Firefox for end-to-end tests.
-12. **Minimum Firefox version.** Recommendation: the current ESR (140) and newer.
