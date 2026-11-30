@@ -111,6 +111,28 @@ describe("a bound tab that navigates away", () => {
   });
 });
 
+describe("a bound tab that redirects while it loads", () => {
+  it("has not drifted when only the scheme, query or fragment changed", async () => {
+    const { pinned, browser, docs, tabId } = await boundDocs("http://docs.example/guide");
+
+    browser.tabs.navigate(tabId, "https://docs.example/guide?from=login#top", "The guide");
+    await pinned.tree();
+
+    expect(entry(await pinned.tree(), docs)).toMatchObject({ open: true, drifted: false });
+    expect(browser.storage.get(BINDINGS_KEY)).toMatchObject({
+      bindings: [{ url: "https://docs.example/guide?from=login#top" }],
+    });
+  });
+
+  it("has drifted when it ends on another path", async () => {
+    const { pinned, browser, docs, tabId } = await boundDocs("https://docs.example/guide");
+
+    browser.tabs.navigate(tabId, "https://docs.example/login", "Sign in");
+
+    await expect.poll(async () => entry(await pinned.tree(), docs)?.drifted).toBe(true);
+  });
+});
+
 describe("a link opened from a bound tab in a new tab", () => {
   it("is a temporary tab: no second bound tab, no new entry, and the entry does not drift", async () => {
     const { pinned, browser, docs, tabId, space } = await boundDocs();
