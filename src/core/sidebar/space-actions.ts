@@ -1,0 +1,33 @@
+// The core's answers to the sidebar's Space messages (ARC-49).
+
+import type { Spaces } from "../spaces/spaces";
+import { isDeleteSpaceRequest, isEditSpaceRequest, isNewSpaceRequest, isSpacePinnedCountRequest } from "./space-messages";
+
+/** The work that answers a Space message, or undefined when the message is not one. */
+export function spaceAction(message: unknown, spaces: Spaces): (() => Promise<unknown>) | undefined {
+  if (isNewSpaceRequest(message)) {
+    return async () => {
+      const space = await spaces.create({ name: message.name.trim(), color: message.color });
+      await spaces.switchTo(space.id);
+      return space.id;
+    };
+  }
+  if (isEditSpaceRequest(message)) {
+    return async () => {
+      const space = spaces.list().find((s) => s.id === message.spaceId);
+      if (!space) throw new Error(`No Space with id ${message.spaceId}`);
+      const name = message.name.trim();
+      if (name !== space.name) await spaces.rename(space.id, name);
+      if (message.color !== space.color) await spaces.recolor(space.id, message.color);
+    };
+  }
+  if (isDeleteSpaceRequest(message)) {
+    return async () => {
+      if (message.confirmed !== true) throw new Error("Deleting a Space needs confirmed: true");
+      if (spaces.list().length <= 1) throw new Error("The last Space cannot be deleted");
+      await spaces.delete(message.spaceId, { deleteFolder: true });
+    };
+  }
+  if (isSpacePinnedCountRequest(message)) return () => spaces.pinnedCount(message.spaceId);
+  return undefined;
+}
