@@ -106,15 +106,7 @@ const mainText = (html) =>
     .replace(/<[^>]*>/g, "")
     .trim();
 
-// Documentation pages that still have only their heading, each with the
-// ticket that writes it. Every other documentation page must say something.
-const DOCS_TO_WRITE = {
-  "docs/guided-setup.html": "ARC-41",
-};
-
-const writtenDocs = Object.values(PAGES).filter(
-  (path) => path.startsWith("docs/") && !(path in DOCS_TO_WRITE),
-);
+const writtenDocs = Object.values(PAGES).filter((path) => path.startsWith("docs/"));
 
 for (const path of writtenDocs) {
   test(`the documentation page ${path} has a non-empty main section`, () => {
@@ -140,6 +132,14 @@ const DOC_FACTS = {
     "that tabs outside any Space stay visible": /Tabs outside every Space stay visible/,
     "Firefox's one-time notice": /is hiding some of your tabs/,
   },
+  "docs/guided-setup.html": {
+    // ARC-54: the setup page of ARC-41, in the words of docs/design/setup.md.
+    "when the setup page opens": /opens once, right after you install/,
+    "that an update does not open it": /not after an update/,
+    "the options page's link": /“Open the setup guide”/,
+    "that the page changes nothing itself": /changes none of Firefox's settings itself/,
+    "that step 6 shows only in alpha and beta": /only in the alpha and the beta/,
+  },
   "docs/install.html": {
     "the tabHide line of Firefox's install prompt": /Hide and show browser tabs/,
     "that removing or disabling shows hidden tabs": /shows every tab the extension hid/,
@@ -152,4 +152,38 @@ for (const [path, facts] of Object.entries(DOC_FACTS)) {
       assert.match(read(`site/${path}`).replace(/\s+/g, " "), phrase);
     });
   }
+}
+
+// ARC-54: the guided setup page names every step and every place as the setup
+// page itself does, so the two cannot drift apart.
+const STEPS_SOURCE = read("src/entrypoints/setup/steps.ts");
+const stepTitles = [...STEPS_SOURCE.matchAll(/title:\s*"([^"]+)"/g)].map((m) => m[1]);
+const stepPaths = [...STEPS_SOURCE.matchAll(/path:\s*"([^"]+)"/g)].map((m) => m[1]);
+
+/** A page's text, without tags and with single spaces. */
+const pageText = (html) => html.replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
+
+test("steps.ts holds the six steps and their places", () => {
+  assert.equal(stepTitles.length, 6);
+  assert.ok(stepPaths.some((path) => path.startsWith("Settings → ")), "no Settings path");
+});
+
+for (const title of stepTitles) {
+  test(`the guided setup page names the step "${title}"`, () => {
+    assert.ok(pageText(read("site/docs/guided-setup.html")).includes(title), title);
+  });
+}
+
+for (const path of stepPaths) {
+  test(`the guided setup page names the place "${path}"`, () => {
+    assert.ok(pageText(read("site/docs/guided-setup.html")).includes(path), path);
+  });
+}
+
+for (const page of ["docs/install.html", "docs/shortcuts.html"]) {
+  test(`the documentation page ${page} links to the guided setup page`, () => {
+    // The documentation menu links to every page; the link must be in the text.
+    const text = read(`site/${page}`).replace(/<ul class="docs">[\s\S]*?<\/ul>/, "");
+    assert.ok(text.includes('href="guided-setup.html'), `no link in ${page}`);
+  });
 }
