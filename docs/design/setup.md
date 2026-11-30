@@ -17,7 +17,7 @@ Each step is one screen: a step count, the title, a drawing, why the step helps,
 | 5 | How pinning works (ARC-13) | Every build |
 | 6 | One channel per Firefox profile, because alpha, beta and stable share the "Spaces" bookmark folder | Alpha and beta only |
 
-Firefox's names in the steps were read from the en-US strings of Firefox 140.17.0esr and Firefox 161.0. Where the two differ, the step names both: "Browser Layout" (140 ESR) and "Browser layout" (161) in Settings, the "Interaction" heading that 161 adds under Tabs, and "Sidebar settings" (140 ESR) and "Settings" (161) in Customize Sidebar.
+Firefox's names in the steps were read from the en-US strings of Firefox 140.17.0esr and Firefox 161.0. Where the two differ, the step names both: "Browser Layout" (140 ESR) and "Browser layout" (161) in Settings, "General" (140 ESR) and "Tabs and browsing" (161) for the Ctrl+Tab setting, the "Interaction" heading that 161 adds under Tabs, and "Sidebar settings" (140 ESR) and "Settings" (161) in Customize Sidebar.
 
 ## The pictures
 
@@ -59,7 +59,7 @@ Every word the setup page and the options page show. Words in braces are filled 
 | Switch tabs in recently used order | Step 4: title | |
 | Ctrl+Tab then goes back to the tab you used last, as in Arc, and stays inside the active Space. | Step 4: why | |
 | Settings → General → Tabs → Ctrl+Tab cycles through tabs in recently used order | Step 4: place in Firefox 140 ESR | |
-| Settings → General → Tabs → Interaction → Ctrl+Tab cycles through tabs in recently used order | Step 4: place in current Firefox | |
+| Settings → Tabs and browsing → Tabs → Interaction → Ctrl+Tab cycles through tabs in recently used order | Step 4: place in current Firefox | |
 | Pin a tab with Firefox's bookmark | Step 5: title | |
 | Bookmark a tab and it becomes a pinned tab of the active Space. | Step 5: why | "Pinned tab" is the sidebar's word (ARC-24) |
 | Keyboard → ⌘D on macOS, Ctrl+D on Windows and Linux | Step 5: place in both versions | |

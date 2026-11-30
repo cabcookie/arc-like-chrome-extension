@@ -76,7 +76,7 @@ const STEPS: SetupStep[] = [
       { versions: ESR, path: "Settings → General → Tabs → Ctrl+Tab cycles through tabs in recently used order" },
       {
         versions: CURRENT,
-        path: "Settings → General → Tabs → Interaction → Ctrl+Tab cycles through tabs in recently used order",
+        path: "Settings → Tabs and browsing → Tabs → Interaction → Ctrl+Tab cycles through tabs in recently used order",
       },
     ],
     notes: [],
