@@ -7,6 +7,7 @@ import {
   isCreateSpaceRequest,
   isOpenEntryRequest,
   isPinnedTreeRequest,
+  isSwitchSpaceRequest,
   isTakeBackEntryRequest,
   type CoreState,
 } from "./messages";
@@ -58,6 +59,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isCreateSpaceRequest(message)) {
       return ready.then(() => spaces.create({ name: message.name, color: message.color }));
     }
+    if (isSwitchSpaceRequest(message)) return ready.then(() => spaces.switchTo(message.spaceId));
     if (isPinnedTreeRequest(message)) return ready.then(async () => (await pinned.tree()) ?? null);
     if (isOpenEntryRequest(message)) return ready.then(() => pinned.open(message.entryId));
     if (isTakeBackEntryRequest(message)) return ready.then(() => pinned.takeBack(message.entryId));

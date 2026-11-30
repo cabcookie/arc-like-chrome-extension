@@ -7,6 +7,9 @@ export type CoreRequest = { type: "getState" };
 /** Asks the core to create a Space; the answer is the new Space. */
 export type CreateSpaceRequest = { type: "createSpace"; name: string; color: SpaceColor };
 
+/** Asks the core to make another Space the active one, as a Space icon or key does. */
+export type SwitchSpaceRequest = { type: "switchSpace"; spaceId: string };
+
 /** Asks for the active Space's pinned tree; the answer is the tree, or null without a Space. */
 export type PinnedTreeRequest = { type: "pinnedTree" };
 
@@ -35,6 +38,10 @@ export function isCreateSpaceRequest(message: unknown): message is CreateSpaceRe
     typeof message.name === "string" &&
     (SPACE_COLORS as readonly unknown[]).includes(message.color)
   );
+}
+
+export function isSwitchSpaceRequest(message: unknown): message is SwitchSpaceRequest {
+  return ofType(message, "switchSpace") && typeof message.spaceId === "string";
 }
 
 export function isPinnedTreeRequest(message: unknown): message is PinnedTreeRequest {
