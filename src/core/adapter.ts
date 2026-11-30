@@ -89,6 +89,8 @@ export interface BookmarkAdapter {
   findFolder(parentId: string, title: string): Promise<string | undefined>;
   createFolder(parentId: string, title: string): Promise<string>;
   renameFolder(id: string, title: string): Promise<void>;
+  /** Changes a bookmark's title, and its URL when one is given. */
+  updateBookmark(id: string, changes: { title: string; url?: string }): Promise<void>;
   /** Removes a folder with everything in it. */
   removeFolderTree(id: string): Promise<void>;
   /** Whether a folder with this id exists. */

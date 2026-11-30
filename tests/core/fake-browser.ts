@@ -133,6 +133,14 @@ export class FakeBrowser {
     this.bookmarksChanged([]);
   }
 
+  /** Changes a bookmark's title and URL, as the user would in Firefox's bookmarks. */
+  update(id: string, { title, url }: { title: string; url: string }): void {
+    const node = this.nodes.get(id)!;
+    node.title = title;
+    node.url = url;
+    this.bookmarksChanged([]);
+  }
+
   /** Moves a node into a folder at an index (at its end without one). */
   move(id: string, parentId: string, index?: number): void {
     const node = this.nodes.get(id)!;
@@ -265,6 +273,12 @@ class FakeBookmarks implements BookmarkAdapter {
   async renameFolder(id: string, title: string): Promise<void> {
     this.folder(id);
     this.browser.rename(id, title);
+  }
+
+  async updateBookmark(id: string, { title, url }: { title: string; url?: string }): Promise<void> {
+    const node = this.browser.nodes.get(id);
+    if (!node || node.url === undefined) throw new Error(`No bookmark ${id}`);
+    this.browser.update(id, { title, url: url ?? node.url });
   }
 
   async removeFolderTree(id: string): Promise<void> {
