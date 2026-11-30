@@ -33,7 +33,7 @@ export interface CoreState {
   name: string;
 }
 
-const ofType = (message: unknown, type: string): message is Record<string, unknown> =>
+export const ofType = (message: unknown, type: string): message is Record<string, unknown> =>
   typeof message === "object" &&
   message !== null &&
   (message as { type?: unknown }).type === type;

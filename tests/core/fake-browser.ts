@@ -9,6 +9,7 @@ import type {
   ContainerAdapter,
   LifecycleAdapter,
   MessageHandler,
+  SidebarPort,
   SpaceColor,
   StartReport,
   StorageAdapter,
@@ -344,8 +345,16 @@ class FakeLifecycle implements LifecycleAdapter {
   }
 }
 
+/** A sidebar panel connected to the core: what the core posted to it, in order. */
+export interface FakeSidebar {
+  posted: unknown[];
+  /** The panel closes. */
+  disconnect(): void;
+}
+
 export class FakeAdapter implements BrowserAdapter {
   private handler: MessageHandler | undefined;
+  private connectListener: ((port: SidebarPort) => void) | undefined;
   /** The reports the core sent to the sidebar, oldest first. */
   readonly reports: unknown[] = [];
   readonly containers: ContainerAdapter;
@@ -372,6 +381,32 @@ export class FakeAdapter implements BrowserAdapter {
 
   onMessage(handler: MessageHandler): void {
     this.handler = handler;
+  }
+
+  onSidebarConnect(listener: (port: SidebarPort) => void): void {
+    this.connectListener = listener;
+  }
+
+  /** A sidebar panel opens and connects to the core. */
+  connectSidebar(): FakeSidebar {
+    if (!this.connectListener) throw new Error("The core listens for no sidebar");
+    const posted: unknown[] = [];
+    const disconnected: (() => void)[] = [];
+    let open = true;
+    this.connectListener({
+      post: (message) => {
+        if (!open) throw new Error("The sidebar is closed");
+        posted.push(structuredClone(message));
+      },
+      onDisconnect: (listener) => disconnected.push(listener),
+    });
+    return {
+      posted,
+      disconnect: () => {
+        open = false;
+        for (const listener of disconnected) listener();
+      },
+    };
   }
 
   report(message: unknown): void {

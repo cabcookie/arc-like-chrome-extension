@@ -7,7 +7,8 @@ import { FakeAdapter } from "./fake-browser";
 async function threeSpaces() {
   const adapter = new FakeAdapter();
   const core = await startCore(adapter);
-  const work = await core.spaces.create({ name: "Work", color: "blue" });
+  // The first Space is the one the core creates at its first start.
+  const work = core.spaces.active()!;
   const home = await core.spaces.create({ name: "Home", color: "green" });
   const club = await core.spaces.create({ name: "Club", color: "pink" });
   return { adapter, core, work, home, club };
@@ -32,15 +33,6 @@ describe("switching Spaces with the keyboard", () => {
     await adapter.browser.pressCommand("switch-space-9");
 
     expect(core.spaces.active()?.id).toBe(home.id);
-  });
-
-  it("does nothing before any Space exists", async () => {
-    const adapter = new FakeAdapter();
-    const core = await startCore(adapter);
-
-    await adapter.browser.pressCommand("switch-space-1");
-
-    expect(core.spaces.active()).toBeUndefined();
   });
 
   it("follows the Spaces' order after they were reordered", async () => {

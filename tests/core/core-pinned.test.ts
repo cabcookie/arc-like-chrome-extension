@@ -16,9 +16,8 @@ describe("the core's pinned entries", () => {
   it("answers the sidebar's request for the pinned tree, once the core has started", async () => {
     const adapter = new FakeAdapter();
     const started = startCore(adapter);
-    const space = (await adapter.send({ type: "createSpace", name: "Work", color: "blue" })) as { folderId: string };
+    const space = (await started).spaces.active()!;
     const docs = adapter.browser.add(space.folderId, "Docs", "https://docs.example/");
-    await started;
 
     await expect(adapter.send({ type: "pinnedTree" })).resolves.toMatchObject({
       id: space.folderId,
@@ -26,17 +25,10 @@ describe("the core's pinned entries", () => {
     });
   });
 
-  it("answers null for the pinned tree while there is no Space", async () => {
-    const adapter = new FakeAdapter();
-    void startCore(adapter);
-
-    await expect(adapter.send({ type: "pinnedTree" })).resolves.toBeNull();
-  });
-
   it("opens an entry when the sidebar asks", async () => {
     const adapter = new FakeAdapter();
     const core = await startCore(adapter);
-    const space = await core.spaces.create({ name: "Work", color: "blue" });
+    const space = core.spaces.active()!;
     const docs = adapter.browser.add(space.folderId, "Docs", "https://docs.example/");
 
     await adapter.send({ type: "openEntry", entryId: docs });
@@ -57,7 +49,7 @@ describe("the core's pinned entries", () => {
   it("takes a drifted entry's bound tab back to the entry's URL when the sidebar asks", async () => {
     const adapter = new FakeAdapter();
     const core = await startCore(adapter);
-    const space = await core.spaces.create({ name: "Work", color: "blue" });
+    const space = core.spaces.active()!;
     const docs = adapter.browser.add(space.folderId, "Docs", "https://docs.example/");
     await adapter.send({ type: "openEntry", entryId: docs });
     const [tabId] = adapter.browser.tabs.open.keys();

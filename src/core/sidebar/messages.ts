@@ -1,0 +1,74 @@
+// The messages the sidebar panel sends to show the core's state and act on it
+// (ARC-33). The sidebar keeps no state of its own: it shows what the core
+// sends and sends these back.
+
+import { ofType } from "../messages";
+
+/** Asks for everything the sidebar shows; the answer is a SidebarState. */
+export type SidebarStateRequest = { type: "sidebarState" };
+
+/** Asks the core to make another Space the active one. */
+export type SwitchSpaceRequest = { type: "switchSpace"; spaceId: string };
+
+/** Asks the core to remember a folder as expanded (open) or collapsed. */
+export type SetFolderOpenRequest = { type: "setFolderOpen"; folderId: string; open: boolean };
+
+/** Asks the core to close an open entry's bound tab; the entry stays. */
+export type CloseEntryTabRequest = { type: "closeEntryTab"; entryId: string };
+
+/** Asks the core to close a temporary tab of the active Space. */
+export type CloseTemporaryTabRequest = { type: "closeTemporaryTab"; tabId: number };
+
+/** Asks the core to show a temporary tab of the active Space. */
+export type FocusTemporaryTabRequest = { type: "focusTemporaryTab"; tabId: number };
+
+/** Asks the core to reload a tab: the one the sidebar's window shows. */
+export type ReloadTabRequest = { type: "reloadTab"; tabId: number };
+
+/**
+ * Asks the core to take a tab to the address typed into the header; the
+ * answer is whether the text named an address and the tab went there.
+ */
+export type NavigateTabRequest = { type: "navigateTab"; tabId: number; text: string };
+
+export function isSidebarStateRequest(message: unknown): message is SidebarStateRequest {
+  return ofType(message, "sidebarState");
+}
+
+export function isSwitchSpaceRequest(message: unknown): message is SwitchSpaceRequest {
+  return ofType(message, "switchSpace") && typeof message.spaceId === "string";
+}
+
+export function isSetFolderOpenRequest(message: unknown): message is SetFolderOpenRequest {
+  return (
+    ofType(message, "setFolderOpen") &&
+    typeof message.folderId === "string" &&
+    typeof message.open === "boolean"
+  );
+}
+
+const withEntryId = (message: unknown, type: string): message is { entryId: string } =>
+  ofType(message, type) && typeof message.entryId === "string";
+
+const withTabId = (message: unknown, type: string): message is { tabId: number } =>
+  ofType(message, type) && typeof message.tabId === "number";
+
+export function isCloseEntryTabRequest(message: unknown): message is CloseEntryTabRequest {
+  return withEntryId(message, "closeEntryTab");
+}
+
+export function isCloseTemporaryTabRequest(message: unknown): message is CloseTemporaryTabRequest {
+  return withTabId(message, "closeTemporaryTab");
+}
+
+export function isFocusTemporaryTabRequest(message: unknown): message is FocusTemporaryTabRequest {
+  return withTabId(message, "focusTemporaryTab");
+}
+
+export function isReloadTabRequest(message: unknown): message is ReloadTabRequest {
+  return withTabId(message, "reloadTab");
+}
+
+export function isNavigateTabRequest(message: unknown): message is NavigateTabRequest {
+  return withTabId(message, "navigateTab") && typeof (message as { text?: unknown }).text === "string";
+}

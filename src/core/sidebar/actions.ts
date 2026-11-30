@@ -1,0 +1,43 @@
+// The core's answers to the sidebar panel's messages (ARC-33).
+
+import type { BrowserAdapter } from "../adapter";
+import { addressToUrl } from "./address";
+import {
+  isCloseEntryTabRequest,
+  isCloseTemporaryTabRequest,
+  isFocusTemporaryTabRequest,
+  isNavigateTabRequest,
+  isReloadTabRequest,
+  isSetFolderOpenRequest,
+  isSidebarStateRequest,
+  isSwitchSpaceRequest,
+} from "./messages";
+import { sidebarState, type SidebarSources } from "./state";
+
+/**
+ * The work that answers a sidebar message, or undefined when the message is
+ * not one of the sidebar's. The caller runs it once the core has started.
+ */
+export function sidebarAction(
+  message: unknown,
+  adapter: BrowserAdapter,
+  parts: SidebarSources,
+): (() => Promise<unknown>) | undefined {
+  const { spaces, pinned, temporaryTabs, folders } = parts;
+  if (isSidebarStateRequest(message)) return () => sidebarState(parts);
+  if (isSwitchSpaceRequest(message)) return () => spaces.switchTo(message.spaceId);
+  if (isSetFolderOpenRequest(message)) return () => folders.setOpen(message.folderId, message.open);
+  if (isCloseEntryTabRequest(message)) return () => pinned.closeTab(message.entryId);
+  if (isCloseTemporaryTabRequest(message)) return () => temporaryTabs.close(message.tabId);
+  if (isFocusTemporaryTabRequest(message)) return () => temporaryTabs.focus(message.tabId);
+  if (isReloadTabRequest(message)) return () => adapter.tabList.reload(message.tabId);
+  if (isNavigateTabRequest(message)) {
+    return async () => {
+      const url = addressToUrl(message.text);
+      if (url === undefined) return false;
+      await adapter.tabs.navigate(message.tabId, url);
+      return true;
+    };
+  }
+  return undefined;
+}

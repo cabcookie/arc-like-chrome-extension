@@ -13,6 +13,8 @@ async function withBoundEntry() {
   const { browser } = adapter;
   const core = await startCore(adapter);
   const work = await core.spaces.create({ name: "Work", color: "blue" });
+  // The core starts with "Personal"; the test works in its own Space.
+  await core.spaces.switchTo(work.id);
   const reading = browser.add(work.folderId, "Reading");
   const first = browser.add(reading, "First", "https://first.example/");
   const guide = browser.add(reading, "Guide", "https://docs.example/guide");

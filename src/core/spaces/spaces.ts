@@ -10,6 +10,9 @@ export const ROOT_FOLDER_TITLE = "Spaces";
 /** The icon of every Space's container, which Firefox shows on its tabs. */
 export const SPACE_CONTAINER_ICON = "circle";
 
+/** The Space the core creates when there is none, as the owner chose in ARC-24. */
+export const FIRST_SPACE = { name: "Personal", color: "blue" } as const;
+
 export class Spaces {
   private layout: StoredSpaces | undefined;
 
@@ -26,6 +29,11 @@ export class Spaces {
     this.layout = layout;
     for (const space of layout.spaces) await this.repair(space);
     await this.save();
+  }
+
+  /** Creates the first Space when there is none, so the sidebar always has one to show. */
+  async ensureOne(): Promise<void> {
+    if (this.state().spaces.length === 0) await this.create({ ...FIRST_SPACE });
   }
 
   /** The Spaces in their order. */

@@ -1,0 +1,42 @@
+// The sidebar panel's one way to the core (ARC-33): the browser adapter
+// implements it, so the panel, like the core, never calls browser APIs itself.
+
+import type { OpenEntryRequest, TakeBackEntryRequest } from "../messages";
+import type { OpenTemporaryTabRequest } from "../tabs/messages";
+import type {
+  CloseEntryTabRequest,
+  CloseTemporaryTabRequest,
+  FocusTemporaryTabRequest,
+  NavigateTabRequest,
+  ReloadTabRequest,
+  SetFolderOpenRequest,
+  SwitchSpaceRequest,
+} from "./messages";
+import type { SidebarState } from "./state";
+
+/** Every action the sidebar panel sends to the core. */
+export type SidebarRequest =
+  | OpenEntryRequest
+  | TakeBackEntryRequest
+  | CloseEntryTabRequest
+  | OpenTemporaryTabRequest
+  | CloseTemporaryTabRequest
+  | FocusTemporaryTabRequest
+  | SwitchSpaceRequest
+  | SetFolderOpenRequest
+  | ReloadTabRequest
+  | NavigateTabRequest;
+
+export interface SidebarChannel {
+  /** The id of the window the panel is in: each window has its own sidebar. */
+  windowId(): Promise<number>;
+  /**
+   * Registers the listener for the core's state, which comes as soon as the
+   * panel connects and again after every change.
+   */
+  onState(listener: (state: SidebarState) => void): void;
+  /** Sends an action to the core and returns its answer. */
+  send(request: SidebarRequest): Promise<unknown>;
+  /** Puts text on the clipboard. */
+  copy(text: string): Promise<void>;
+}

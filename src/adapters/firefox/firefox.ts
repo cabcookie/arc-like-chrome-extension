@@ -48,9 +48,18 @@ interface Event<Listener, Filter = never> {
   addListener(listener: Listener, filter?: Filter): void;
 }
 
+export interface RuntimePort {
+  name: string;
+  postMessage(message: unknown): void;
+  onMessage: Event<(message: unknown) => void>;
+  onDisconnect: Event<() => void>;
+}
+
 export interface Firefox {
   runtime: {
     onMessage: { addListener(listener: (message: unknown) => Promise<unknown> | undefined): void };
+    onConnect: Event<(port: RuntimePort) => void>;
+    connect(details: { name: string }): RuntimePort;
     sendMessage(message: unknown): Promise<unknown>;
     onInstalled: Event<(details: { reason: "install" | "update" | "browser_update" | "shared_module_update" }) => void>;
     onStartup: Event<() => void>;
@@ -92,6 +101,7 @@ export interface Firefox {
   };
   windows: {
     update(windowId: number, changes: { focused: boolean }): Promise<unknown>;
+    getCurrent(): Promise<{ id?: number }>;
     getLastFocused(details: { populate: boolean }): Promise<FirefoxWindow>;
   };
   storage: {

@@ -23,9 +23,12 @@ const pinnedEntry = async () =>
 
 it("shows a bound tab that navigated away as drifted, and takes it back", async () => {
   const space = (await firefox.sendToCore({ type: "createSpace", name: "Work", color: "blue" })) as {
+    id: string;
     containerId: string;
     folderId: string;
   };
+  // The core starts with "Personal"; the test works in its own Space.
+  await firefox.sendToCore({ type: "switchSpace", spaceId: space.id });
   const entryUrl = "about:blank";
   const entry = await sidebar.evaluate<{ id: string }>(
     `browser.bookmarks.create({ parentId: ${JSON.stringify(space.folderId)}, title: "Blank", url: ${JSON.stringify(entryUrl)} })`,
