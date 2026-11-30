@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { SidebarSpace } from "../../core/sidebar/state";
   import { SPACE_COLOR_VALUES } from "./display";
+  import type { SpaceDragging } from "./space-dragging.svelte";
 
   let {
     spaces,
     activeSpaceId,
     creating,
+    dragging,
     onswitch,
     onmenu,
     onnew,
@@ -14,8 +16,10 @@
     activeSpaceId: string;
     /** Whether the New Space card is open: the plus shows pressed. */
     creating: boolean;
+    /** The drag of a Space's dot (frame 13). */
+    dragging: SpaceDragging;
     onswitch: (spaceId: string) => void;
-    /** A right-click on a Space's dot: the Space menu, where the pointer is. */
+    /** A right-click on a Space's dot, or the menu key on it: the Space menu, at that place. */
     onmenu: (space: SidebarSpace, x: number, y: number) => void;
     onnew: () => void;
   } = $props();
@@ -23,6 +27,15 @@
   function menu(event: MouseEvent, space: SidebarSpace): void {
     event.preventDefault();
     onmenu(space, event.clientX, event.clientY);
+  }
+
+  /** The menu key or Shift+F10 on a focused dot opens the Space menu above it (choice 14). */
+  function keydown(event: KeyboardEvent, space: SidebarSpace): void {
+    const menuKey = event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey);
+    if (!menuKey) return;
+    event.preventDefault();
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    onmenu(space, box.left + box.width / 2, box.top);
   }
 </script>
 
@@ -32,12 +45,22 @@
     <button
       class="space"
       class:active
+      class:dragging={dragging.dragged === space.id}
+      class:drop-before={dragging.placeOn(space.id) === "before"}
+      class:drop-after={dragging.placeOn(space.id) === "after"}
+      draggable="true"
       title={space.name}
       aria-label={space.name}
       aria-current={active ? "true" : undefined}
       style:--c={SPACE_COLOR_VALUES[space.color]}
       onclick={() => onswitch(space.id)}
-      oncontextmenu={(event) => menu(event, space)}><span class="dot"></span></button
+      oncontextmenu={(event) => menu(event, space)}
+      onkeydown={(event) => keydown(event, space)}
+      ondragstart={(event) => dragging.start(space.id, event)}
+      ondragover={(event) => dragging.over(space.id, event)}
+      ondragleave={(event) => dragging.leave(space.id, event)}
+      ondrop={(event) => dragging.drop(space.id, event)}
+      ondragend={() => dragging.end()}><span class="dot"></span></button
     >
   {/each}
   <button class="space add" class:pressed={creating} title="New Space" aria-label="New Space" onclick={onnew}
@@ -56,6 +79,7 @@
   }
 
   .space {
+    position: relative;
     width: 26px;
     height: 26px;
     display: grid;
@@ -82,6 +106,31 @@
   .space.active .dot {
     width: 12px;
     height: 12px;
+  }
+
+  /* Dragging a dot (frame 13): it fades, and the 2 px accent line of ARC-45
+     stands upright in the gap where it would land. */
+  .space.dragging {
+    opacity: 0.4;
+  }
+
+  .space.drop-before::before,
+  .space.drop-after::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    width: 2px;
+    height: 22px;
+    border-radius: 1px;
+    background: var(--accent);
+  }
+
+  .space.drop-before::before {
+    left: -4px;
+  }
+
+  .space.drop-after::after {
+    right: -4px;
   }
 
   .space.add {

@@ -79,7 +79,7 @@ describe("the Space menu", () => {
 
     expect(event.defaultPrevented).toBe(true);
     expect(items().map((i) => i.textContent)).toEqual(["Edit Space…", "Move left", "Move right", "Delete Space…"]);
-    expect($("[role=menu] hr")?.nextElementSibling?.classList.contains("destructive")).toBe(true);
+    expect($("[role=menu] hr:last-of-type")?.nextElementSibling?.classList.contains("destructive")).toBe(true);
     expect($("[role=menu]")?.getAttribute("aria-label")).toBe("Club");
   });
 

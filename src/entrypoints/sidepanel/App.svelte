@@ -13,6 +13,7 @@
   import NewFolderRow from "./NewFolderRow.svelte";
   import { reuseUnchanged } from "./reuse";
   import SpaceCard from "./SpaceCard.svelte";
+  import { SpaceDragging } from "./space-dragging.svelte";
   import { SpaceEditing } from "./space-editing.svelte";
   import SpaceIcons from "./SpaceIcons.svelte";
   import { deleteSpaceWords } from "./space-words";
@@ -95,6 +96,12 @@
 
   // The Space menu, the New Space and Edit Space card, and the delete confirmation.
   const spaceEditing = new SpaceEditing(() => current?.spaces ?? [], send);
+
+  // A dropped dot sends the move to the core; the order the core sends back shows it.
+  const spaceDragging = new SpaceDragging(
+    () => current?.spaces.map((space) => space.id) ?? [],
+    (spaceId, index) => void send({ type: "moveSpace", spaceId, index }),
+  );
 
   const root = $derived(current?.pinned.id ?? "");
   const newAtTop = $derived(editing.newIn(root));
@@ -215,6 +222,7 @@
       spaces={current.spaces}
       activeSpaceId={current.activeSpaceId}
       creating={spaceEditing.card?.kind === "new"}
+      dragging={spaceDragging}
       onswitch={(spaceId) => void send({ type: "switchSpace", spaceId })}
       onmenu={(space, x, y) => spaceEditing.openMenu(space, x, y)}
       onnew={() => spaceEditing.startNew()}
