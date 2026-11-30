@@ -39,6 +39,7 @@ The harness is `tests/firefox/harness.ts`. `startFirefox()` returns a `Firefox` 
 | `openSidebarPage()` | Opens the extension's sidebar page (`sidepanel.html`) in a new tab and returns it as a `Page`. |
 | `openTab(url)` | Opens a page in a new tab: `http(s):`, `data:` or `about:blank`. |
 | `sendToCore(message)` | Sends a message to the core in the background script, the way the sidebar does, and returns the answer. |
+| `reloadExtension()` | Reloads the extension, as an update does while Firefox runs on, and resolves once the new core answers. Firefox closes the extension's pages, so open the sidebar page again afterwards. |
 | `close()` | Stops Firefox and deletes the profile. |
 
 A `Page` has `evaluate(expression)`, which runs a JavaScript expression in the page and returns its value (a promise is awaited; the value travels as JSON), and `close()`, which closes the tab. On the sidebar page, the expression can use the extension's `browser.*` APIs with the extension's permissions.
