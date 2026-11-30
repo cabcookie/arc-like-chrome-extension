@@ -1,0 +1,64 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { build } from "wxt";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+// Builds the Firefox extension into a temporary folder and reads what Firefox
+// would read: the manifest and the sidebar's page.
+describe("the Firefox build", () => {
+  const outDir = mkdtempSync(join(tmpdir(), "arc-build-"));
+  let manifest: Record<string, unknown>;
+  let outputDir: string;
+
+  beforeAll(async () => {
+    const output = await build({ outDir, logLevel: 1 });
+    outputDir = join(outDir, "firefox-mv3");
+    expect(output.manifest).toBeDefined();
+    manifest = JSON.parse(
+      readFileSync(join(outputDir, "manifest.json"), "utf8"),
+    ) as Record<string, unknown>;
+  });
+
+  afterAll(() => rmSync(outDir, { recursive: true, force: true }));
+
+  it("is a Manifest V3 extension named Browse-like-with-Arc", () => {
+    expect(manifest.manifest_version).toBe(3);
+    expect(manifest.name).toBe("Browse-like-with-Arc");
+  });
+
+  it("supports Firefox 140 and newer", () => {
+    expect(manifest.browser_specific_settings).toMatchObject({
+      gecko: { strict_min_version: "140.0" },
+    });
+  });
+
+  it("asks for no permission at all", () => {
+    for (const key of [
+      "permissions",
+      "optional_permissions",
+      "host_permissions",
+      "optional_host_permissions",
+    ]) {
+      const value = manifest[key] as unknown[] | undefined;
+      expect(value ?? [], key).toEqual([]);
+    }
+  });
+
+  it("opens a sidebar panel that shows the extension's name", () => {
+    const sidebar = manifest.sidebar_action as { default_panel?: string };
+    expect(sidebar?.default_panel).toBeTruthy();
+    const page = readFileSync(
+      join(outputDir, sidebar.default_panel as string),
+      "utf8",
+    );
+    expect(page).toContain("<title>Browse-like-with-Arc</title>");
+    expect(page).toMatch(/<script[^>]+type="module"/);
+  });
+
+  it("runs a background script", () => {
+    expect(manifest.background).toMatchObject({
+      scripts: [expect.stringMatching(/background\.js$/)],
+    });
+  });
+});
