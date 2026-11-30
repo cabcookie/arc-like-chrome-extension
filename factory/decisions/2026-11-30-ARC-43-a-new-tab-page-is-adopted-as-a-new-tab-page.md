@@ -1,0 +1,7 @@
+# 2026-11-30 · ARC-43 · A tab in the default container is adopted by its first page that is not about:blank: a web page outside addons.mozilla.org is reopened, and Firefox's new tab page opens again as a new tab page in the active Space
+
+- Decided by: coding agent on ARC-43
+- Why: Cmd+T stays Firefox's key (ARC-4) and opens Firefox's new tab page (about:newtab or about:home) in the default container; the active Space opens a new tab without a URL in its container, in the same place and focus, which shows the new tab page there, and closes the original, so Cmd+T opens a temporary tab of the active Space (requirement 2). Which pages count as the new tab page is decided in one place, `isNewTabPage` in `src/core/tabs/adoption.ts`, so the command bar (ARC-17) can change it later. If the user leaves the original's new tab page during the swap (typed an address and pressed Enter), the original stays and the new tab closes. Every other rule of ARC-21 stands: a link from another app is adopted by its first page, about:, file:, data:, moz-extension: and addons.mozilla.org pages stay, a tab the user later navigates is never reloaded elsewhere, and the new tab is in a container, so it is never adopted again
+- Instead of: leaving the new tab page in the default container, outside every Space, which made the sidebar's "New tab ⌘T" hint untrue
+- Topics: tabs, adoption, spaces, shortcuts
+- Supersedes: 2026-11-30-ARC-21-a-tab-is-adopted-by-its-first-page.md
