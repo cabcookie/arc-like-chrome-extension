@@ -57,14 +57,16 @@ describe("a bound tab on its pinned page", () => {
     await expect.poll(() => titleOf(setup, tab.id)).toBe("Pinned session");
   });
 
-  it("leaves a tab alone where the browser runs no script, and nothing breaks", async () => {
+  it("asks no script of a page that is not http or https, and nothing breaks", async () => {
     const setup = await pinnedStarted();
     const entryId = setup.add("Blank", "about:blank");
     await setup.pinned.open(entryId);
     const [tabId] = setup.browser.tabs.open.keys();
     setup.browser.tabs.navigate(tabId!, "about:blank", "New Tab");
+    await setup.pinned.tree();
 
-    await expect.poll(() => setup.browser.tabTitles.calls.length).toBe(1);
+    // Firefox 140 ESR runs a script in about:blank, where later releases refuse it.
+    expect(setup.browser.tabTitles.calls).toEqual([]);
     expect(titleOf(setup, tabId!)).toBe("New Tab");
     expect((await setup.pinned.tree())!.children[0]).toMatchObject({ open: true, drifted: false });
   });
