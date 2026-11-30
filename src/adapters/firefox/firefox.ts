@@ -12,12 +12,24 @@ interface ContextualIdentity {
   icon: string;
 }
 
-interface BookmarkTreeNode {
+export interface BookmarkTreeNode {
   id: string;
   parentId?: string;
   title: string;
   url?: string;
   type?: "bookmark" | "folder" | "separator";
+  children?: BookmarkTreeNode[];
+}
+
+export interface FirefoxTab {
+  id?: number;
+  windowId?: number;
+  cookieStoreId?: string;
+  url?: string;
+}
+
+interface Event<Listener> {
+  addListener(listener: Listener): void;
 }
 
 export interface Firefox {
@@ -36,6 +48,22 @@ export interface Firefox {
     update(id: string, changes: { title: string }): Promise<BookmarkTreeNode>;
     removeTree(id: string): Promise<void>;
     get(id: string): Promise<BookmarkTreeNode[]>;
+    getSubTree(id: string): Promise<BookmarkTreeNode[]>;
+    move(id: string, destination: { parentId: string; index?: number }): Promise<BookmarkTreeNode>;
+    onCreated: Event<(id: string, node: BookmarkTreeNode) => void>;
+    onChanged: Event<(id: string, changes: { title?: string; url?: string }) => void>;
+    onMoved: Event<(id: string, moveInfo: { parentId: string; index: number }) => void>;
+    onRemoved: Event<(id: string, removeInfo: { parentId: string; index: number; node: BookmarkTreeNode }) => void>;
+  };
+  tabs: {
+    create(details: { url: string; cookieStoreId: string; active: boolean }): Promise<FirefoxTab>;
+    update(tabId: number, changes: { active: boolean }): Promise<FirefoxTab>;
+    get(tabId: number): Promise<FirefoxTab>;
+    query(filter: Record<string, never>): Promise<FirefoxTab[]>;
+    onRemoved: Event<(tabId: number, removeInfo: { windowId: number; isWindowClosing: boolean }) => void>;
+  };
+  windows: {
+    update(windowId: number, changes: { focused: boolean }): Promise<unknown>;
   };
   storage: {
     local: {

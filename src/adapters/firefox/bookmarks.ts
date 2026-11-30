@@ -1,7 +1,7 @@
 // Bookmark folders through Firefox's bookmarks API.
 
 import type { BookmarkAdapter, BookmarkListener, BookmarkNode } from "../../core/adapter";
-import { firefox, isFolder } from "./firefox";
+import { firefox, isFolder, type BookmarkTreeNode } from "./firefox";
 
 /** Firefox's fixed id of the "Other Bookmarks" folder. */
 const OTHER_BOOKMARKS_ID = "unfiled_____";
@@ -38,16 +38,38 @@ export class FirefoxBookmarks implements BookmarkAdapter {
   }
 
   async subTree(id: string): Promise<BookmarkNode | undefined> {
-    void id;
-    throw new Error("Not built yet");
+    // getSubTree() rejects for an id that names no bookmark.
+    return firefox.bookmarks.getSubTree(id).then(
+      ([node]) => node && toNode(node),
+      () => undefined,
+    );
   }
 
   async move(id: string, destination: { parentId: string; index?: number }): Promise<void> {
-    void id, destination;
-    throw new Error("Not built yet");
+    await firefox.bookmarks.move(id, destination);
   }
 
   onChanged(listener: BookmarkListener): void {
-    void listener;
+    const { onCreated, onChanged, onMoved, onRemoved } = firefox.bookmarks;
+    onCreated.addListener(() => listener([]));
+    onChanged.addListener(() => listener([]));
+    onMoved.addListener(() => listener([]));
+    onRemoved.addListener((_id, { node }) => listener(idsIn(node)));
   }
 }
+
+function kindOf(node: BookmarkTreeNode): BookmarkNode["kind"] {
+  if (node.type !== undefined) return node.type;
+  return node.url === undefined ? "folder" : "bookmark";
+}
+
+function toNode(node: BookmarkTreeNode): BookmarkNode {
+  const { id, parentId, title } = node;
+  const kind = kindOf(node);
+  if (kind === "bookmark") return { id, parentId, title, kind, url: node.url };
+  if (kind === "separator") return { id, parentId, title, kind };
+  return { id, parentId, title, kind, children: (node.children ?? []).map(toNode) };
+}
+
+/** The node's id and the ids of everything below it. */
+const idsIn = (node: BookmarkTreeNode): string[] => [node.id, ...(node.children ?? []).flatMap(idsIn)];
