@@ -1,0 +1,62 @@
+# The alpha channel (ARC-8, GENESIS.md "Releases and website"): a push to
+# main that changed the product since the last alpha becomes a signed alpha.
+# The plan names the next version (scripts/release/plan.mjs) or stops the
+# run; then the job builds the extension for that tag, lints it, signs it
+# through addons.mozilla.org's unlisted channel, and creates the tag and a
+# GitHub prerelease with the signed file and the notes from the change
+# fragments. The Pages workflow runs after it and lists the alpha on the
+# website. One run at a time, so two pushes never take the same number.
+name: Alpha
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alpha
+  cancel-in-progress: false
+
+jobs:
+  alpha:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+      - name: Plan the alpha
+        id: plan
+        run: node scripts/release/plan.mjs >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        if: steps.plan.outputs.release == 'true'
+        run: |
+          npm install --global pnpm@10.28.0
+          pnpm install --frozen-lockfile
+      - name: Build
+        if: steps.plan.outputs.release == 'true'
+        env:
+          ARC_RELEASE: ${{ steps.plan.outputs.tag }}
+        run: pnpm build
+      - name: Lint
+        if: steps.plan.outputs.release == 'true'
+        run: pnpm exec web-ext lint --self-hosted --source-dir .output/firefox-mv3
+      - name: Release notes
+        if: steps.plan.outputs.release == 'true'
+        run: node scripts/release/notes.mjs > notes.md
+      - name: Sign
+        if: steps.plan.outputs.release == 'true'
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: node scripts/release/sign.mjs --source-dir .output/firefox-mv3 --artifacts-dir web-ext-artifacts
+      - name: Release
+        if: steps.plan.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: gh release create "$TAG" web-ext-artifacts/*.xpi --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md --prerelease

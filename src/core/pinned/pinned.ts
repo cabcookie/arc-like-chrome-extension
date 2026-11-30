@@ -1,0 +1,243 @@
+// Pinned entries and their bound tabs in the core (GENESIS.md, requirement 1).
+// The active Space's folder is read as a tree; each entry has at most one
+// bound tab. Every browser call goes through the adapter.
+
+import type { BookmarkNode, BrowserAdapter, Tab } from "../adapter";
+import type { Space } from "../spaces/stored";
+import type { Spaces } from "../spaces/spaces";
+import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
+import { findBelow, toPinnedTree, type PinnedEntry, type PinnedFolder, type PinnedNode } from "./tree";
+
+const outside = (id: string) => new Error(`${id} is not inside the active Space's folder`);
+
+/** The node below the Space's folder; anything else is refused. */
+function below(tree: PinnedFolder, id: string): PinnedNode {
+  const node = findBelow(tree, id);
+  if (!node) throw outside(id);
+  return node;
+}
+
+/** A folder below the Space's folder; the Space's folder itself is refused. */
+function folderBelow(tree: PinnedFolder, id: string): PinnedFolder {
+  const node = below(tree, id);
+  if (node.kind !== "folder") throw new Error(`${id} is an entry, not a folder`);
+  return node;
+}
+
+/** The Space's folder itself or a folder below it. */
+function folderIn(tree: PinnedFolder, id: string): PinnedFolder {
+  return id === tree.id ? tree : folderBelow(tree, id);
+}
+
+const holdsEntries = (folder: PinnedFolder): boolean =>
+  folder.children.some((child) => child.kind === "entry" || holdsEntries(child));
+
+export class Pinned {
+  /** The binding of each open entry, by entry id. */
+  private readonly bindings = new Map<string, Binding>();
+  /** The last folder read, until a bookmark changes. */
+  private cached: BookmarkNode | undefined;
+  /** Counts bookmark changes, so a read that a change overtook is not cached. */
+  private changes = 0;
+  /** Every action and event runs after the one before, so none sees half of another. */
+  private queue: Promise<unknown> = Promise.resolve();
+
+  /**
+   * Registers the core's listeners at once, so an event that wakes the
+   * background script reaches them.
+   */
+  constructor(
+    private readonly adapter: BrowserAdapter,
+    private readonly spaces: Spaces,
+  ) {
+    adapter.bookmarks.onChanged((removedIds) => {
+      this.changes++;
+      this.cached = undefined;
+      if (removedIds.some((id) => this.bindings.has(id))) {
+        void this.serial(() => this.unbind((b) => removedIds.includes(b.entryId)));
+      }
+    });
+    adapter.tabs.onRemoved((tabId) => void this.serial(() => this.unbind((b) => b.tabId === tabId)));
+    adapter.tabs.onUpdated((tab) => void this.serial(() => this.follow(tab)));
+  }
+
+  /** Whether the tab is the bound tab of an entry: temporary tabs leave it out. */
+  isBoundTab(tabId: number): boolean {
+    return this.bindingOfTab(tabId) !== undefined;
+  }
+
+  /** Rebuilds the bindings from the open tabs. Call once, after the Spaces started. */
+  start(): Promise<void> {
+    return this.serial(async () => {
+      const { bookmarks, tabs } = this.adapter;
+      const stored = await readBindings(this.adapter.storage);
+      const kept: Binding[] = [];
+      for (const binding of stored) {
+        if ((await bookmarks.subTree(binding.entryId))?.kind === "bookmark") kept.push(binding);
+      }
+      for (const binding of rebind(kept, await tabs.all())) this.bindings.set(binding.entryId, binding);
+      await this.save();
+    });
+  }
+
+  /** The active Space's folder as a tree, or undefined while there is no active Space. */
+  tree(): Promise<PinnedFolder | undefined> {
+    return this.serial(async () => {
+      const space = this.spaces.active();
+      return space && this.read(space, { fresh: false });
+    });
+  }
+
+  /** Opens the entry as its bound tab, or focuses the bound tab when it is open. */
+  open(entryId: string): Promise<void> {
+    return this.serial(async () => {
+      const space = this.activeSpace();
+      const entry = await this.entry(space, entryId);
+      const { tabs } = this.adapter;
+      const binding = this.bindings.get(entry.id);
+      const bound = binding && (await tabs.get(binding.tabId));
+      if (bound) return tabs.focus(bound);
+      const tab = await tabs.open(entry.url, space.containerId);
+      this.bindings.set(entry.id, {
+        entryId: entry.id,
+        tabId: tab.id,
+        url: entry.url,
+        containerId: space.containerId,
+      });
+      await this.save();
+      await tabs.focus(tab);
+    });
+  }
+
+  /**
+   * Takes a drifted entry's bound tab back to the entry's URL. The drift
+   * clears at once; the tab's own report of its new page follows.
+   */
+  takeBack(entryId: string): Promise<void> {
+    return this.serial(async () => {
+      const entry = await this.entry(this.activeSpace(), entryId);
+      const binding = this.bindings.get(entry.id);
+      const bound = binding && (await this.adapter.tabs.get(binding.tabId));
+      if (!binding || !bound) throw new Error(`The entry ${entryId} has no bound tab`);
+      await this.adapter.tabs.navigate(bound.id, entry.url);
+      this.bindings.set(entry.id, { ...binding, url: entry.url, title: entry.title });
+      await this.save();
+    });
+  }
+
+  /** Moves an entry or folder to a folder of the active Space, at an index in it. */
+  move(id: string, destination: { parentId: string; index?: number }): Promise<void> {
+    return this.serial(async () => {
+      const tree = await this.activeTree();
+      const node = below(tree, id);
+      const parent = folderIn(tree, destination.parentId);
+      if (node.kind === "folder" && (parent.id === node.id || findBelow(node, parent.id))) {
+        throw new Error("A folder cannot move into itself");
+      }
+      const { index } = destination;
+      await this.adapter.bookmarks.move(id, index === undefined ? { parentId: parent.id } : { parentId: parent.id, index });
+    });
+  }
+
+  /** Creates a folder in the active Space's folder or a folder inside it, and returns its id. */
+  createFolder(parentId: string, title: string): Promise<string> {
+    return this.serial(async () => {
+      const parent = folderIn(await this.activeTree(), parentId);
+      return this.adapter.bookmarks.createFolder(parent.id, title);
+    });
+  }
+
+  /** Renames a folder inside the active Space's folder. */
+  renameFolder(id: string, title: string): Promise<void> {
+    return this.serial(async () => {
+      const folder = folderBelow(await this.activeTree(), id);
+      await this.adapter.bookmarks.renameFolder(folder.id, title);
+    });
+  }
+
+  /**
+   * Deletes a folder inside the active Space's folder with everything in it.
+   * A folder that holds entries is deleted only with `confirmed` true: the
+   * extension never deletes bookmarks silently, so the caller asks the user.
+   */
+  deleteFolder(id: string, { confirmed = false }: { confirmed?: boolean } = {}): Promise<void> {
+    return this.serial(async () => {
+      const folder = folderBelow(await this.activeTree(), id);
+      if (holdsEntries(folder) && !confirmed) {
+        throw new Error(`The folder ${id} holds entries; deleting it needs confirmed: true`);
+      }
+      await this.adapter.bookmarks.removeFolderTree(folder.id);
+    });
+  }
+
+  /**
+   * Keeps a bound tab's binding on the page it shows: the binding stays, and
+   * its last known URL and title follow the tab. The bookmark never changes.
+   */
+  private async follow(tab: Tab): Promise<void> {
+    if (tab.url === undefined) return;
+    const binding = this.bindingOfTab(tab.id);
+    if (!binding) return;
+    const title = tab.title ?? binding.title;
+    if (binding.url === tab.url && binding.title === title) return;
+    const followed: Binding = { ...binding, url: tab.url };
+    if (title !== undefined) followed.title = title;
+    this.bindings.set(binding.entryId, followed);
+    await this.save();
+  }
+
+  private bindingOfTab(tabId: number): Binding | undefined {
+    for (const binding of this.bindings.values()) if (binding.tabId === tabId) return binding;
+    return undefined;
+  }
+
+  /** Drops the bindings that match; their entries stay and show as closed. */
+  private async unbind(matches: (binding: Binding) => boolean): Promise<void> {
+    const dropped = [...this.bindings.values()].filter(matches);
+    if (dropped.length === 0) return;
+    for (const binding of dropped) this.bindings.delete(binding.entryId);
+    await this.save();
+  }
+
+  private async save(): Promise<void> {
+    await writeBindings(this.adapter.storage, [...this.bindings.values()]);
+  }
+
+  /** An entry of the active Space, read fresh so a moved bookmark is never mistaken. */
+  private async entry(space: Space, entryId: string): Promise<PinnedEntry> {
+    const tree = await this.read(space, { fresh: true });
+    const entry = tree && findBelow(tree, entryId);
+    if (entry?.kind !== "entry") throw new Error(`No pinned entry ${entryId} in the active Space`);
+    return entry;
+  }
+
+  /** The Space's folder as a tree; `fresh` reads it from the browser even when cached. */
+  private async read(space: Space, { fresh }: { fresh: boolean }): Promise<PinnedFolder | undefined> {
+    let folder = this.cached?.id === space.folderId && !fresh ? this.cached : undefined;
+    if (!folder) {
+      const changes = this.changes;
+      folder = await this.adapter.bookmarks.subTree(space.folderId);
+      if (changes === this.changes) this.cached = folder;
+    }
+    return folder && toPinnedTree(folder, (id) => this.bindings.get(id));
+  }
+
+  /** The active Space's folder, read fresh: an action never relies on a stale tree. */
+  private async activeTree(): Promise<PinnedFolder> {
+    const tree = await this.read(this.activeSpace(), { fresh: true });
+    if (!tree) throw new Error("The active Space's folder is gone");
+    return tree;
+  }
+
+  private activeSpace(): Space {
+    const space = this.spaces.active();
+    if (!space) throw new Error("There is no active Space");
+    return space;
+  }
+
+  private serial<T>(work: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(work);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+}

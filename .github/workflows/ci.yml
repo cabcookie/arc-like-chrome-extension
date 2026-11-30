@@ -1,0 +1,88 @@
+# The gate in CI (ARC-2): `pnpm gates` on every pull request and every push to
+# main, and on pull requests the `changes` check: repo:test-changes and the
+# change fragment check, both against the pull request's own base. Both jobs
+# check out the full history, since both compare the branch with its base.
+# The gate includes the Firefox tests (ARC-3), run against a pinned Firefox
+# release; the firefox-esr job runs them against Firefox ESR 140 as well, the
+# oldest Firefox GENESIS.md supports. Raise a version here to test a newer one.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  FIREFOX_RELEASE: "161.0"
+  FIREFOX_ESR: "140.17.0esr"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    env:
+      FIREFOX: /opt/firefox/firefox
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+      - name: Install pnpm
+        run: npm install --global pnpm@10.28.0
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Firefox
+        run: |
+          curl --fail --silent --show-error --location \
+            "https://download.mozilla.org/?product=firefox-${FIREFOX_RELEASE}-ssl&os=linux64&lang=en-US" \
+            | sudo tar -xJ -C /opt
+          "$FIREFOX" --version
+      - name: Gate
+        run: pnpm gates
+
+  firefox-esr:
+    runs-on: ubuntu-latest
+    env:
+      FIREFOX: /opt/firefox/firefox
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+      - name: Install pnpm
+        run: npm install --global pnpm@10.28.0
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Firefox
+        run: |
+          curl --fail --silent --show-error --location \
+            "https://download.mozilla.org/?product=firefox-${FIREFOX_ESR}-ssl&os=linux64&lang=en-US" \
+            | sudo tar -xJ -C /opt
+          "$FIREFOX" --version
+      - name: Firefox tests
+        run: pnpm test:firefox
+
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      BASE: origin/${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22
+      - name: Test changes
+        run: node scripts/test-changes.mjs --base "$BASE"
+      - name: Change fragments
+        run: node scripts/changes.mjs --base "$BASE"

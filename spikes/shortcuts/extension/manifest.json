@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "ARC-4 shortcut probe",
+  "version": "0.0.1",
+  "description": "Throwaway spike: which shortcuts can an extension claim through commands.",
+  "browser_specific_settings": {
+    "gecko": { "id": "arc4-shortcut-probe@spike", "strict_min_version": "140.0" }
+  },
+  "permissions": ["storage"],
+  "background": { "scripts": ["background.js"] },
+  "commands": {
+    "pin": { "suggested_key": { "default": "Ctrl+D" }, "description": "Pin (req. 3)" },
+    "copy-url": { "suggested_key": { "default": "Ctrl+Shift+C" }, "description": "Copy URL (req. 7)" },
+    "new-tab": { "suggested_key": { "default": "Ctrl+T" }, "description": "New temporary tab / command bar (req. 2, 10)" },
+    "command-bar": { "suggested_key": { "default": "Ctrl+L" }, "description": "Command bar (req. 10)" },
+    "close-tab": { "suggested_key": { "default": "Ctrl+W" }, "description": "Close bound tab (req. 1)" },
+    "space-1": { "suggested_key": { "default": "Ctrl+1", "mac": "MacCtrl+1" }, "description": "Space 1 (req. 9)" },
+    "space-9": { "suggested_key": { "default": "Ctrl+9", "mac": "MacCtrl+9" }, "description": "Space 9 (req. 9)" },
+    "cycle": { "suggested_key": { "default": "Ctrl+Period" }, "description": "Stand-in for a recent-use cycle key (req. 8)" },
+    "probe": { "description": "No key; the background tries commands.update on it" }
+  }
+}

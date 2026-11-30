@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>[]</title>
+<body>
+<p>ARC-4 probe page. Its title lists the key events this page saw.</p>
+<script>
+  // A content script sees the same DOM key events a page script sees.
+  // With ?block=1 the page cancels every Ctrl key combination, as a content
+  // script that wants to keep a shortcut from Firefox would.
+  const block = new URLSearchParams(location.search).has("block");
+  const seen = [];
+  window.addEventListener("keypress", e => {
+    if (block && e.ctrlKey) e.preventDefault();
+  }, true);
+  for (const type of ["keydown", "keyup"]) {
+    window.addEventListener(type, e => {
+      if (block && type === "keydown" && e.ctrlKey && e.key !== "Control") e.preventDefault();
+      seen.push(`${type}:${e.ctrlKey ? "C" : ""}${e.shiftKey ? "S" : ""}${e.altKey ? "A" : ""}:${e.key}`);
+      document.title = JSON.stringify(seen.slice(-12));
+    }, true);
+  }
+</script>
+</body>

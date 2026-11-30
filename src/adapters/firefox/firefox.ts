@@ -1,0 +1,85 @@
+// The parts of Firefox's WebExtension API the adapter uses, typed as Firefox
+// documents them. WXT's `browser` is typed after Chrome's API, which has no
+// containers and no bookmark `type`.
+
+import { browser } from "wxt/browser";
+import type { SpaceColor } from "../../core/adapter";
+
+interface ContextualIdentity {
+  cookieStoreId: string;
+  name: string;
+  color: string;
+  icon: string;
+}
+
+export interface BookmarkTreeNode {
+  id: string;
+  parentId?: string;
+  title: string;
+  url?: string;
+  type?: "bookmark" | "folder" | "separator";
+  children?: BookmarkTreeNode[];
+}
+
+export interface FirefoxTab {
+  id?: number;
+  windowId?: number;
+  cookieStoreId?: string;
+  url?: string;
+  title?: string;
+}
+
+interface Event<Listener, Filter = never> {
+  addListener(listener: Listener, filter?: Filter): void;
+}
+
+export interface Firefox {
+  runtime: {
+    onMessage: { addListener(listener: (message: unknown) => Promise<unknown> | undefined): void };
+  };
+  contextualIdentities: {
+    create(details: { name: string; color: SpaceColor; icon: string }): Promise<ContextualIdentity>;
+    update(cookieStoreId: string, details: { name?: string; color?: SpaceColor }): Promise<ContextualIdentity>;
+    remove(cookieStoreId: string): Promise<ContextualIdentity>;
+    get(cookieStoreId: string): Promise<ContextualIdentity>;
+  };
+  bookmarks: {
+    getChildren(id: string): Promise<BookmarkTreeNode[]>;
+    create(details: { parentId: string; title: string; type: "folder" }): Promise<BookmarkTreeNode>;
+    update(id: string, changes: { title: string }): Promise<BookmarkTreeNode>;
+    removeTree(id: string): Promise<void>;
+    get(id: string): Promise<BookmarkTreeNode[]>;
+    getSubTree(id: string): Promise<BookmarkTreeNode[]>;
+    move(id: string, destination: { parentId: string; index?: number }): Promise<BookmarkTreeNode>;
+    onCreated: Event<(id: string, node: BookmarkTreeNode) => void>;
+    onChanged: Event<(id: string, changes: { title?: string; url?: string }) => void>;
+    onMoved: Event<(id: string, moveInfo: { parentId: string; index: number }) => void>;
+    onRemoved: Event<(id: string, removeInfo: { parentId: string; index: number; node: BookmarkTreeNode }) => void>;
+  };
+  tabs: {
+    create(details: { url: string; cookieStoreId: string; active: boolean }): Promise<FirefoxTab>;
+    update(tabId: number, changes: { active: boolean } | { url: string }): Promise<FirefoxTab>;
+    get(tabId: number): Promise<FirefoxTab>;
+    query(filter: Record<string, never>): Promise<FirefoxTab[]>;
+    onRemoved: Event<(tabId: number, removeInfo: { windowId: number; isWindowClosing: boolean }) => void>;
+    onUpdated: Event<
+      (tabId: number, changeInfo: { url?: string; title?: string }, tab: FirefoxTab) => void,
+      { properties: ("url" | "title")[] }
+    >;
+  };
+  windows: {
+    update(windowId: number, changes: { focused: boolean }): Promise<unknown>;
+  };
+  storage: {
+    local: {
+      get(key: string): Promise<Record<string, unknown>>;
+      set(items: Record<string, unknown>): Promise<void>;
+    };
+  };
+}
+
+export const firefox = browser as unknown as Firefox;
+
+/** Whether a node is a folder; Firefox gives a `type`, other browsers only a missing URL. */
+export const isFolder = (node: BookmarkTreeNode): boolean =>
+  node.type !== undefined ? node.type === "folder" : node.url === undefined;

@@ -1,0 +1,61 @@
+import { defineConfig } from "wxt";
+import { CHANNELS } from "./scripts/release/channels.mjs";
+import { parseTag } from "./scripts/release/version.mjs";
+
+/**
+ * The release a build is for: the tag in ARC_RELEASE (v0.1.0-alpha.4), or
+ * none for a development build, which has no add-on id and the version in
+ * package.json.
+ */
+const release = () => {
+  const tag = process.env.ARC_RELEASE;
+  if (!tag) return null;
+  const parsed = parseTag(tag);
+  if (!parsed) {
+    throw new Error(`ARC_RELEASE="${tag}" is no release tag such as v0.1.0-alpha.4`);
+  }
+  return parsed;
+};
+
+// The Firefox build, Manifest V3 (factory/decisions, ARC-1).
+export default defineConfig({
+  srcDir: "src",
+  modules: ["@wxt-dev/module-svelte"],
+  browser: "firefox",
+  manifestVersion: 3,
+  // No auto-imports: every use of `browser` must be an explicit import, so the
+  // lint rule that keeps it inside src/adapters/ can see it.
+  imports: false,
+  manifest: () => {
+    const current = release();
+    return {
+      name: "Browse-like-with-Arc",
+      description: "Brings the Arc browser's sidebar workflow to Firefox.",
+      ...(current && { version: current.version }),
+      // Approved by the owner in ARC-11; each feature adds only what it needs.
+      // Spaces (ARC-19): their bookmark folders, their containers, their layout.
+      // Pinned entries and temporary tabs (ARC-20, ARC-21): `cookies` opens a
+      // tab in its Space's container; `tabs` reads tabs' URLs, titles and
+      // favicons, to find bound tabs after a restart and list temporary tabs.
+      permissions: ["bookmarks", "contextualIdentities", "cookies", "storage", "tabs"],
+      browser_specific_settings: {
+        gecko: {
+          // Each channel is its own add-on (scripts/release/channels.mjs).
+          ...(current && CHANNELS[current.channel]),
+          strict_min_version: "140.0",
+          // Nothing leaves the device (GENESIS.md, principle 3).
+          data_collection_permissions: { required: ["none"] },
+        },
+      },
+    };
+  },
+  hooks: {
+    // WXT drops version_name for Firefox; Firefox shows it, with the stage.
+    "build:manifestGenerated": (_wxt, manifest) => {
+      const current = release();
+      if (current && current.versionName !== current.version) {
+        manifest.version_name = current.versionName;
+      }
+    },
+  },
+});

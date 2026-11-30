@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidebar proposal</title>
+<style>
+  /* The sidebar's own colours. Firefox gives an extension's sidebar page the
+     theme's colour scheme through prefers-color-scheme. */
+  :root {
+    color-scheme: light dark;
+    --sidebar-width: 288px;
+    --sidebar-height: 600px;
+    --bg: #f9f9fb;
+    --surface: #ffffff;
+    --text: #15141a;
+    --text-muted: #5b5b66;
+    --text-closed: #80808e;
+    --line: #e0e0e6;
+    --field: #f0f0f4;
+    --hover: #e9e9ee;
+    --selected: #dcdce4;
+    --accent: #0061e0;
+    --danger: #c50042;
+    --danger-text: #ffffff;
+    --scrim: rgb(21 20 26 / 0.28);
+    --shadow: 0 4px 16px rgb(21 20 26 / 0.18);
+    --page-bg: #eeeef2;
+  }
+  /* Dark, when the browser's theme is dark and the reader did not pick light. */
+  @media (prefers-color-scheme: dark) {
+    :root:not(:has(#theme-light:checked)) {
+      --bg: #1c1b22;
+      --surface: #2b2a33;
+      --text: #fbfbfe;
+      --text-muted: #bfbfc9;
+      --text-closed: #8f8f9d;
+      --line: #3a3944;
+      --field: #2b2a33;
+      --hover: #34333d;
+      --selected: #42414d;
+      --accent: #00ddff;
+      --danger: #ff848b;
+      --danger-text: #1c1b22;
+      --scrim: rgb(0 0 0 / 0.45);
+      --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+      --page-bg: #15141a;
+    }
+  }
+  /* The reader's own pick in the theme switch at the top of the page. */
+  :root:has(#theme-light:checked) { color-scheme: light; }
+  :root:has(#theme-dark:checked) {
+    color-scheme: dark;
+    --bg: #1c1b22;
+    --surface: #2b2a33;
+    --text: #fbfbfe;
+    --text-muted: #bfbfc9;
+    --text-closed: #8f8f9d;
+    --line: #3a3944;
+    --field: #2b2a33;
+    --hover: #34333d;
+    --selected: #42414d;
+    --accent: #00ddff;
+    --danger: #ff848b;
+    --danger-text: #1c1b22;
+    --scrim: rgb(0 0 0 / 0.45);
+    --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+    --page-bg: #15141a;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: var(--page-bg);
+    color: var(--text);
+    font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .intro { max-width: 640px; margin: 0 0 16px; }
+  .intro h1 { font-size: 18px; margin: 0 0 6px; }
+  .intro p { margin: 0 0 6px; color: var(--text-muted); }
+  .theme { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; border: 0; }
+  .theme legend { float: left; margin-inline-end: 4px; font-weight: 600; }
+  .theme label { display: inline-flex; gap: 4px; align-items: center; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  figure { margin: 0; width: var(--sidebar-width); }
+  figcaption { margin-top: 8px; color: var(--text-muted); }
+  figcaption b { color: var(--text); }
+  figcaption ul { margin: 4px 0 0; padding-inline-start: 18px; }
+
+  /* The sidebar */
+  .sidebar {
+    position: relative;
+    width: var(--sidebar-width);
+    height: var(--sidebar-height);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: default;
+  }
+  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  .header { display: flex; gap: 4px; align-items: center; padding: 8px 8px 6px; }
+  .address {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: var(--field);
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .address span { overflow: hidden; text-overflow: ellipsis; }
+  .address.empty { color: var(--text-closed); }
+  var { font-style: normal; }
+  .icon-button {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    color: var(--text-muted);
+  }
+  .icon-button:hover { background: var(--hover); }
+
+  .space-name { padding: 6px 12px 4px; font-weight: 600; font-size: 12px; color: var(--text-muted); }
+  .lists { flex: 1; overflow: auto; padding: 0 6px 8px; }
+  ul.tree, ul.tree ul, ul.tabs { list-style: none; margin: 0; padding: 0; }
+  ul.tree ul { padding-inline-start: 14px; }
+
+  .row {
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 6px;
+    border-radius: 6px;
+  }
+  .row:hover { background: var(--hover); }
+  .row.active { background: var(--selected); }
+  .row .title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .actions { display: flex; gap: 2px; }
+  .row .actions .icon-button { width: 22px; height: 22px; }
+  .chevron { width: 12px; height: 12px; color: var(--text-muted); }
+  .folder-icon { color: var(--text-muted); }
+
+  .favicon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    background: var(--c, #8f8f9d);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  /* A pinned entry whose tab is closed: muted, as a bookmark waiting to open. */
+  .entry.closed .title { color: var(--text-closed); }
+  .entry.closed .favicon { opacity: 0.55; }
+  /* A pinned entry whose tab is open: a small dot after the favicon. */
+  .open-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text-muted); margin-inline-start: -4px; }
+  /* A drifted entry: the new page's title, in italics, with the drift marker. */
+  .entry.drifted .title { font-style: italic; }
+  .drift-marker { display: grid; color: var(--accent); }
+  .drift-marker svg { width: 14px; height: 14px; }
+
+  .divider { height: 1px; margin: 8px 6px; background: var(--line); }
+  .new-tab { width: 100%; color: var(--text-muted); }
+  .new-tab .title { text-align: start; }
+  .hint { color: var(--text-closed); font-size: 12px; }
+
+  .spaces {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    align-items: center;
+    padding: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .space {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--c);
+  }
+  .space .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .space.active { box-shadow: inset 0 0 0 2px var(--c); }
+  .space.active .dot { width: 12px; height: 12px; }
+  .space.add { color: var(--text-muted); }
+
+  .empty-state { padding: 20px 12px; text-align: center; color: var(--text-muted); }
+  .empty-state h2 { font-size: 13px; margin: 0 0 6px; color: var(--text); }
+  .empty-state p { margin: 0; }
+  kbd {
+    font: inherit;
+    padding: 0 4px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+  }
+
+  /* Confirmations: a card over the sidebar, not a browser dialog. */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); display: flex; align-items: flex-start; padding: 72px 10px 0; }
+  .dialog {
+    width: 100%;
+    padding: 14px;
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .dialog h2 { font-size: 14px; margin: 0 0 8px; }
+  .dialog p { margin: 0 0 8px; color: var(--text-muted); }
+  .dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  .button { height: 28px; padding: 0 12px; border-radius: 6px; background: var(--field); }
+  .button.danger { background: var(--danger); color: var(--danger-text); font-weight: 600; }
+
+  /* The unpin undo: a short bar above the Space icons, gone after a few seconds. */
+  .toast {
+    position: absolute;
+    inset-inline: 8px;
+    bottom: 52px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--text);
+    color: var(--bg);
+    box-shadow: var(--shadow);
+  }
+  .toast span { flex: 1; }
+  .toast button { color: inherit; font-weight: 600; text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header class="intro" data-annotation>
+  <h1>Sidebar proposal (ARC-22)</h1>
+  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px. Page titles, folder and Space names, addresses and favicons are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
+  <p>The sidebar follows Firefox's theme, light or dark. To see the other one, pick it here:</p>
+  <fieldset class="theme">
+    <legend>Theme</legend>
+    <label><input type="radio" name="theme" id="theme-browser" checked> Follow the browser</label>
+    <label><input type="radio" name="theme" id="theme-light"> Light</label>
+    <label><input type="radio" name="theme" id="theme-dark"> Dark</label>
+  </fieldset>
+</header>
+
+<main class="gallery">
+
+<!-- 1. A Space in use -->
+<figure>
+  <div class="sidebar">
+    <div class="header" data-state="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open" data-state="entry-open">
+          <div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span>
+            <span class="actions"><button class="icon-button" title="Close tab"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></span></div>
+        </li>
+        <li class="entry closed">
+          <div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div>
+        </li>
+        <li class="folder" aria-expanded="true">
+          <div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Add-on project</span></div>
+          <ul>
+            <li class="entry open">
+              <div class="row active"><span class="favicon" data-sample style="--c:#6b4fbb">D</span><span class="open-dot"></span><span class="title" data-sample>Add-ons · MDN</span>
+                <span class="actions"><button class="icon-button" title="Close tab"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></span></div>
+            </li>
+            <li class="entry closed" data-state="entry-closed">
+              <div class="row"><span class="favicon" data-sample style="--c:#24292f">G</span><span class="title" data-sample>Issues · browse-like</span></div>
+            </li>
+            <li class="folder" aria-expanded="true" data-state="folder-nested">
+              <div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Reading</span></div>
+              <ul>
+                <li class="entry drifted" data-state="entry-drifted">
+                  <div class="row"><span class="favicon" data-sample style="--c:#d0573b">B</span><span class="open-dot"></span><span class="title" data-sample>Bugzilla 1873654 – Sidebar width</span>
+                    <span class="drift-marker" title="Moved away from the pinned page"><svg viewBox="0 0 16 16"><path d="M3 4v3.5a2 2 0 0 0 2 2h7"/><path d="M9.5 7l2.5 2.5L9.5 12"/></svg></span>
+                    <span class="actions"><button class="icon-button" title="Back to the pinned page"><svg viewBox="0 0 16 16"><path d="M6 4L3 7l3 3"/><path d="M3 7h6.5a3.5 3.5 0 0 1 0 7H8"/></svg></button></span></div>
+                </li>
+                <li class="entry closed">
+                  <div class="row"><span class="favicon" data-sample style="--c:#0f7b8a">W</span><span class="title" data-sample>WebExtensions API list</span></div>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+        <li class="folder" aria-expanded="false">
+          <div class="row"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Team</span></div>
+        </li>
+      </ul>
+
+      <div class="divider" role="separator"></div>
+
+      <div data-state="temporary-tabs">
+        <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+        <ul class="tabs" aria-label="Temporary tabs">
+          <li><div class="row"><span class="favicon" data-sample style="--c:#c2410c">S</span><span class="title" data-sample>Search results: container tabs</span>
+            <span class="actions"><button class="icon-button" title="Close tab"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></span></div></li>
+          <li><div class="row"><span class="favicon" data-sample style="--c:#15803d">N</span><span class="title" data-sample>Release notes 161.0</span>
+            <span class="actions"><button class="icon-button" title="Close tab"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></span></div></li>
+          <li><div class="row"><span class="favicon" data-sample style="--c:#7c3aed">P</span><span class="title" data-sample>Pull request #7</span>
+            <span class="actions"><button class="icon-button" title="Close tab"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></span></div></li>
+        </ul>
+      </div>
+    </div>
+    <nav class="spaces" aria-label="Spaces" data-state="space-icons">
+      <button class="space active" data-state="space-active" aria-current="true" style="--c:#37adff"><span class="dot"></span><span hidden data-sample>Work</span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span><span hidden data-sample>Private</span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span><span hidden data-sample>Club</span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>A Space in use.</b>
+    <ul>
+      <li>Header: the tab's address, Copy link, Reload.</li>
+      <li>Pinned tabs, with folders. A dot after the icon: its tab is open. Grey: its tab is closed; a click opens it.</li>
+      <li>Highlighted: the tab you are looking at.</li>
+      <li>Italic title with an arrow: the tab moved away from its pinned page (drift). The button on the right takes it back.</li>
+      <li>Below the line: temporary tabs, newest first.</li>
+      <li>Bottom: one dot per Space, in its container's colour; a ring marks the active Space. Hovering a dot shows the Space's name.</li>
+    </ul>
+  </figcaption>
+</figure>
+
+<!-- 2. A fresh install -->
+<figure>
+  <div class="sidebar" data-state="empty">
+    <div class="header">
+      <div class="address empty" role="textbox" aria-label="Address">Enter an address</div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Personal</div>
+    <div class="lists">
+      <div class="empty-state">
+        <h2>Nothing pinned yet</h2>
+        <p>Press <kbd>⌘D</kbd> on a tab to pin it here. Pinned tabs stay when you close them.</p>
+      </div>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span><span hidden data-sample>Personal</span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>A fresh install.</b> One Space, nothing pinned, no tab open in it yet. The Space's name is sample data; <code>sidebar.md</code> lists it as an open point.
+  </figcaption>
+</figure>
+
+<!-- 3. Deleting a folder that holds pinned tabs -->
+<figure>
+  <div class="sidebar" data-state="confirm-delete-folder">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>developer.mozilla.org/en-US/docs/Mozilla/Add-ons</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="folder"><div class="row active"><svg class="chevron" viewBox="0 0 12 12"><path d="M4.5 3l3 3-3 3"/></svg><svg class="folder-icon" viewBox="0 0 16 16"><path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span class="title" data-sample>Reading</span></div></li>
+      </ul>
+    </div>
+    <div class="scrim">
+      <div class="dialog" role="alertdialog" aria-labelledby="delete-folder-title">
+        <h2 id="delete-folder-title">Delete “<var data-name="folder">Reading</var>”?</h2>
+        <p>The folder holds <var data-name="count">4</var> pinned tabs. They are deleted with it.</p>
+        <p>Their open tabs stay open, as temporary tabs.</p>
+        <div class="buttons"><button class="button">Cancel</button><button class="button danger">Delete folder</button></div>
+      </div>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Deleting a folder that holds pinned tabs.</b> An empty folder is deleted without asking.
+  </figcaption>
+</figure>
+
+<!-- 4. Deleting a Space -->
+<figure>
+  <div class="sidebar" data-state="confirm-delete-space">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>example.org/club/schedule</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Club</div>
+    <div class="lists"></div>
+    <div class="scrim">
+      <div class="dialog" role="alertdialog" aria-labelledby="delete-space-title">
+        <h2 id="delete-space-title">Delete the Space “<var data-name="space">Club</var>”?</h2>
+        <p>Its tabs close, and you are logged out of every site you used in it.</p>
+        <p>Its <var data-name="count">12</var> pinned tabs stay in Firefox’s bookmarks, in Other Bookmarks › Spaces › <var data-name="space">Club</var>.</p>
+        <div class="buttons"><button class="button">Cancel</button><button class="button danger">Delete Space</button></div>
+      </div>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space active" aria-current="true" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Deleting a Space.</b> The proposal keeps the Space's bookmark folder, so no pinned tab is lost; the user deletes the folder in Firefox's bookmarks if they want it gone.
+  </figcaption>
+</figure>
+
+<!-- 5. Unpinning, with undo -->
+<figure>
+  <div class="sidebar" data-state="unpin-undo">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>calendar.example.com/week</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+      <ul class="tabs">
+        <li><div class="row active"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+        <li><div class="row"><span class="favicon" data-sample style="--c:#c2410c">S</span><span class="title" data-sample>Search results: container tabs</span></div></li>
+      </ul>
+    </div>
+    <div class="toast" role="status"><span>Unpinned</span><button>Undo</button></div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Unpinning, with undo.</b> <kbd>⌘D</kbd> on a pinned tab moved “Calendar” to the temporary tabs. The bar stays for 5 seconds; Undo pins it again in the same place.
+  </figcaption>
+</figure>
+
+</main>
+</body>
+</html>

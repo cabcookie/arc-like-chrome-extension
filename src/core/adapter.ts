@@ -1,0 +1,120 @@
+// The one interface between the browser-agnostic core and the browser.
+// Each browser gets one implementation in src/adapters/; the core sees only
+// this interface, so a Chrome port swaps the adapter and keeps the core.
+
+import type { TabListAdapter } from "./tabs/adapter";
+
+/**
+ * Handles a message from the sidebar. Returns a promise of the answer, or
+ * `undefined` when the message is not for this handler.
+ */
+export type MessageHandler = (message: unknown) => Promise<unknown> | undefined;
+
+/** The colours a Firefox container can take; a Space has the same. */
+export const SPACE_COLORS = [
+  "blue",
+  "turquoise",
+  "green",
+  "yellow",
+  "orange",
+  "red",
+  "pink",
+  "purple",
+  "toolbar",
+] as const;
+
+export type SpaceColor = (typeof SPACE_COLORS)[number];
+
+/** Containers: the cookie stores that keep Spaces apart. */
+export interface ContainerAdapter {
+  /** Creates a container and returns its id (Firefox's `cookieStoreId`). */
+  create(name: string, color: SpaceColor, icon: string): Promise<string>;
+  update(id: string, changes: { name?: string; color?: SpaceColor }): Promise<void>;
+  remove(id: string): Promise<void>;
+  exists(id: string): Promise<boolean>;
+}
+
+/** A bookmark, folder or separator, with its children when it is a folder. */
+export interface BookmarkNode {
+  id: string;
+  parentId: string | undefined;
+  title: string;
+  kind: "bookmark" | "folder" | "separator";
+  /** Set for a bookmark only. */
+  url?: string;
+  /** Set for a folder only, in the folder's order. */
+  children?: BookmarkNode[];
+}
+
+/**
+ * Called after any bookmark was created, changed, moved or removed, in the
+ * browser or by the extension; `removedIds` names every node a removal took
+ * away, the folder's contents included, and is empty for other changes.
+ */
+export type BookmarkListener = (removedIds: string[]) => void;
+
+/** Bookmark folders. The core touches no bookmark outside its own folders. */
+export interface BookmarkAdapter {
+  /** The id of the browser's "Other Bookmarks" folder. */
+  otherBookmarksId(): Promise<string>;
+  /** The id of a folder with this title directly inside the parent, if any. */
+  findFolder(parentId: string, title: string): Promise<string | undefined>;
+  createFolder(parentId: string, title: string): Promise<string>;
+  renameFolder(id: string, title: string): Promise<void>;
+  /** Removes a folder with everything in it. */
+  removeFolderTree(id: string): Promise<void>;
+  /** Whether a folder with this id exists. */
+  folderExists(id: string): Promise<boolean>;
+  /** The node with everything below it, or undefined when there is none. */
+  subTree(id: string): Promise<BookmarkNode | undefined>;
+  /** Moves a node into a folder, at an index in it (at its end without one). */
+  move(id: string, destination: { parentId: string; index?: number }): Promise<void>;
+  /** Registers a listener for every bookmark change. */
+  onChanged(listener: BookmarkListener): void;
+}
+
+/** An open tab. */
+export interface Tab {
+  /** The browser's id for the tab, valid until the browser restarts. */
+  id: number;
+  windowId: number;
+  /** The container the tab is in (Firefox's `cookieStoreId`). */
+  containerId: string;
+  url: string | undefined;
+  /** The page's title, when the browser reports one. */
+  title?: string;
+}
+
+/** Tabs: opened in a Space's container, focused, and followed when they close. */
+export interface TabAdapter {
+  /** Opens a URL in a new tab in the container, and returns the tab. */
+  open(url: string, containerId: string): Promise<Tab>;
+  /** Makes the tab the active one in its window and focuses the window. */
+  focus(tab: Tab): Promise<void>;
+  /** Shows another URL in the tab. */
+  navigate(id: number, url: string): Promise<void>;
+  /** The open tab with this id, or undefined when there is none. */
+  get(id: number): Promise<Tab | undefined>;
+  /** Every open tab. */
+  all(): Promise<Tab[]>;
+  /** Registers a listener for every tab that closes. */
+  onRemoved(listener: (tabId: number) => void): void;
+  /** Registers a listener for every tab whose URL or title changes, with the tab as it is now. */
+  onUpdated(listener: (tab: Tab) => void): void;
+}
+
+/** The extension's local storage (`storage.local` in Firefox). */
+export interface StorageAdapter {
+  get(key: string): Promise<unknown>;
+  set(key: string, value: unknown): Promise<void>;
+}
+
+export interface BrowserAdapter {
+  /** Registers the handler for messages the sidebar sends to the core. */
+  onMessage(handler: MessageHandler): void;
+  readonly containers: ContainerAdapter;
+  readonly bookmarks: BookmarkAdapter;
+  readonly tabs: TabAdapter;
+  readonly storage: StorageAdapter;
+  readonly tabList: TabListAdapter;
+}
