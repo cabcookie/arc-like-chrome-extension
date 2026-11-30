@@ -232,6 +232,7 @@
   }
   .dialog h2 { font-size: 14px; margin: 0 0 8px; }
   .dialog p { margin: 0 0 8px; color: var(--text-muted); }
+  .dialog .warning { color: var(--danger); font-weight: 600; }
   .dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
   .button { height: 28px; padding: 0 12px; border-radius: 6px; background: var(--field); }
   .button.danger { background: var(--danger); color: var(--danger-text); font-weight: 600; }
@@ -323,8 +324,9 @@
 <body>
 
 <header class="intro" data-annotation>
-  <h1>Sidebar proposal (ARC-22)</h1>
-  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px. Page titles, folder and Space names, addresses and favicons are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
+  <h1>Sidebar proposal (ARC-22, ARC-26)</h1>
+  <p>Frames 1 to 5 are approved (ARC-24, ARC-25); frames 6 to 12 are new and wait for approval.</p>
+  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px. Page titles, folder names, addresses, favicons and every Space name but the first Space's, “Personal”, are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
   <p>The sidebar follows Firefox's theme, light or dark. To see the other one, pick it here:</p>
   <fieldset class="theme">
     <legend>Theme</legend>
@@ -426,7 +428,7 @@
       <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
       <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
     </div>
-    <div class="space-name" data-sample>Personal</div>
+    <div class="space-name">Personal</div>
     <div class="lists">
       <div class="empty-state">
         <h2>Nothing pinned yet</h2>
@@ -441,7 +443,7 @@
     </nav>
   </div>
   <figcaption data-annotation>
-    <b>A fresh install.</b> One Space, nothing pinned, no tab open in it yet. The Space's name is sample data; <code>sidebar.md</code> lists it as an open point.
+    <b>A fresh install.</b> One Space, “Personal”, in blue; nothing pinned, no tab open in it yet.
   </figcaption>
 </figure>
 
@@ -493,7 +495,7 @@
       <div class="dialog" role="alertdialog" aria-labelledby="delete-space-title">
         <h2 id="delete-space-title">Delete the Space “<var data-name="space">Club</var>”?</h2>
         <p>Its tabs close, and you are logged out of every site you used in it.</p>
-        <p>Its <var data-name="count">12</var> pinned tabs stay in Firefox’s bookmarks, in Other Bookmarks › Spaces › <var data-name="space">Club</var>.</p>
+        <p class="warning">Its <var data-name="count">12</var> pinned tabs are deleted with it. You cannot undo this.</p>
         <div class="buttons"><button class="button">Cancel</button><button class="button danger">Delete Space</button></div>
       </div>
     </div>
@@ -505,7 +507,7 @@
     </nav>
   </div>
   <figcaption data-annotation>
-    <b>Deleting a Space.</b> The proposal keeps the Space's bookmark folder, so no pinned tab is lost; the user deletes the folder in Firefox's bookmarks if they want it gone.
+    <b>Deleting a Space.</b> The Space's bookmark folder is deleted with it, with every pinned tab in it (ARC-25); the confirmation says how many. Its container goes too, with its cookies and logins.
   </figcaption>
 </figure>
 
