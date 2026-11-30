@@ -1,7 +1,8 @@
 // The release channels (ARC-8, GENESIS.md "Releases and website"). Each
 // channel is its own add-on, so a channel never updates into another
-// (factory/decisions). Alpha and beta are signed unlisted and update from
-// the website; stable is listed on addons.mozilla.org and updates from there.
+// (factory/decisions). The alpha is unsigned and does not update on its own
+// (ARC-66); the beta is signed unlisted and updates from the website; stable
+// is listed on addons.mozilla.org and updates from there.
 // Alpha and beta carry their stage in the add-on's name, since Firefox
 // ignores version_name (ARC-27); stable keeps the plain name.
 
@@ -15,7 +16,6 @@ export const CHANNELS = {
   alpha: {
     name: `${NAME} Alpha`,
     id: "browse-like-with-arc-alpha@cabcookie.github.io",
-    update_url: `${SITE}/updates/alpha.json`,
   },
   beta: {
     name: `${NAME} Beta`,

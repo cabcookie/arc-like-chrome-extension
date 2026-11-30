@@ -115,7 +115,7 @@ describe("docs/releases.md", () => {
   const docs = readFileSync("docs/releases.md", "utf8");
 
   it("covers the alpha and the beta step by step", () => {
-    expect(docs).toMatch(/^## An alpha on every product change$/m);
+    expect(docs).toMatch(/^## An unsigned alpha on every product change$/m);
     expect(docs).toMatch(/^## A beta for a planned release$/m);
     for (const heading of ["Cut the release branch", "Write the curated notes", "Tag the beta", "Fix a beta"]) {
       expect(docs, heading).toMatch(new RegExp(`^### \\d\\. ${heading}$`, "m"));
@@ -130,11 +130,21 @@ describe("docs/releases.md", () => {
     expect(docs).toContain("release-notes/0.2.md");
   });
 
-  it("explains the alpha budget and how to re-run a throttled beta (ARC-65)", () => {
-    expect(docs).toMatch(/^### The alpha budget$/m);
+  it("explains that the alpha is unsigned and never uses addons.mozilla.org's signing budget (ARC-66)", () => {
+    expect(docs).toMatch(/^## An unsigned alpha on every product change$/m);
+    expect(docs).toContain("browse-like-with-arc-X.Y.Z-alpha.N.xpi");
+    expect(docs).toContain("xpinstall.signatures.required");
+    expect(docs).toContain("about:debugging");
+    expect(docs).not.toContain("90 minutes apart");
+    expect(docs).not.toContain("amo-throttle.json");
+  });
+
+  it("explains the signing budget, pm's three betas a day, and how to re-run a throttled beta (ARC-65, ARC-66)", () => {
+    expect(docs).toMatch(/^### The signing budget$/m);
     expect(docs).toContain("24 submissions a day");
     expect(docs).toContain("https://github.com/mozilla/addons-server/blob/master/src/olympia/api/throttling.py");
-    expect(docs).toContain("90 minutes apart");
+    expect(docs).toContain("at most three betas a day");
+    expect(docs).toContain("A re-run of a failed job is not a new beta");
     expect(docs).toMatch(/^### \d\. Re-run a throttled beta$/m);
     expect(docs).toContain("re-run the failed job");
   });
