@@ -36,6 +36,11 @@ export class Adoption {
   private settings: Settings | undefined;
   /** Tabs that opened blank in the default container, whose first page decides. */
   private readonly waiting = new Set<number>();
+  /**
+   * New tabs on the new tab page being swapped, and whether the user left that
+   * page before the swap ended, by typing an address and pressing Enter.
+   */
+  private readonly swapping = new Map<number, { left: boolean }>();
 
   /**
    * Registers the tab listeners at once. Only tabs that open after start()
@@ -50,6 +55,8 @@ export class Adoption {
       if (this.settings) this.opened(tab);
     });
     tabList.onUpdated((tab) => {
+      const swap = this.swapping.get(tab.id);
+      if (swap && !isNewTabPage(tab.url) && !isBlank(tab.url)) swap.left = true;
       if (!this.waiting.has(tab.id) || isBlank(tab.url)) return;
       this.waiting.delete(tab.id);
       void this.adopt(tab);
@@ -83,14 +90,19 @@ export class Adoption {
   /**
    * Reopens the tab's page in the active Space's container, in the tab's
    * place, and closes the original only once the new tab exists. The new tab
-   * is in a container, so it is never adopted again.
+   * is in a container, so it is never adopted again. A new tab on the new tab
+   * page that the user navigated during the swap stays, and the new one closes,
+   * so nothing the user typed is lost.
    */
   private async adopt(tab: OpenTab): Promise<void> {
     const space = this.spaces.active();
     const newTab = isNewTabPage(tab.url);
     if (!this.state().adoptTabs || !space || !(newTab || canReopen(tab.url))) return;
+    const swap = { left: false };
+    if (newTab) this.swapping.set(tab.id, swap);
+    let adopted: OpenTab;
     try {
-      await this.adapter.tabList.create({
+      adopted = await this.adapter.tabList.create({
         containerId: space.containerId,
         // Without a URL the browser shows its new tab page in the container.
         ...(newTab ? {} : { url: tab.url }),
@@ -101,8 +113,10 @@ export class Adoption {
     } catch (error) {
       console.warn("Browse-like-with-Arc: a tab could not be adopted and stays where it is", error);
       return;
+    } finally {
+      this.swapping.delete(tab.id);
     }
-    await this.adapter.tabList.remove(tab.id);
+    await this.adapter.tabList.remove(swap.left ? adopted.id : tab.id);
   }
 
   private state(): Settings {
