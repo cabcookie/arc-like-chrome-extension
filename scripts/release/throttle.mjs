@@ -1,8 +1,7 @@
 // A throttled beta signing (ARC-65, ARC-66). addons.mozilla.org grants a
-// signing key 24
-// submissions a day, 10 an hour and 3 a minute (docs/releases.md); a
-// submission over a limit is refused with "Request was throttled. Expected
-// available in N seconds." sign.mjs reads the wait from web-ext's output and
+// signing key 24 submissions a day, 10 an hour and 3 a minute
+// (docs/releases.md); a submission over a limit is refused with "Request was
+// throttled. Expected available in N seconds." sign.mjs reads the wait from web-ext's output and
 // fails the run with a message that says how long it lasts, that nothing was
 // published, and to re-run the failed job after it.
 
