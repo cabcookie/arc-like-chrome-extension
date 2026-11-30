@@ -27,6 +27,12 @@ export interface NamedEntry {
  */
 const send = (call: Promise<void>): void => void call.catch(() => undefined);
 
+/**
+ * Only a web page shows a name. Firefox keeps scripts out of its own pages,
+ * but Firefox 140 ESR runs them in about:blank, so the core never asks.
+ */
+const isWebPage = (url: string): boolean => /^https?:/i.test(url);
+
 export class TabNames {
   /** The name each tab was asked to show, by tab id. */
   private readonly names = new Map<number, string>();
@@ -46,7 +52,9 @@ export class TabNames {
    * name is sent.
    */
   show(tab: NamedTab, entry: NamedEntry | undefined): void {
-    if (!entry || tab.url === undefined || drifted(entry.url, tab.url)) return this.release(tab.id);
+    if (!entry || tab.url === undefined || !isWebPage(tab.url) || drifted(entry.url, tab.url)) {
+      return this.release(tab.id);
+    }
     const asked = this.names.get(tab.id);
     if (asked === entry.title && (tab.title === undefined || tab.title === entry.title)) return;
     this.names.set(tab.id, entry.title);
