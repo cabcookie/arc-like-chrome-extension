@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// The release pages of the website (ARC-8), written at every deploy from the
-// repository's GitHub releases, so nothing is committed back to main: the
-// alpha update manifest (updates/alpha.json), the newest alpha on the
-// install page, its signed file under downloads/, and the alpha release
-// notes. The update manifest links each version to its file in the GitHub
-// release, which never moves; the website keeps only the newest file.
+// The release pages of the website (ARC-8, ARC-57), written at every deploy
+// from the repository's GitHub releases, so nothing is committed back to
+// main. For alpha and beta alike: the channel's update manifest
+// (updates/<channel>.json, under the channel's own add-on id), the newest
+// release on the install page, its signed file under downloads/, and the
+// channel's release notes. The update manifest links each version to its
+// file in the GitHub release, which never moves; the website keeps only the
+// newest file of each channel.
 //
 // node scripts/release/site.mjs --releases releases.json --out _site
 
@@ -20,18 +22,21 @@ import { parseTag } from "./version.mjs";
 const escape = (text) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** The channels whose releases the website lists and updates. */
+const CHANNELS_ON_SITE = ["alpha", "beta"];
+
 /**
- * The published alpha releases with a signed .xpi, newest first, from the
- * GitHub API's releases (a list, or a list of pages).
+ * The published releases of `channel` (alpha or beta) with a signed .xpi,
+ * newest first, from the GitHub API's releases (a list, or a list of pages).
  */
-export const alphaReleases = (releases) =>
+export const channelReleases = (releases, channel) =>
   releases
     .flat()
     .filter((release) => !release.draft)
     .map((release) => {
       const parsed = parseTag(release.tag_name);
       const asset = release.assets.find((a) => a.name.endsWith(".xpi"));
-      if (parsed?.channel !== "alpha" || !asset) return null;
+      if (parsed?.channel !== channel || !asset) return null;
       return {
         tag: parsed.tag,
         version: parsed.version,
@@ -49,51 +54,59 @@ export const alphaReleases = (releases) =>
     .filter(Boolean)
     .sort((a, b) => newer(b.version, a.version));
 
+/** The published alpha releases, newest first. */
+export const alphaReleases = (releases) => channelReleases(releases, "alpha");
+
 /** Below zero when version `a` is older than `b`, by their numbers. */
 const newer = (a, b) => {
   const [x, y] = [a, b].map((version) => version.split(".").map(Number));
   return x.reduce((order, part, i) => order || part - y[i], 0);
 };
 
-/** Firefox's update manifest for the alpha add-on, oldest version first. */
-export const updateManifest = (alphas) =>
-  alphas.length === 0
+/**
+ * Firefox's update manifest for the add-on of `channel`, oldest version
+ * first; `list` holds only that channel's releases.
+ */
+export const updateManifest = (list, channel = "alpha") =>
+  list.length === 0
     ? { addons: {} }
     : {
         addons: {
-          [CHANNELS.alpha.id]: {
-            updates: [...alphas].reverse().map((alpha) => ({
-              version: alpha.version,
-              update_link: alpha.xpi.url,
-              ...(alpha.xpi.hash && { update_hash: alpha.xpi.hash }),
+          [CHANNELS[channel].id]: {
+            updates: [...list].reverse().map((release) => ({
+              version: release.version,
+              update_link: release.xpi.url,
+              ...(release.xpi.hash && { update_hash: release.xpi.hash }),
             })),
           },
         },
       };
 
-/** The website's path of an alpha's signed file. */
-const download = (alpha) => `downloads/${alpha.xpi.name}`;
+/** The website's path of a release's signed file. */
+const download = (release) => `downloads/${release.xpi.name}`;
 
-/** The install page's alpha section: the newest alpha, or none yet. */
-export const installSection = (latest) =>
+const none = (channel) => `<p>No ${channel} yet.</p>`;
+
+/** The install page's section of `channel`: its newest release, or none yet. */
+export const installSection = (latest, channel = "alpha") =>
   latest
     ? [
-        `<p>The newest alpha is <strong>${escape(latest.versionName)}</strong>, from ${escape(latest.date)}. Firefox keeps it up to date on its own.</p>`,
+        `<p>The newest ${channel} is <strong>${escape(latest.versionName)}</strong>, from ${escape(latest.date)}. Firefox keeps it up to date on its own.</p>`,
         `<p><a href="${escape(download(latest))}">Install ${escape(latest.versionName)}</a> · <a href="${escape(latest.url)}">GitHub release</a> · <a href="release-notes.html#${escape(latest.tag)}">Release notes</a></p>`,
       ].join("\n")
-    : "<p>No alpha yet.</p>";
+    : none(channel);
 
-/** The release notes page's alpha section: one article per alpha, newest first. */
-export const notesSection = (alphas) =>
-  alphas.length === 0
-    ? "<p>No alpha yet.</p>"
-    : alphas
-        .map((alpha) =>
+/** The release notes page's section of `channel`: one article per release, newest first. */
+export const notesSection = (list, channel = "alpha") =>
+  list.length === 0
+    ? none(channel)
+    : list
+        .map((release) =>
           [
-            `<article id="${escape(alpha.tag)}">`,
-            `<h3>${escape(alpha.versionName)}</h3>`,
-            `<p><time datetime="${escape(alpha.date)}">${escape(alpha.date)}</time> · <a href="${escape(alpha.url)}">GitHub release</a></p>`,
-            notesHtml(alpha.notes, 4),
+            `<article id="${escape(release.tag)}">`,
+            `<h3>${escape(release.versionName)}</h3>`,
+            `<p><time datetime="${escape(release.date)}">${escape(release.date)}</time> · <a href="${escape(release.url)}">GitHub release</a></p>`,
+            notesHtml(release.notes, 4),
             "</article>",
           ].join("\n"),
         )
@@ -106,18 +119,22 @@ const fill = (path, marker, html) => {
 };
 
 /**
- * Copies `site` to `out` and writes the alpha release pages from `releases`;
- * `download(url)` returns the bytes of the newest alpha's signed file.
+ * Copies `site` to `out` and writes the release pages of alpha and beta from
+ * `releases`; `download(url)` returns the bytes of a signed file, called for
+ * the newest release of each channel.
  */
 export const writeSite = async ({ site, out, releases, download: fetchFile }) => {
   cpSync(site, out, { recursive: true });
-  const alphas = alphaReleases(releases);
-  writeFileSync(join(out, "updates/alpha.json"), `${JSON.stringify(updateManifest(alphas), null, 2)}\n`);
-  fill(join(out, "install.html"), "<!-- alpha:install -->", installSection(alphas[0]));
-  fill(join(out, "release-notes.html"), "<!-- alpha:notes -->", notesSection(alphas));
-  if (alphas[0]) {
-    mkdirSync(join(out, "downloads"), { recursive: true });
-    writeFileSync(join(out, download(alphas[0])), await fetchFile(alphas[0].xpi.url));
+  for (const channel of CHANNELS_ON_SITE) {
+    const list = channelReleases(releases, channel);
+    const manifest = updateManifest(list, channel);
+    writeFileSync(join(out, `updates/${channel}.json`), `${JSON.stringify(manifest, null, 2)}\n`);
+    fill(join(out, "install.html"), `<!-- ${channel}:install -->`, installSection(list[0], channel));
+    fill(join(out, "release-notes.html"), `<!-- ${channel}:notes -->`, notesSection(list, channel));
+    if (list[0]) {
+      mkdirSync(join(out, "downloads"), { recursive: true });
+      writeFileSync(join(out, download(list[0])), await fetchFile(list[0].xpi.url));
+    }
   }
 };
 
@@ -139,7 +156,7 @@ const main = async () => {
       return Buffer.from(await response.arrayBuffer());
     },
   });
-  console.log(`site: wrote the alpha release pages into ${values.out}`);
+  console.log(`site: wrote the alpha and beta release pages into ${values.out}`);
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
