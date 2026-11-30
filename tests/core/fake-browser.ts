@@ -223,6 +223,7 @@ export class FakeBrowser {
   reloadExtension(): void {
     this.stopCore();
     this.session.clear();
+    this.tabTitles.extensionReloaded();
     this.startReport = "updated";
   }
 

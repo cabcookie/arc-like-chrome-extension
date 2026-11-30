@@ -37,6 +37,15 @@ export class FakeTabTitles {
     if (title !== undefined) this.browser.tabs.retitle(tabId, title);
   }
 
+  /**
+   * The extension reloaded: Firefox drops the old scripts' state, and each
+   * page keeps the title it shows, the name included.
+   */
+  extensionReloaded(): void {
+    this.shown.clear();
+    this.pageTitles.clear();
+  }
+
   /** A new page loaded in the tab: it has no script, so it shows its own title. */
   loaded(tabId: number): void {
     this.shown.delete(tabId);
