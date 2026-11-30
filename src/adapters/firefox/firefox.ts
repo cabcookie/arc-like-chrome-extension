@@ -60,6 +60,8 @@ export interface Firefox {
     onConnect: Event<(port: RuntimePort) => void>;
     connect(details: { name: string }): RuntimePort;
     sendMessage(message: unknown): Promise<unknown>;
+    /** The full URL of a file in the extension, from its path in the build. */
+    getURL(path: string): string;
     onInstalled: Event<(details: { reason: "install" | "update" | "browser_update" | "shared_module_update" }) => void>;
     onStartup: Event<() => void>;
   };
@@ -88,7 +90,7 @@ export interface Firefox {
     onRemoved: Event<(id: string, removeInfo: { parentId: string; index: number; node: BookmarkTreeNode }) => void>;
   };
   tabs: {
-    create(details: { url: string; cookieStoreId: string; active: boolean }): Promise<FirefoxTab>;
+    create(details: { url: string; cookieStoreId?: string; active: boolean }): Promise<FirefoxTab>;
     update(tabId: number, changes: { active: boolean } | { url: string }): Promise<FirefoxTab>;
     get(tabId: number): Promise<FirefoxTab>;
     query(filter: Record<string, never>): Promise<FirefoxTab[]>;

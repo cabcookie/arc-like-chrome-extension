@@ -6,6 +6,7 @@ import { FirefoxCommands } from "./commands";
 import { FirefoxContainers } from "./containers";
 import { firefox } from "./firefox";
 import { FirefoxLifecycle } from "./lifecycle";
+import { FirefoxPages } from "./pages";
 import { SIDEBAR_PORT, sidebarPort } from "./sidebar";
 import { FirefoxStorage } from "./storage";
 import { FirefoxTabs } from "./tabs";
@@ -20,6 +21,7 @@ export class FirefoxAdapter implements BrowserAdapter {
   readonly lifecycle = new FirefoxLifecycle();
   readonly tabList = new FirefoxTabList();
   readonly commands = new FirefoxCommands();
+  readonly pages = new FirefoxPages();
 
   onMessage(handler: MessageHandler): void {
     firefox.runtime.onMessage.addListener((message: unknown) => handler(message));

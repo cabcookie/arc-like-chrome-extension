@@ -184,6 +184,12 @@ export interface CommandAdapter {
   onCommand(listener: (name: string) => Promise<void> | void): void;
 }
 
+/** The extension's own pages. */
+export interface PageAdapter {
+  /** Opens the guided setup page in a new tab. */
+  openSetupGuide(): Promise<void>;
+}
+
 export interface BrowserAdapter {
   /** Registers the handler for messages the sidebar sends to the core. */
   onMessage(handler: MessageHandler): void;
@@ -207,4 +213,5 @@ export interface BrowserAdapter {
   readonly lifecycle: LifecycleAdapter;
   readonly tabList: TabListAdapter;
   readonly commands: CommandAdapter;
+  readonly pages: PageAdapter;
 }
