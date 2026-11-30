@@ -3,6 +3,7 @@
   import type { SidebarChannel, SidebarReport, SidebarRequest } from "../../core/sidebar/channel";
   import type { SidebarState } from "../../core/sidebar/state";
   import { Dragging } from "./dragging.svelte";
+  import { EntryEditing } from "./entry-editing.svelte";
   import ConfirmCard from "./ConfirmCard.svelte";
   import { FolderEditing } from "./folder-editing.svelte";
   import { FolderImport } from "./folder-import.svelte";
@@ -104,6 +105,9 @@
     (request) => void send(request),
   );
 
+  // A pinned tab named in place (ARC-72).
+  const entries = new EntryEditing((request) => void send(request));
+
   // The keyboard in the pinned tabs: the focused row, ↑ ↓ → ←, and moves with ⌥.
   let tree: HTMLElement | undefined = $state();
   const keys = new TreeKeys(
@@ -179,7 +183,7 @@
         {:else}
           <ul class="tree" role="tree" aria-label="Pinned tabs" bind:this={tree}>
             {#each current.pinned.children as node (node.id)}
-              <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} {dragging} {editing} {keys} />
+              <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} {dragging} {editing} {entries} {keys} />
             {/each}
             {#if newAtTop}<NewFolderRow {editing} />{/if}
           </ul>
