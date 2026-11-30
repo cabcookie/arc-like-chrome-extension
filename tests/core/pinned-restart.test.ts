@@ -113,3 +113,18 @@ describe("after the background script restarts while Firefox runs", () => {
     expect(after.browser.storage.get(BINDINGS_KEY)).toMatchObject({ bindings: [{ entryId: docs, tabId: bound }] });
   });
 });
+
+describe("removing a bound entry", () => {
+  it("drops its binding, in the browser's bookmark manager or by Sync, and leaves the tab open", async () => {
+    const { pinned, browser, add } = await pinnedStarted();
+    const folder = add("Projects");
+    const plan = add("Plan", "https://plan.example/", folder);
+    await pinned.open(plan);
+
+    browser.removeTree(folder);
+    await pinned.tree();
+
+    expect(browser.storage.get(BINDINGS_KEY)).toEqual({ version: 1, bindings: [] });
+    expect(browser.tabs.open.size).toBe(1);
+  });
+});

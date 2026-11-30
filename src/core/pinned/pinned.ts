@@ -5,13 +5,14 @@
 import type { BookmarkNode, BrowserAdapter } from "../adapter";
 import type { Space } from "../spaces/stored";
 import type { Spaces } from "../spaces/spaces";
+import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
 import { findBelow, toPinnedTree, type PinnedEntry, type PinnedFolder } from "./tree";
 
 const notBuilt = () => Promise.reject(new Error("Not built yet"));
 
 export class Pinned {
-  /** The bound tab of each open entry: entry id to tab id. */
-  private readonly bindings = new Map<string, number>();
+  /** The binding of each open entry, by entry id. */
+  private readonly bindings = new Map<string, Binding>();
   /** The last folder read, until a bookmark changes. */
   private cached: BookmarkNode | undefined;
   /** Counts bookmark changes, so a read that a change overtook is not cached. */
@@ -27,15 +28,29 @@ export class Pinned {
     private readonly adapter: BrowserAdapter,
     private readonly spaces: Spaces,
   ) {
-    adapter.bookmarks.onChanged(() => {
+    adapter.bookmarks.onChanged((removedIds) => {
       this.changes++;
       this.cached = undefined;
+      if (removedIds.some((id) => this.bindings.has(id))) {
+        void this.serial(() => this.unbind((b) => removedIds.includes(b.entryId)));
+      }
     });
-    adapter.tabs.onRemoved((tabId) => void this.serial(async () => this.unbindTab(tabId)));
+    adapter.tabs.onRemoved((tabId) => void this.serial(() => this.unbind((b) => b.tabId === tabId)));
   }
 
   /** Rebuilds the bindings from the open tabs. Call once, after the Spaces started. */
-  async start(): Promise<void> {}
+  start(): Promise<void> {
+    return this.serial(async () => {
+      const { bookmarks, tabs } = this.adapter;
+      const stored = await readBindings(this.adapter.storage);
+      const kept: Binding[] = [];
+      for (const binding of stored) {
+        if ((await bookmarks.subTree(binding.entryId))?.kind === "bookmark") kept.push(binding);
+      }
+      for (const binding of rebind(kept, await tabs.all())) this.bindings.set(binding.entryId, binding);
+      await this.save();
+    });
+  }
 
   /** The active Space's folder as a tree, or undefined while there is no active Space. */
   tree(): Promise<PinnedFolder | undefined> {
@@ -51,11 +66,17 @@ export class Pinned {
       const space = this.activeSpace();
       const entry = await this.entry(space, entryId);
       const { tabs } = this.adapter;
-      const boundId = this.bindings.get(entry.id);
-      const bound = boundId === undefined ? undefined : await tabs.get(boundId);
+      const binding = this.bindings.get(entry.id);
+      const bound = binding && (await tabs.get(binding.tabId));
       if (bound) return tabs.focus(bound);
       const tab = await tabs.open(entry.url, space.containerId);
-      this.bindings.set(entry.id, tab.id);
+      this.bindings.set(entry.id, {
+        entryId: entry.id,
+        tabId: tab.id,
+        url: entry.url,
+        containerId: space.containerId,
+      });
+      await this.save();
       await tabs.focus(tab);
     });
   }
@@ -83,10 +104,16 @@ export class Pinned {
     return notBuilt();
   }
 
-  private unbindTab(tabId: number): void {
-    for (const [entryId, bound] of this.bindings) {
-      if (bound === tabId) this.bindings.delete(entryId);
-    }
+  /** Drops the bindings that match; their entries stay and show as closed. */
+  private async unbind(matches: (binding: Binding) => boolean): Promise<void> {
+    const dropped = [...this.bindings.values()].filter(matches);
+    if (dropped.length === 0) return;
+    for (const binding of dropped) this.bindings.delete(binding.entryId);
+    await this.save();
+  }
+
+  private async save(): Promise<void> {
+    await writeBindings(this.adapter.storage, [...this.bindings.values()]);
   }
 
   /** An entry of the active Space, read fresh so a moved bookmark is never mistaken. */

@@ -1,3 +1,85 @@
-// The bindings of pinned entries to their bound tabs in storage.local.
+// The bindings of pinned entries to their bound tabs, in one storage.local
+// key written whole after every change (GENESIS.md, Data). Tab ids last only
+// until Firefox restarts, so after a start each stored binding is matched to
+// an open tab again.
+
+import type { StorageAdapter, Tab } from "../adapter";
 
 export const BINDINGS_KEY = "bindings";
+export const BINDINGS_VERSION = 1;
+
+export interface Binding {
+  /** The pinned entry: its bookmark id. */
+  entryId: string;
+  /** The bound tab, as long as Firefox runs. */
+  tabId: number;
+  /**
+   * The bound tab's URL as last known, which finds the tab again after a
+   * restart. The entry's URL when the tab opens; drift (requirement 4) is
+   * where a bound tab's URL moves away from it.
+   */
+  url: string;
+  /** The container the bound tab is in: its Space's. */
+  containerId: string;
+}
+
+export interface StoredBindings {
+  version: typeof BINDINGS_VERSION;
+  bindings: Binding[];
+}
+
+function isBinding(value: unknown): value is Binding {
+  if (typeof value !== "object" || value === null) return false;
+  const binding = value as Record<string, unknown>;
+  return (
+    typeof binding.entryId === "string" &&
+    typeof binding.tabId === "number" &&
+    typeof binding.url === "string" &&
+    typeof binding.containerId === "string"
+  );
+}
+
+/** Reads the stored bindings; anything unreadable counts as none. */
+export async function readBindings(storage: StorageAdapter): Promise<Binding[]> {
+  const value = (await storage.get(BINDINGS_KEY)) as Partial<StoredBindings> | undefined;
+  if (typeof value !== "object" || value === null || value.version !== BINDINGS_VERSION) return [];
+  return Array.isArray(value.bindings) ? value.bindings.filter(isBinding) : [];
+}
+
+export async function writeBindings(storage: StorageAdapter, bindings: Binding[]): Promise<void> {
+  const stored: StoredBindings = { version: BINDINGS_VERSION, bindings };
+  await storage.set(BINDINGS_KEY, stored);
+}
+
+/**
+ * Matches stored bindings to the open tabs. A binding keeps its tab when a tab
+ * with its id still shows its URL in its container (the background script
+ * restarted, Firefox did not); otherwise it takes a tab of its URL in its
+ * container that no other binding has (Firefox restarted and gave the tabs
+ * new ids). A binding without such a tab is dropped, and no tab is bound twice.
+ */
+export function rebind(stored: Binding[], tabs: Tab[]): Binding[] {
+  const shows = (tab: Tab, binding: Binding) =>
+    tab.url === binding.url && tab.containerId === binding.containerId;
+  const taken = new Set<number>();
+  const matched = new Map<Binding, Tab>();
+  for (const binding of stored) {
+    const same = tabs.find((tab) => tab.id === binding.tabId && shows(tab, binding));
+    if (same && !taken.has(same.id)) {
+      taken.add(same.id);
+      matched.set(binding, same);
+    }
+  }
+  for (const binding of stored) {
+    if (matched.has(binding)) continue;
+    const other = tabs.find((tab) => !taken.has(tab.id) && shows(tab, binding));
+    if (other) {
+      taken.add(other.id);
+      matched.set(binding, other);
+    }
+  }
+  return stored.flatMap((binding) => {
+    const tab = matched.get(binding);
+    return tab ? [{ ...binding, tabId: tab.id }] : [];
+  });
+}
