@@ -24,6 +24,7 @@ export const FIRST_SPACE = { name: "Personal", color: "blue" } as const;
 export class Spaces {
   private layout: StoredSpaces | undefined;
   private readonly observers: SpaceObserver[] = [];
+  private recovering: Promise<boolean> | undefined;
 
   constructor(private readonly adapter: BrowserAdapter) {}
 
@@ -73,7 +74,7 @@ export class Spaces {
   async create({ name, color }: { name: string; color: SpaceColor }): Promise<Space> {
     const layout = this.state();
     const containerId = await this.adapter.containers.create(name, color, SPACE_CONTAINER_ICON);
-    const folderId = await this.adapter.bookmarks.createFolder(this.rootId(), name);
+    const folderId = await this.retried(() => this.adapter.bookmarks.createFolder(this.rootId(), name));
     const order = Math.max(-1, ...layout.spaces.map((s) => s.order)) + 1;
     const space: Space = { id: crypto.randomUUID(), name, color, order, containerId, folderId };
     layout.spaces.push(space);
@@ -86,7 +87,7 @@ export class Spaces {
   async rename(id: string, name: string): Promise<void> {
     const space = this.find(id);
     await this.adapter.containers.update(space.containerId, { name });
-    await this.adapter.bookmarks.renameFolder(space.folderId, name);
+    await this.retried(() => this.adapter.bookmarks.renameFolder(space.folderId, name));
     space.name = name;
     await this.save();
   }
@@ -172,15 +173,54 @@ export class Spaces {
     await this.activated({ ...space });
   }
 
+  /**
+   * Finds or recreates the root folder and every Space's folder that is gone,
+   * as start() does, and answers whether any was gone. Firefox's first-run
+   * import of its default bookmarks erases every bookmark after start-up, the
+   * root folder included (ARC-63). A folder that still exists is kept, and
+   * calls that overlap share one recovery, so the root folder is never
+   * created twice. Only creates; it never deletes a bookmark.
+   */
+  recover(): Promise<boolean> {
+    this.recovering ??= this.recoverFolders().finally(() => (this.recovering = undefined));
+    return this.recovering;
+  }
+
+  private async recoverFolders(): Promise<boolean> {
+    const layout = this.state();
+    const folderIds = () => [layout.rootFolderId, ...layout.spaces.map((s) => s.folderId)].join();
+    const before = folderIds();
+    layout.rootFolderId = await this.findOrCreateRoot(layout.rootFolderId);
+    for (const space of layout.spaces) await this.repairFolder(space);
+    if (folderIds() === before) return false;
+    await this.save();
+    return true;
+  }
+
+  /** Runs a bookmark call; when it fails, recovers the folders and runs it once more. */
+  private async retried<T>(call: () => Promise<T>): Promise<T> {
+    try {
+      return await call();
+    } catch {
+      await this.recover();
+      return call();
+    }
+  }
+
   private async activated(space: Space): Promise<void> {
     for (const observer of this.observers) await observer.activated(space);
   }
 
   private async repair(space: Space): Promise<void> {
-    const { containers, bookmarks } = this.adapter;
+    const { containers } = this.adapter;
     if (!(await containers.exists(space.containerId))) {
       space.containerId = await containers.create(space.name, space.color, SPACE_CONTAINER_ICON);
     }
+    await this.repairFolder(space);
+  }
+
+  private async repairFolder(space: Space): Promise<void> {
+    const { bookmarks } = this.adapter;
     if (!(await bookmarks.folderExists(space.folderId))) {
       space.folderId = await bookmarks.createFolder(this.rootId(), space.name);
     }
