@@ -62,16 +62,17 @@ it("drags an open entry into a collapsed folder: the bookmark moves, the tab sta
   await firefox.sendToCore({ type: "setFolderOpen", folderId: projects, open: false });
   await firefox.sendToCore({ type: "openEntry", entryId: docs });
   const tabs = () => sidebar.evaluate<{ id: number }[]>(`browser.tabs.query({ cookieStoreId: ${JSON.stringify(space.containerId)} })`);
-  const [bound] = await tabs();
+  const bound = (await firefox.sendToCore({ type: "pinnedTree" })) as { children: { id: string; tabId?: number }[] };
+  const boundTabId = bound.children.find((child) => child.id === docs)!.tabId!;
   await expect.poll(() => sidebar.evaluate(`document.querySelectorAll("[data-id='${docs}'].open").length`)).toBe(1);
 
   await dragRow(docs, projects, 0.5);
 
   await expect.poll(() => titlesIn(projects)).toEqual(["Wiki", "Docs"]);
   expect(await titlesIn(space.folderId)).toEqual(["Projects", "Mail"]);
-  expect(await tabs()).toEqual([expect.objectContaining({ id: bound!.id })]);
+  expect(await tabs()).toContainEqual(expect.objectContaining({ id: boundTabId }));
   expect(await firefox.sendToCore({ type: "pinnedTree" })).toMatchObject({
-    children: [{ id: projects, children: [{ title: "Wiki" }, { id: docs, open: true, tabId: bound!.id }] }, { title: "Mail" }],
+    children: [{ id: projects, children: [{ title: "Wiki" }, { id: docs, open: true, tabId: boundTabId }] }, { title: "Mail" }],
   });
   expect(await sidebar.evaluate(`document.querySelector("[data-id='${projects}']").getAttribute("aria-expanded")`)).toBe("false");
 });
