@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "ARC-6 command bar spike",
+  "version": "0.0.1",
+  "description": "Experiment for ARC-6. Not part of the build.",
+  "browser_specific_settings": {
+    "gecko": { "id": "arc6-command-bar-spike@example.invalid", "strict_min_version": "140.0" }
+  },
+  "permissions": ["tabs", "activeTab", "scripting", "storage", "contextualIdentities", "cookies", "history"],
+  "background": { "scripts": ["data.js", "search.js", "background.js"] },
+  "action": {
+    "default_title": "Command bar spike",
+    "default_popup": "bar.html?surface=action-popup",
+    "default_area": "navbar"
+  },
+  "sidebar_action": { "default_panel": "bar.html?surface=sidebar", "open_at_install": false },
+  "commands": {
+    "open-command-bar": {
+      "suggested_key": { "default": "Alt+Shift+U" },
+      "description": "Open the command bar"
+    }
+  },
+  "web_accessible_resources": [
+    { "resources": ["bar.html", "bar.js", "search.js"], "matches": ["<all_urls>"] }
+  ]
+}
