@@ -17,13 +17,13 @@ describe("the pinned tree", () => {
       id: space.folderId,
       title: "Work",
       children: [
-        { kind: "entry", id: docs, title: "Docs", url: "https://docs.example/", open: false },
+        { kind: "entry", id: docs, title: "Docs", url: "https://docs.example/", open: false, drifted: false },
         {
           kind: "folder",
           id: projects,
           title: "Projects",
           children: [
-            { kind: "entry", id: plan, title: "Plan", url: "https://plan.example/", open: false },
+            { kind: "entry", id: plan, title: "Plan", url: "https://plan.example/", open: false, drifted: false },
             { kind: "folder", id: expect.any(String), title: "Archive", children: [] },
           ],
         },

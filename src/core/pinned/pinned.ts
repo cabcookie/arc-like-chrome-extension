@@ -2,7 +2,7 @@
 // The active Space's folder is read as a tree; each entry has at most one
 // bound tab. Every browser call goes through the adapter.
 
-import type { BookmarkNode, BrowserAdapter } from "../adapter";
+import type { BookmarkNode, BrowserAdapter, Tab } from "../adapter";
 import type { Space } from "../spaces/stored";
 import type { Spaces } from "../spaces/spaces";
 import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
@@ -58,6 +58,7 @@ export class Pinned {
       }
     });
     adapter.tabs.onRemoved((tabId) => void this.serial(() => this.unbind((b) => b.tabId === tabId)));
+    adapter.tabs.onUpdated((tab) => void this.serial(() => this.follow(tab)));
   }
 
   /** Rebuilds the bindings from the open tabs. Call once, after the Spaces started. */
@@ -148,6 +149,27 @@ export class Pinned {
     });
   }
 
+  /**
+   * Keeps a bound tab's binding on the page it shows: the binding stays, and
+   * its last known URL and title follow the tab. The bookmark never changes.
+   */
+  private async follow(tab: Tab): Promise<void> {
+    if (tab.url === undefined) return;
+    const binding = this.bindingOfTab(tab.id);
+    if (!binding) return;
+    const title = tab.title ?? binding.title;
+    if (binding.url === tab.url && binding.title === title) return;
+    const followed: Binding = { ...binding, url: tab.url };
+    if (title !== undefined) followed.title = title;
+    this.bindings.set(binding.entryId, followed);
+    await this.save();
+  }
+
+  private bindingOfTab(tabId: number): Binding | undefined {
+    for (const binding of this.bindings.values()) if (binding.tabId === tabId) return binding;
+    return undefined;
+  }
+
   /** Drops the bindings that match; their entries stay and show as closed. */
   private async unbind(matches: (binding: Binding) => boolean): Promise<void> {
     const dropped = [...this.bindings.values()].filter(matches);
@@ -176,7 +198,7 @@ export class Pinned {
       folder = await this.adapter.bookmarks.subTree(space.folderId);
       if (changes === this.changes) this.cached = folder;
     }
-    return folder && toPinnedTree(folder, (id) => this.bindings.has(id));
+    return folder && toPinnedTree(folder, (id) => this.bindings.get(id));
   }
 
   /** The active Space's folder, read fresh: an action never relies on a stale tree. */

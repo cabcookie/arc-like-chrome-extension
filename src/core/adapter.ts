@@ -79,6 +79,8 @@ export interface Tab {
   /** The container the tab is in (Firefox's `cookieStoreId`). */
   containerId: string;
   url: string | undefined;
+  /** The page's title, when the browser reports one. */
+  title?: string;
 }
 
 /** Tabs: opened in a Space's container, focused, and followed when they close. */
@@ -93,6 +95,8 @@ export interface TabAdapter {
   all(): Promise<Tab[]>;
   /** Registers a listener for every tab that closes. */
   onRemoved(listener: (tabId: number) => void): void;
+  /** Registers a listener for every tab whose URL or title changes, with the tab as it is now. */
+  onUpdated(listener: (tab: Tab) => void): void;
 }
 
 /** The extension's local storage (`storage.local` in Firefox). */
