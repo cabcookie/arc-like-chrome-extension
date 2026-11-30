@@ -26,6 +26,10 @@
   } = $props();
 
   let menu: HTMLElement | undefined = $state();
+  /** How far the menu moves left and up to stay inside the sidebar. */
+  let shift = $state({ x: 0, y: 0 });
+
+  const EDGE = 4;
 
   const buttons = () => [...(menu?.querySelectorAll<HTMLButtonElement>("[role=menuitem]") ?? [])];
 
@@ -60,6 +64,13 @@
   }
 
   onMount(() => {
+    const box = menu?.getBoundingClientRect();
+    if (box) {
+      shift = {
+        x: Math.min(Math.max(0, box.right - (window.innerWidth - EDGE)), Math.max(0, box.left - EDGE)),
+        y: Math.min(Math.max(0, box.bottom - (window.innerHeight - EDGE)), Math.max(0, box.top - EDGE)),
+      };
+    }
     buttons()[0]?.focus();
     document.addEventListener("pointerdown", outside, true);
     return () => document.removeEventListener("pointerdown", outside, true);
@@ -71,8 +82,8 @@
   role="menu"
   tabindex="-1"
   aria-label={label}
-  style:left="{x}px"
-  style:top="{y}px"
+  style:left="{x - shift.x}px"
+  style:top="{y - shift.y}px"
   bind:this={menu}
   onkeydown={keydown}
 >
