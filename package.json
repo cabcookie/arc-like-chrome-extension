@@ -1,0 +1,15 @@
+{
+  "name": "arc-like-extension",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A Firefox extension (Chrome later) that brings Arc's sidebar, pinned entries and Spaces to Firefox.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "decisions": "node scripts/decisions.mjs",
+    "test": "node --test \"scripts/**/*.test.mjs\"",
+    "gates": "node scripts/decisions.mjs --check && node --test \"scripts/**/*.test.mjs\""
+  }
+}
