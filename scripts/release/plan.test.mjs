@@ -3,7 +3,7 @@
 // one, and then names the next tag.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -81,9 +81,18 @@ test("without a product change there is nothing to wait for", () => {
   );
 });
 
-/** A git repository in a temporary folder, with `files` committed. */
+/**
+ * A git repository in a temporary folder, with `files` committed, and a
+ * stand-in for `gh release view` that answers that every release was
+ * published at `published` (set with `publish`).
+ */
 const repository = () => {
   const dir = mkdtempSync(join(tmpdir(), "arc-plan-"));
+  const bin = join(dir, ".bin");
+  mkdirSync(bin);
+  const publish = (time) =>
+    writeFileSync(join(bin, "gh"), `#!/bin/sh\necho "$*" >> "${bin}/calls"\necho ${time.toISOString()}\n`, { mode: 0o755 });
+  publish(new Date(Date.now() - 24 * 3_600_000));
   const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
   git("init", "--quiet", "--initial-branch=main");
   git("config", "user.email", "test@example.com");
@@ -96,8 +105,14 @@ const repository = () => {
     git("add", "-A");
     git("commit", "--quiet", "-m", "change");
   };
-  const plan = () => execFileSync("node", [PLAN], { cwd: dir, encoding: "utf8" });
-  return { dir, git, commit, plan };
+  const plan = (...args) =>
+    execFileSync("node", [PLAN, ...args], {
+      cwd: dir,
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    });
+  const calls = () => readFileSync(join(bin, "calls"), "utf8");
+  return { dir, git, commit, plan, publish, calls };
 };
 
 test("the command plans from the changes since the last alpha tag, as GitHub output lines", () => {
@@ -113,6 +128,35 @@ test("the command plans from the changes since the last alpha tag, as GitHub out
     assert.equal(repo.plan(), "release=false\n");
     repo.commit({ "src/a.ts": "2" });
     assert.match(repo.plan(), /^release=true\ntag=v0\.1\.0-alpha\.2\n/);
+  } finally {
+    rmSync(repo.dir, { recursive: true, force: true });
+  }
+});
+
+test("the command waits 90 minutes after the time the last alpha's release was published", () => {
+  const repo = repository();
+  try {
+    repo.commit({ "package.json": '{ "version": "0.1.0" }', "src/a.ts": "1" });
+    repo.git("tag", "v0.1.0-alpha.1");
+    repo.commit({ "src/a.ts": "2" });
+    const published = new Date(Date.now() - 30 * 60_000);
+    repo.publish(published);
+    const until = new Date(published.getTime() + 90 * 60_000).toISOString();
+    assert.equal(repo.plan(), `release=false\nwait-until=${until}\n`);
+    assert.equal(repo.calls(), "release view v0.1.0-alpha.1 --json publishedAt --jq .publishedAt\n");
+  } finally {
+    rmSync(repo.dir, { recursive: true, force: true });
+  }
+});
+
+test("the command waits until the time a throttled signing wrote to the throttle file", () => {
+  const repo = repository();
+  try {
+    repo.commit({ "package.json": '{ "version": "0.1.0" }', "src/a.ts": "1" });
+    const until = new Date(Date.now() + 5 * 3_600_000).toISOString();
+    writeFileSync(join(repo.dir, "throttle.json"), JSON.stringify({ until }));
+    assert.equal(repo.plan("--throttle-file", "throttle.json"), `release=false\nwait-until=${until}\n`);
+    assert.match(repo.plan("--throttle-file", "missing.json"), /^release=true\n/);
   } finally {
     rmSync(repo.dir, { recursive: true, force: true });
   }
