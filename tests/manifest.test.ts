@@ -33,9 +33,16 @@ describe("the Firefox build", () => {
     });
   });
 
-  it("asks for no permission at all", () => {
+  it("asks only for the permissions Spaces need, all approved in ARC-11", () => {
+    expect([...((manifest.permissions as string[] | undefined) ?? [])].sort()).toEqual([
+      "bookmarks",
+      "contextualIdentities",
+      "storage",
+    ]);
+  });
+
+  it("asks for no optional or host permission", () => {
     for (const key of [
-      "permissions",
       "optional_permissions",
       "host_permissions",
       "optional_host_permissions",

@@ -1,0 +1,153 @@
+// Spaces in the core: each Space owns one container and one bookmark folder
+// under the root folder "Spaces" in Other Bookmarks (GENESIS.md, requirement 9).
+// Every browser call goes through the adapter.
+
+import type { BrowserAdapter, SpaceColor } from "../adapter";
+import { readLayout, writeLayout, type Space, type StoredSpaces } from "./stored";
+
+export const ROOT_FOLDER_TITLE = "Spaces";
+
+/** The icon of every Space's container, which Firefox shows on its tabs. */
+export const SPACE_CONTAINER_ICON = "circle";
+
+export class Spaces {
+  private layout: StoredSpaces | undefined;
+
+  constructor(private readonly adapter: BrowserAdapter) {}
+
+  /**
+   * Loads the Spaces, finds or creates the root folder, and repairs every
+   * Space whose container or folder the user removed outside the extension.
+   * Repairs only create; they never delete a bookmark. Call once, first.
+   */
+  async start(): Promise<void> {
+    const layout = await readLayout(this.adapter.storage);
+    layout.rootFolderId = await this.findOrCreateRoot(layout.rootFolderId);
+    this.layout = layout;
+    for (const space of layout.spaces) await this.repair(space);
+    await this.save();
+  }
+
+  /** The Spaces in their order. */
+  list(): Space[] {
+    return [...this.state().spaces]
+      .sort((a, b) => a.order - b.order)
+      .map((s) => ({ ...s }));
+  }
+
+  /** The active Space, or undefined while there is none. */
+  active(): Space | undefined {
+    const { activeSpaceId, spaces } = this.state();
+    const space = spaces.find((s) => s.id === activeSpaceId);
+    return space && { ...space };
+  }
+
+  /** Creates a Space with its own container and bookmark folder. */
+  async create({ name, color }: { name: string; color: SpaceColor }): Promise<Space> {
+    const layout = this.state();
+    const containerId = await this.adapter.containers.create(name, color, SPACE_CONTAINER_ICON);
+    const folderId = await this.adapter.bookmarks.createFolder(this.rootId(), name);
+    const order = Math.max(-1, ...layout.spaces.map((s) => s.order)) + 1;
+    const space: Space = { id: crypto.randomUUID(), name, color, order, containerId, folderId };
+    layout.spaces.push(space);
+    layout.activeSpaceId ??= space.id;
+    await this.save();
+    return { ...space };
+  }
+
+  /** Renames the Space, its container and its folder together. */
+  async rename(id: string, name: string): Promise<void> {
+    const space = this.find(id);
+    await this.adapter.containers.update(space.containerId, { name });
+    await this.adapter.bookmarks.renameFolder(space.folderId, name);
+    space.name = name;
+    await this.save();
+  }
+
+  /** Recolours the Space and its container. */
+  async recolor(id: string, color: SpaceColor): Promise<void> {
+    const space = this.find(id);
+    await this.adapter.containers.update(space.containerId, { color });
+    space.color = color;
+    await this.save();
+  }
+
+  /** Puts the Spaces in the given order; it names every Space exactly once. */
+  async reorder(ids: string[]): Promise<void> {
+    const { spaces } = this.state();
+    const named = new Set(ids);
+    if (named.size !== ids.length || ids.length !== spaces.length) {
+      throw new Error("The new order must name every Space exactly once");
+    }
+    const ordered = ids.map((id) => this.find(id));
+    ordered.forEach((space, order) => (space.order = order));
+    await this.save();
+  }
+
+  /**
+   * Deletes a Space and its container. Its bookmark folder stays unless
+   * `deleteFolder` is true: the extension never deletes bookmarks silently, so
+   * the caller asks the user first.
+   */
+  async delete(id: string, { deleteFolder = false }: { deleteFolder?: boolean } = {}): Promise<void> {
+    const layout = this.state();
+    const space = this.find(id);
+    const { containers, bookmarks } = this.adapter;
+    if (await containers.exists(space.containerId)) await containers.remove(space.containerId);
+    if (deleteFolder && (await bookmarks.folderExists(space.folderId))) {
+      await bookmarks.removeFolderTree(space.folderId);
+    }
+    layout.spaces = layout.spaces.filter((s) => s.id !== id);
+    if (layout.activeSpaceId === id) layout.activeSpaceId = this.list()[0]?.id;
+    await this.save();
+  }
+
+  /** Makes another Space the active one. */
+  async switchTo(id: string): Promise<void> {
+    this.find(id);
+    this.state().activeSpaceId = id;
+    await this.save();
+  }
+
+  private async repair(space: Space): Promise<void> {
+    const { containers, bookmarks } = this.adapter;
+    if (!(await containers.exists(space.containerId))) {
+      space.containerId = await containers.create(space.name, space.color, SPACE_CONTAINER_ICON);
+    }
+    if (!(await bookmarks.folderExists(space.folderId))) {
+      space.folderId = await bookmarks.createFolder(this.rootId(), space.name);
+    }
+  }
+
+  private find(id: string): Space {
+    const space = this.state().spaces.find((s) => s.id === id);
+    if (!space) throw new Error(`No Space with id ${id}`);
+    return space;
+  }
+
+  private rootId(): string {
+    const { rootFolderId } = this.state();
+    if (rootFolderId === undefined) throw new Error("The root folder is unknown");
+    return rootFolderId;
+  }
+
+  private async save(): Promise<void> {
+    await writeLayout(this.adapter.storage, this.state());
+  }
+
+  private state(): StoredSpaces {
+    if (!this.layout) throw new Error("Spaces.start() has not finished");
+    return this.layout;
+  }
+
+  /** The stored root folder by its id, else one titled "Spaces", else a new one. */
+  private async findOrCreateRoot(storedId: string | undefined): Promise<string> {
+    const { bookmarks } = this.adapter;
+    if (storedId !== undefined && (await bookmarks.folderExists(storedId))) return storedId;
+    const other = await bookmarks.otherBookmarksId();
+    return (
+      (await bookmarks.findFolder(other, ROOT_FOLDER_TITLE)) ??
+      (await bookmarks.createFolder(other, ROOT_FOLDER_TITLE))
+    );
+  }
+}
