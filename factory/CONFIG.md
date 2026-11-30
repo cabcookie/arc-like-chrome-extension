@@ -24,5 +24,6 @@ The values of this repository's factory. FACTORY.md is copied unchanged between 
 | Runtime                            | Claude Code cloud environment `arc-like-chrome-extension` |
 | Browsers for tests                 | Firefox (release) at `/opt/firefox/firefox`, installed by the environment's setup script; `web-ext` on the PATH |
 | Release channels                   | Alpha on every product-changing merge to `main`; beta and stable tagged by pm after the owner's approval (GENESIS.md, "Releases and website") |
+| Signing secrets                    | GitHub Actions secrets `WEB_EXT_API_KEY` (AMO "JWT issuer") and `WEB_EXT_API_SECRET` (AMO "JWT secret"), read by `web-ext sign`; only the owner sets them |
 | Website                            | `site/`, published to GitHub Pages on every merge |
 | Language                           | English for everything durable (tickets, code, comments, docs, decisions); chat follows the owner's language (German) |
