@@ -7,7 +7,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { BiDi } from "./bidi";
-import { pressKey } from "./keys";
+import { openKeyboard, pressKey } from "./keys";
 import { EXTENSION_UUID, profilePreferences, withTestId } from "./profile";
 
 /** The Firefox to test with: $FIREFOX, else the one factory/CONFIG.md names. */
@@ -172,6 +172,9 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     return new Page(session, context);
   };
 
+  // A privileged background tab, opened on the first pressKey(), that presses keys.
+  let keyboard: Promise<string> | undefined;
+
   // One extension page, opened on first use, that carries messages to the core.
   let messenger: Promise<Page> | undefined;
   const sendToCore = async (message: unknown) => {
@@ -187,7 +190,10 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     },
     openSidebarPage: () => openPage(extensionUrl("sidepanel.html")),
     openTab: openPage,
-    pressKey: (combo) => pressKey(session, combo),
+    async pressKey(combo) {
+      keyboard ??= openKeyboard(session);
+      await pressKey(session, await keyboard, combo);
+    },
     sendToCore,
     async reloadExtension() {
       messenger ??= openPage(extensionUrl("sidepanel.html"));

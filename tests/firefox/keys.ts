@@ -2,8 +2,10 @@
 // extension's commands fire (ARC-38). WebDriver BiDi's own key input reaches
 // only the page, never the browser window's shortcuts, so the harness runs
 // Firefox's test input processor (nsITextInputProcessor) in the window, as
-// the ARC-4 spike did (spikes/shortcuts/). That needs the system access the
-// harness already has.
+// the ARC-4 spike did (spikes/shortcuts/). BiDi reaches the browser window
+// itself only from Firefox 141 on, so the script runs in a background tab with
+// Firefox's own settings page, which runs with the browser's privileges. That
+// needs the system access the harness already has.
 
 import type { BiDi } from "./bidi";
 
@@ -27,7 +29,8 @@ function pressScript(combo: string): string {
   const keys = [...modifiers, { key: letter, code: `Key${letter}`, keyCode: letter.charCodeAt(0) }];
   return `(() => {
     const win = Services.wm.getMostRecentWindow("navigator:browser");
-    const tip = Cc["@mozilla.org/text-input-processor;1"].createInstance(Ci.nsITextInputProcessor);
+    const tip = Components.classes["@mozilla.org/text-input-processor;1"]
+      .createInstance(Components.interfaces.nsITextInputProcessor);
     if (!tip.beginInputTransactionForTests(win)) throw new Error("No text input processor");
     const keys = ${JSON.stringify(keys)};
     for (const key of keys) tip.keydown(new win.KeyboardEvent("", key));
@@ -36,16 +39,26 @@ function pressScript(combo: string): string {
   })()`;
 }
 
+/** A privileged page to run the key presses from. */
+const PRIVILEGED_PAGE = "about:preferences";
+
+/**
+ * Opens the privileged page in a background tab, so the active tab stays as
+ * it is, and returns its browsing context.
+ */
+export async function openKeyboard(bidi: BiDi): Promise<string> {
+  const { context } = await bidi.send<{ context: string }>("browsingContext.create", {
+    type: "tab",
+    background: true,
+  });
+  await bidi.send("browsingContext.navigate", { context, url: PRIVILEGED_PAGE, wait: "complete" });
+  return context;
+}
+
 /** Presses a combination such as "Alt+Shift+C" in the focused browser window. */
-export async function pressKey(bidi: BiDi, combo: string): Promise<void> {
-  const { contexts } = await bidi.send<{ contexts: { context: string; url: string }[] }>(
-    "browsingContext.getTree",
-    { "moz:scope": "chrome", maxDepth: 0 },
-  );
-  const window = contexts.find((c) => c.url === "chrome://browser/content/browser.xhtml");
-  if (!window) throw new Error("No browser window to press a key in");
+export async function pressKey(bidi: BiDi, keyboard: string, combo: string): Promise<void> {
   const outcome = await bidi.send<{ type: string; exceptionDetails?: { text: string } }>("script.evaluate", {
-    target: { context: window.context },
+    target: { context: keyboard },
     expression: pressScript(combo),
     awaitPromise: false,
   });
