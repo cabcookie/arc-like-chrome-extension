@@ -14,6 +14,7 @@ import { SIDEBAR_PORT, sidebarPort } from "./sidebar";
 import { FirefoxStorage } from "./storage";
 import { FirefoxTabs } from "./tabs";
 import { FirefoxTabList } from "./tab-list";
+import { FirefoxTabTitles } from "./tab-titles";
 import { FirefoxTabVisibility } from "./tab-visibility";
 
 export class FirefoxAdapter implements BrowserAdapter {
@@ -30,6 +31,7 @@ export class FirefoxAdapter implements BrowserAdapter {
   readonly tabVisibility = new FirefoxTabVisibility();
   readonly search = new FirefoxSearch();
   readonly images = new FirefoxImages();
+  readonly tabTitles = new FirefoxTabTitles();
 
   onMessage(handler: MessageHandler): void {
     firefox.runtime.onMessage.addListener((message: unknown) => handler(message));

@@ -73,6 +73,14 @@ export interface Firefox {
   commands: {
     onCommand: Event<(name: string) => void>;
   };
+  scripting: {
+    /** Runs a function in a tab's top page, in the extension's isolated world; needs a host permission for the page. */
+    executeScript<Args extends unknown[]>(details: {
+      target: { tabId: number };
+      func: (...args: Args) => void;
+      args?: Args;
+    }): Promise<{ result?: unknown }[]>;
+  };
   search: {
     /** Searches with the default engine; without a disposition, in the tab given. */
     query(details: { text: string; tabId?: number }): Promise<void>;
