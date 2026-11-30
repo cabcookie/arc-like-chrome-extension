@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 import type { PinnedEntry, PinnedFolder } from "../../src/core/pinned/tree";
 import type { SidebarState } from "../../src/core/sidebar/state";
@@ -76,5 +77,23 @@ describe("dragging in the sidebar panel, with 500 pinned entries (ARC-45)", () =
 
     expect(channel.sent).toEqual([{ type: "movePinned", id: "entry-499", parentId: "folder-0", index: 25 }]);
     expect(ms).toBeLessThan(BUDGET_MS);
+  });
+});
+
+describe("folder actions in the sidebar panel, with 500 pinned entries (ARC-48)", () => {
+  it(`asks before deleting a folder, and sends the delete, each in under ${BUDGET_MS} ms`, async () => {
+    const { channel, $, $$ } = await render(fiveHundredEntries());
+
+    let start = performance.now();
+    $("[data-id='folder-0'] > .row")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    flushSync();
+    click($$("[role=menuitem]").find((item) => item.textContent === "Delete folder"));
+    expect(performance.now() - start).toBeLessThan(BUDGET_MS);
+    expect($(".dialog p")?.textContent).toBe("The folder holds 25 pinned tabs. They are deleted with it.");
+
+    start = performance.now();
+    click($$(".dialog button").find((button) => button.textContent === "Delete folder"));
+    expect(performance.now() - start).toBeLessThan(BUDGET_MS);
+    expect(channel.sent).toEqual([{ type: "deleteFolder", id: "folder-0", confirmed: true }]);
   });
 });
