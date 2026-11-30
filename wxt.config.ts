@@ -34,7 +34,9 @@ export default defineConfig({
       ...(current && { version: current.version }),
       // Approved by the owner in ARC-11; each feature adds only what it needs.
       // Spaces (ARC-19): their bookmark folders, their containers, their layout.
-      permissions: ["bookmarks", "contextualIdentities", "storage"],
+      // Temporary tabs (ARC-21): `tabs` reads their titles, URLs and favicons;
+      // `cookies` opens a tab in a Space's container.
+      permissions: ["bookmarks", "contextualIdentities", "cookies", "storage", "tabs"],
       browser_specific_settings: {
         gecko: {
           // Each channel is its own add-on (scripts/release/channels.mjs).

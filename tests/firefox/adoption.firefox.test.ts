@@ -54,9 +54,9 @@ it("adopts a tab that opens in the default container into the active Space, and 
   expect(original.cookieStoreId).toBe("firefox-default");
 
   const tabs = await eventually(async () => {
-    const found = await sidebar.evaluate<FirefoxTab[]>(
-      `browser.tabs.query({ url: ${JSON.stringify(pageUrl)} })`,
-    );
+    // A match pattern cannot name a port, so the tabs are filtered here.
+    const all = await sidebar.evaluate<FirefoxTab[]>("browser.tabs.query({})");
+    const found = all.filter((tab) => tab.url === pageUrl);
     const done = found.length === 1 && found[0]!.cookieStoreId === space.containerId;
     return done && found[0]!.title === "Adopted page" ? found : undefined;
   });
