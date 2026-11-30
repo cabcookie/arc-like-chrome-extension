@@ -15,6 +15,8 @@ async function withTab(url = "https://docs.example/guide", options: { private?: 
   browser.nodes.set(TOOLBAR, { id: TOOLBAR, parentId: "root________", title: "Bookmarks Toolbar" });
   const core = await startCore(adapter);
   const work = await core.spaces.create({ name: "Work", color: "blue" });
+  // The core starts with "Personal"; the test works in its own Space.
+  await core.spaces.switchTo(work.id);
   const home = await core.spaces.create({ name: "Home", color: "green" });
   const tab = browser.tabs.add(url, work.containerId, options);
   browser.tabs.activate(tab.id);

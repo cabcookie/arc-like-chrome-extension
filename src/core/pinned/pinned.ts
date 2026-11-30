@@ -47,6 +47,7 @@ export class Pinned {
   private changes = 0;
   /** Every action and event runs after the one before, so none sees half of another. */
   private queue: Promise<unknown> = Promise.resolve();
+  private readonly changeListeners: (() => void)[] = [];
   /** Tells whether the stored tab ids still name the same tabs. */
   private readonly session: BrowserSession;
   /** The unpins that can still be undone. */
@@ -64,6 +65,7 @@ export class Pinned {
     adapter.bookmarks.onChanged(() => {
       this.changes++;
       this.cached = undefined;
+      this.changed();
     });
     adapter.bookmarks.onRemoved((removed) => {
       if (removed.removedIds.some((id) => this.bindings.has(id))) void this.serial(() => this.unpin(removed));
@@ -71,6 +73,15 @@ export class Pinned {
     adapter.bookmarks.onCreated((bookmark) => void this.serial(() => this.pin(bookmark)).catch(ignore));
     adapter.tabs.onRemoved((tabId) => void this.serial(() => this.unbind((b) => b.tabId === tabId)));
     adapter.tabs.onUpdated((tab) => void this.serial(() => this.follow(tab)));
+  }
+
+  /** Registers a listener for every change of the tree: a bookmark, or a binding. */
+  onChange(listener: () => void): void {
+    this.changeListeners.push(listener);
+  }
+
+  private changed(): void {
+    for (const listener of this.changeListeners) listener();
   }
 
   /** Whether the tab is the bound tab of an entry: temporary tabs leave it out. */
@@ -121,6 +132,16 @@ export class Pinned {
       });
       await this.save();
       await tabs.focus(tab);
+    });
+  }
+
+  /** Closes an open entry's bound tab; the entry stays, and shows as closed. */
+  closeTab(entryId: string): Promise<void> {
+    return this.serial(async () => {
+      const entry = await this.entry(this.activeSpace(), entryId);
+      const binding = this.bindings.get(entry.id);
+      if (!binding) throw new Error(`The entry ${entryId} has no bound tab`);
+      await this.adapter.tabList.remove(binding.tabId);
     });
   }
 
@@ -276,6 +297,7 @@ export class Pinned {
 
   private async save(): Promise<void> {
     await writeBindings(this.adapter.storage, [...this.bindings.values()]);
+    this.changed();
   }
 
   /** An entry of the active Space, read fresh so a moved bookmark is never mistaken. */

@@ -1,0 +1,257 @@
+/* The sidebar's colours and shared parts, after docs/design/sidebar.html,
+   which the owner approved in ARC-24. Firefox gives an extension's sidebar
+   page the theme's colour scheme through prefers-color-scheme, so light and
+   dark follow Firefox's theme. */
+:root {
+  color-scheme: light dark;
+  --bg: #f9f9fb;
+  --surface: #ffffff;
+  --text: #15141a;
+  --text-muted: #5b5b66;
+  --text-closed: #80808e;
+  --line: #e0e0e6;
+  --field: #f0f0f4;
+  --hover: #e9e9ee;
+  --selected: #dcdce4;
+  --accent: #0061e0;
+  --favicon: #8f8f9d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1b22;
+    --surface: #2b2a33;
+    --text: #fbfbfe;
+    --text-muted: #bfbfc9;
+    --text-closed: #8f8f9d;
+    --line: #3a3944;
+    --field: #2b2a33;
+    --hover: #34333d;
+    --selected: #42414d;
+    --accent: #00ddff;
+    --favicon: #5b5b66;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: default;
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sidebar {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.icon-button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.icon-button:hover {
+  background: var(--hover);
+}
+
+.space-name {
+  padding: 6px 12px 4px;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.lists {
+  flex: 1;
+  overflow: auto;
+  padding: 0 6px 8px;
+}
+
+ul.tree,
+ul.tree ul,
+ul.tabs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+ul.tree ul {
+  padding-inline-start: 14px;
+}
+
+.row {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 6px;
+  border-radius: 6px;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.row.active {
+  background: var(--selected);
+}
+
+.row .title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row .actions {
+  display: flex;
+  gap: 2px;
+}
+
+.row .actions .icon-button {
+  width: 22px;
+  height: 22px;
+}
+
+/* A close button shows when the pointer is on its row, or the keyboard on it. */
+.row .hover-only {
+  visibility: hidden;
+}
+
+.row:hover .hover-only,
+.row:focus-within .hover-only {
+  visibility: visible;
+}
+
+.chevron {
+  width: 12px;
+  height: 12px;
+  color: var(--text-muted);
+}
+
+.folder-icon {
+  color: var(--text-muted);
+}
+
+/* A pinned entry whose tab is closed: muted, as a bookmark waiting to open. */
+.entry.closed .title {
+  color: var(--text-closed);
+}
+
+.entry.closed .favicon {
+  opacity: 0.55;
+}
+
+/* A pinned entry whose tab is open: a small dot after the favicon. */
+.open-dot {
+  width: 4px;
+  height: 4px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--text-muted);
+  margin-inline-start: -4px;
+}
+
+/* A drifted entry: the tab's page title, in italics, with the drift marker. */
+.entry.drifted .title {
+  font-style: italic;
+}
+
+.drift-marker {
+  display: grid;
+  color: var(--accent);
+}
+
+.drift-marker svg {
+  width: 14px;
+  height: 14px;
+}
+
+.divider {
+  height: 1px;
+  margin: 8px 6px;
+  background: var(--line);
+}
+
+.new-tab {
+  width: 100%;
+  color: var(--text-muted);
+}
+
+.new-tab .title {
+  text-align: start;
+}
+
+.hint {
+  color: var(--text-closed);
+  font-size: 12px;
+}
+
+.empty-state {
+  padding: 20px 12px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.empty-state h2 {
+  font-size: 13px;
+  margin: 0 0 6px;
+  color: var(--text);
+}
+
+.empty-state p {
+  margin: 0;
+}
+
+kbd {
+  font: inherit;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+}

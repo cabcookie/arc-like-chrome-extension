@@ -37,6 +37,10 @@ export interface TabListAdapter {
   create(details: NewTab): Promise<OpenTab>;
   /** Closes a tab. */
   remove(tabId: number): Promise<void>;
+  /** Makes the tab the one its window shows. */
+  activate(tabId: number): Promise<void>;
+  /** Loads the tab's page again. */
+  reload(tabId: number): Promise<void>;
   /** Registers a listener for every new tab. */
   onCreated(listener: (tab: OpenTab) => void): void;
   /** Registers a listener for every change of a tab's URL, title or favicon. */
@@ -45,4 +49,6 @@ export interface TabListAdapter {
   onMoved(listener: (tab: OpenTab) => void): void;
   /** Registers a listener for every tab that closes. */
   onRemoved(listener: (tabId: number) => void): void;
+  /** Registers a listener for every tab that becomes the one its window shows. */
+  onActivated(listener: (tabId: number, windowId: number) => void): void;
 }

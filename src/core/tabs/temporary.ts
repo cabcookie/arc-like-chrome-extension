@@ -30,6 +30,7 @@ export class TemporaryTabs {
   private readonly tabs = new Map<number, OpenTab>();
   private readonly started: Promise<void>;
   private markStarted!: () => void;
+  private readonly changeListeners: (() => void)[] = [];
 
   /**
    * Registers the tab listeners at once, so no event is lost; events that
@@ -42,11 +43,22 @@ export class TemporaryTabs {
   ) {
     this.started = new Promise((resolve) => (this.markStarted = resolve));
     const { tabList } = adapter;
-    const put = (tab: OpenTab) => void this.started.then(() => this.tabs.set(tab.id, tab));
+    const later = (work: () => void) =>
+      void this.started.then(() => {
+        work();
+        for (const listener of this.changeListeners) listener();
+      });
+    const put = (tab: OpenTab) => later(() => this.tabs.set(tab.id, tab));
     tabList.onCreated(put);
     tabList.onUpdated(put);
     tabList.onMoved(put);
-    tabList.onRemoved((tabId) => void this.started.then(() => this.tabs.delete(tabId)));
+    tabList.onRemoved((tabId) => later(() => this.tabs.delete(tabId)));
+    tabList.onActivated((tabId, windowId) => later(() => this.activate(tabId, windowId)));
+  }
+
+  /** Registers a listener for every change of the open tabs, after it applied. */
+  onChange(listener: () => void): void {
+    this.changeListeners.push(listener);
   }
 
   /** Reads the open tabs. Call once, after the Spaces have started. */
@@ -68,6 +80,42 @@ export class TemporaryTabs {
       active: true,
     });
     return toTemporary(tab);
+  }
+
+  /** Closes a temporary tab of the active Space; any other tab is refused. */
+  async close(tabId: number): Promise<void> {
+    await this.adapter.tabList.remove(this.temporary(tabId));
+  }
+
+  /** Makes a temporary tab of the active Space the one its window shows; any other tab is refused. */
+  async focus(tabId: number): Promise<void> {
+    await this.adapter.tabList.activate(this.temporary(tabId));
+  }
+
+  private temporary(tabId: number): number {
+    if (!this.list().some((tab) => tab.id === tabId)) {
+      throw new Error(`The tab ${tabId} is no temporary tab of the active Space`);
+    }
+    return tabId;
+  }
+
+  /** The favicon of any open tab, when it has one. */
+  favicon(tabId: number): string | undefined {
+    return this.tabs.get(tabId)?.favIconUrl;
+  }
+
+  /** The tab each window shows, with its address, by window id. */
+  activeTabs(): { windowId: number; tabId: number; url: string }[] {
+    return [...this.tabs.values()]
+      .filter((tab) => tab.active)
+      .sort((a, b) => a.windowId - b.windowId)
+      .map((tab) => ({ windowId: tab.windowId, tabId: tab.id, url: tab.url }));
+  }
+
+  private activate(tabId: number, windowId: number): void {
+    for (const tab of this.tabs.values()) {
+      if (tab.windowId === windowId) this.tabs.set(tab.id, { ...tab, active: tab.id === tabId });
+    }
   }
 
   /** The active Space's temporary tabs, newest first. */

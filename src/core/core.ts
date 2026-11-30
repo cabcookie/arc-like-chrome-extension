@@ -14,6 +14,11 @@ import {
 import { Pinned } from "./pinned/pinned";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
+import { FolderState } from "./sidebar/folders";
+import { sidebarAction } from "./sidebar/actions";
+import { SidebarBroadcast } from "./sidebar/broadcast";
+import { isSidebarStateRequest } from "./sidebar/messages";
+import { sidebarState } from "./sidebar/state";
 import { Adoption } from "./tabs/adoption";
 import { isOpenTemporaryTabRequest, isTemporaryTabsRequest } from "./tabs/messages";
 import { TemporaryTabs } from "./tabs/temporary";
@@ -39,14 +44,21 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     has: (tabId) => pinned.isBoundTab(tabId),
   });
   const adoption = new Adoption(adapter, spaces);
+  const folders = new FolderState(adapter.storage);
+  const parts = { spaces, pinned, temporaryTabs, folders };
   const ready = spaces
     .start()
-    .then(() => Promise.all([pinned.start(), temporaryTabs.start(), adoption.start()]));
+    .then(() => spaces.ensureOne())
+    .then(() => Promise.all([pinned.start(), temporaryTabs.start(), adoption.start(), folders.start()]));
+  const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
+  pinned.onChange(() => broadcast.changed());
+  temporaryTabs.onChange(() => broadcast.changed());
+  adapter.onSidebarConnect((port) => broadcast.connect(port));
 
   adapter.commands.onCommand((name) => {
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
-    return ready.then(() => switchToPosition(spaces, position));
+    return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());
   });
 
   adapter.onMessage((message) => {
@@ -62,7 +74,11 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     }
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
-    return undefined;
+    const action = sidebarAction(message, adapter, parts);
+    if (!action || isSidebarStateRequest(message)) return action && ready.then(action);
+    // Switching Space or collapsing a folder changes what the sidebar shows
+    // without a browser event, so every other sidebar action ends with an update.
+    return ready.then(action).finally(() => broadcast.changed());
   });
 
   await ready;

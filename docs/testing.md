@@ -1,8 +1,9 @@
 # Testing
 
-The repository has two kinds of tests.
+The repository has three kinds of tests.
 
 - **Unit tests** (`pnpm test`) run in Node with Vitest. They cover the core in `src/core/`, which never touches the browser, and the repository's own checks. They are fast and need no Firefox.
+- **Component tests** (`tests/sidebar/`, also run by `pnpm test`) mount the sidebar panel's Svelte components in a [happy-dom](https://github.com/capricorn86/happy-dom) page, with a fake channel (`tests/sidebar/fake-channel.ts`) that plays the core: the test sends the panel a state, clicks, and reads what the panel sent back. A component test file starts with the comment `// @vitest-environment happy-dom`.
 - **Firefox tests** (`pnpm test:firefox`) run the built extension in a real, headless Firefox. Write one when the behaviour depends on the browser: tabs, bookmarks, containers, the sidebar page, messages between the sidebar and the background script.
 
 Both run in `pnpm gates`, and so in CI on every pull request.
@@ -56,11 +57,11 @@ beforeAll(async () => {
 
 afterAll(() => firefox?.close());
 
-it("shows the extension's name on the sidebar page", async () => {
+it("shows the first Space's name on the sidebar page", async () => {
   const sidebar = await firefox.openSidebarPage();
-  expect(await sidebar.evaluate("document.querySelector('h1')?.textContent")).toBe(
-    "Browse-like-with-Arc",
-  );
+  await expect
+    .poll(() => sidebar.evaluate("document.querySelector('.space-name')?.textContent"))
+    .toBe("Personal");
 });
 
 it("reads the core's state", async () => {

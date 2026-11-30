@@ -92,6 +92,8 @@ export class FakeTabAdapter implements TabAdapter {
   async focus(tab: Tab): Promise<void> {
     if (!this.browser.tabs.open.has(tab.id)) throw new Error(`No tab ${tab.id}`);
     this.browser.tabs.focused = tab.id;
+    // Firefox reports the tab that becomes the active one, as for a click on it.
+    this.browser.tabList.activate(tab.id);
   }
 
   async get(id: number): Promise<Tab | undefined> {
