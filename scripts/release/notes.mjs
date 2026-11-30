@@ -42,8 +42,11 @@ const escape = (text) =>
 const inline = (text) =>
   escape(text).replace(/`([^`]+)`/g, (_, code) => `<code>${code}</code>`);
 
-/** The HTML of Markdown notes as releaseNotes writes them: headings, lists and paragraphs. */
-export const notesHtml = (markdown) => {
+/**
+ * The HTML of Markdown notes as releaseNotes writes them: headings (at
+ * `level`), lists and paragraphs.
+ */
+export const notesHtml = (markdown, level = 3) => {
   const html = [];
   let list = false;
   const close = () => {
@@ -60,7 +63,7 @@ export const notesHtml = (markdown) => {
       continue;
     }
     close();
-    html.push(heading ? `<h3>${inline(heading[1])}</h3>` : `<p>${inline(line)}</p>`);
+    html.push(heading ? `<h${level}>${inline(heading[1])}</h${level}>` : `<p>${inline(line)}</p>`);
   }
   close();
   return html.join("\n");

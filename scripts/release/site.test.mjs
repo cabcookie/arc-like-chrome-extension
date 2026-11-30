@@ -62,7 +62,7 @@ test("the alpha releases are the published alpha tags with a signed file, newest
 });
 
 test("the update manifest lists every alpha under the alpha add-on id, with its signed file and hash", () => {
-  const alphas = alphaReleases([release("v0.1.0-alpha.1"), release("v0.1.0-alpha.2", { digest: undefined })]);
+  const alphas = alphaReleases([release("v0.1.0-alpha.1"), release("v0.1.0-alpha.2", { digest: null })]);
   assert.deepEqual(updateManifest(alphas), {
     addons: {
       [CHANNELS.alpha.id]: {

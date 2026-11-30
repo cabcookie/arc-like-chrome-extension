@@ -39,8 +39,8 @@ for (const channel of ["alpha", "beta"]) {
   test(`site serves the ${channel} update manifest at updates/${channel}.json`, () => {
     const path = `site/updates/${channel}.json`;
     assert.ok(existsSync(join(root, path)), `${path} is missing`);
-    // Firefox's update manifest format; no add-on is listed until the
-    // channel's first signed build (ARC-8).
+    // Firefox's update manifest format, empty in site/: the Pages workflow
+    // lists the channel's signed builds in it at every deploy (ARC-8).
     assert.deepEqual(JSON.parse(read(path)), { addons: {} });
   });
 }
