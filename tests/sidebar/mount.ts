@@ -12,10 +12,18 @@ export function mountAlone<P extends Record<string, unknown>>(component: Compone
   return { target, $, $$ };
 }
 
-/** Presses a key on an element, as the user would. */
-export function press(element: Element | null | undefined, key: string): KeyboardEvent {
+/** The modifier keys held while a key is pressed. */
+export interface Modifiers {
+  altKey?: boolean;
+  shiftKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+}
+
+/** Presses a key on an element, as the user would, with the modifiers held. */
+export function press(element: Element | null | undefined, key: string, modifiers: Modifiers = {}): KeyboardEvent {
   if (!element) throw new Error(`Nothing to press ${key} on`);
-  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...modifiers });
   element.dispatchEvent(event);
   flushSync();
   return event;
