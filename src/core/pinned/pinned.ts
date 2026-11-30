@@ -2,12 +2,13 @@
 // The active Space's folder is read as a tree; each entry has at most one
 // bound tab. Every browser call goes through the adapter.
 
-import type { BookmarkNode, BrowserAdapter, CreatedBookmark, Tab } from "../adapter";
+import type { BookmarkNode, BrowserAdapter, CreatedBookmark, RemovedBookmark, Tab } from "../adapter";
 import type { Space } from "../spaces/stored";
 import { BrowserSession } from "../browser-session";
 import type { Spaces } from "../spaces/spaces";
 import { readBindings, rebind, writeBindings, type Binding } from "./bindings";
 import { pinSpace } from "./pin-filter";
+import { UNDO_MS, Undos } from "./undo";
 import { findBelow, toPinnedTree, type PinnedEntry, type PinnedFolder, type PinnedNode } from "./tree";
 
 const outside = (id: string) => new Error(`${id} is not inside the active Space's folder`);
@@ -48,6 +49,8 @@ export class Pinned {
   private queue: Promise<unknown> = Promise.resolve();
   /** Tells whether the stored tab ids still name the same tabs. */
   private readonly session: BrowserSession;
+  /** The unpins that can still be undone. */
+  private readonly undos = new Undos();
 
   /**
    * Registers the core's listeners at once, so an event that wakes the
@@ -58,12 +61,12 @@ export class Pinned {
     private readonly spaces: Spaces,
   ) {
     this.session = new BrowserSession(adapter);
-    adapter.bookmarks.onChanged((removedIds) => {
+    adapter.bookmarks.onChanged(() => {
       this.changes++;
       this.cached = undefined;
-      if (removedIds.some((id) => this.bindings.has(id))) {
-        void this.serial(() => this.unbind((b) => removedIds.includes(b.entryId)));
-      }
+    });
+    adapter.bookmarks.onRemoved((removed) => {
+      if (removed.removedIds.some((id) => this.bindings.has(id))) void this.serial(() => this.unpin(removed));
     });
     adapter.bookmarks.onCreated((bookmark) => void this.serial(() => this.pin(bookmark)).catch(ignore));
     adapter.tabs.onRemoved((tabId) => void this.serial(() => this.unbind((b) => b.tabId === tabId)));
@@ -201,6 +204,45 @@ export class Pinned {
     this.bindings.set(bookmark.id, binding);
     await this.save();
     this.adapter.report({ type: "pinned", entryId: bookmark.id, tabId: tab.id });
+  }
+
+  /**
+   * Undoes an unpin within 5 seconds: the bookmark is created again in its
+   * folder at its position, and binds its tab again if that is still open
+   * and unbound. Returns the new bookmark's id.
+   */
+  undoUnpin(entryId: string): Promise<string> {
+    return this.serial(async () => {
+      const unpinned = this.undos.take(entryId, Date.now());
+      if (!unpinned) throw new Error(`There is no undo for ${entryId}, or its time is up`);
+      const { parentId, index, title, url, tabId, containerId } = unpinned;
+      const id = await this.adapter.bookmarks.create({ parentId, index, title, url });
+      const tab = await this.adapter.tabs.get(tabId);
+      if (tab && tab.containerId === containerId && !this.isBoundTab(tab.id)) {
+        const binding: Binding = { entryId: id, tabId, url: tab.url ?? url, containerId };
+        if (tab.title !== undefined) binding.title = tab.title;
+        this.bindings.set(id, binding);
+        await this.save();
+        this.adapter.report({ type: "pinned", entryId: id, tabId });
+      }
+      return id;
+    });
+  }
+
+  /**
+   * Unbinds the entries a removal took away; their tabs stay open as
+   * temporary tabs. The removal of one bound entry's bookmark is an unpin,
+   * which can be undone for 5 seconds.
+   */
+  private async unpin(removed: RemovedBookmark): Promise<void> {
+    const binding = this.bindings.get(removed.id);
+    await this.unbind((b) => removed.removedIds.includes(b.entryId));
+    if (!binding || removed.url === undefined) return;
+    const until = Date.now() + UNDO_MS;
+    const { id: entryId, title, url, parentId, index } = removed;
+    const { tabId, containerId } = binding;
+    this.undos.add({ entryId, title, url, parentId, index, tabId, containerId, until }, Date.now());
+    this.adapter.report({ type: "unpinned", entryId, tabId, title, undoUntil: until });
   }
 
   /**
