@@ -7,10 +7,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // The release channels (ARC-8, GENESIS.md "Releases and website"). The tag a
 // build is for reaches `wxt build` as ARC_RELEASE; it decides the channel,
-// and with it the add-on id, the update manifest and the version.
+// and with it the add-on id, its name, the update manifest and the version.
 
 type Manifest = {
+  name: string;
   version: string;
+  sidebar_action?: { default_title?: string };
   version_name?: string;
   browser_specific_settings: {
     gecko: {
@@ -97,6 +99,19 @@ describe("the release channels", () => {
     expect(gecko("alpha").update_url).toBe(`${SITE}/updates/alpha.json`);
     expect(gecko("beta").update_url).toBe(`${SITE}/updates/beta.json`);
     expect(gecko("stable").update_url).toBeUndefined();
+  });
+
+  it("name alpha and beta after their stage, and keep the plain name for stable and development", () => {
+    expect(get("alpha").manifest.name).toBe("Browse-like-with-Arc Alpha");
+    expect(get("beta").manifest.name).toBe("Browse-like-with-Arc Beta");
+    expect(get("stable").manifest.name).toBe("Browse-like-with-Arc");
+    expect(get("development").manifest.name).toBe("Browse-like-with-Arc");
+  });
+
+  it("give the sidebar's title the same name as the add-on in every build", () => {
+    for (const { manifest } of Object.values(builds)) {
+      expect(manifest.sidebar_action?.default_title).toBe(manifest.name);
+    }
   });
 
   it("number an alpha X.Y.Z.N and show the stage in its version name", () => {
