@@ -1,9 +1,10 @@
-// A throttled signing (ARC-65). addons.mozilla.org grants a signing key 24
+// A throttled beta signing (ARC-65, ARC-66). addons.mozilla.org grants a
+// signing key 24
 // submissions a day, 10 an hour and 3 a minute (docs/releases.md); a
 // submission over a limit is refused with "Request was throttled. Expected
 // available in N seconds." sign.mjs reads the wait from web-ext's output and
 // fails the run with a message that says how long it lasts, that nothing was
-// published, and how the release is signed after it.
+// published, and to re-run the failed job after it.
 
 const THROTTLED = /Request was throttled\. Expected available in (\d+) seconds?/;
 
@@ -22,16 +23,12 @@ const duration = (seconds) => {
   return hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
 };
 
-const NEXT_STEP = {
-  alpha: "the alpha is not lost: the first Alpha run after that time signs it.",
-  beta: "re-run the failed job after that time (docs/releases.md).",
-};
-
-/** The message a run fails with when signing a `channel` build was throttled for `seconds` at `now`. */
-export const throttleMessage = ({ seconds, now, channel }) => {
+/** The message a run fails with when signing a beta was throttled for `seconds` at `now`. */
+export const throttleMessage = ({ seconds, now }) => {
   const end = throttleEnd(seconds, now).toISOString().replace("T", " ").slice(0, 16);
   return (
     `sign: addons.mozilla.org throttled the signing; it accepts the next submission ` +
-    `in ${duration(seconds)}, at ${end} UTC. Nothing was published; ${NEXT_STEP[channel]}`
+    `in ${duration(seconds)}, at ${end} UTC. Nothing was published; ` +
+    "re-run the failed job after that time (docs/releases.md)."
   );
 };

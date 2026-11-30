@@ -1,25 +1,24 @@
 #!/usr/bin/env node
-// The signing step of the Alpha workflow (ARC-8): signs an alpha or beta
-// build through addons.mozilla.org's unlisted channel with web-ext, which
-// reads the secrets WEB_EXT_API_KEY and WEB_EXT_API_SECRET (factory/CONFIG.md)
-// from the environment, and names the signed file after the version name.
-// Stable is listed on addons.mozilla.org, which the owner decides, so it is
-// not signed here. --dry-run prints the command and the file instead.
+// The signing step of the Beta workflow (ARC-57): signs a beta build through
+// addons.mozilla.org's unlisted channel with web-ext, which reads the secrets
+// WEB_EXT_API_KEY and WEB_EXT_API_SECRET (factory/CONFIG.md) from the
+// environment, and names the signed file after the version name. The alpha
+// is unsigned (ARC-66), so it never uses addons.mozilla.org's signing budget,
+// and stable is listed on addons.mozilla.org, which the owner decides: neither
+// is signed here. When addons.mozilla.org throttles the signing (ARC-65), the
+// run fails with the wait and says to re-run the job after it. --dry-run
+// prints the command and the file instead.
 //
-// When addons.mozilla.org throttles the signing (ARC-65), the run fails with
-// the wait and what to do, and --throttle-file, when given, receives the time
-// the throttle lifts, which the alpha plan reads.
-//
-// node scripts/release/sign.mjs [--dry-run] --source-dir <build> --artifacts-dir <dir> [--throttle-file <path>]
+// node scripts/release/sign.mjs [--dry-run] --source-dir <build> --artifacts-dir <dir>
 
 import { spawn } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { CHANNELS } from "./channels.mjs";
-import { throttleEnd, throttleMessage, throttleWait } from "./throttle.mjs";
+import { throttleMessage, throttleWait } from "./throttle.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const WEB_EXT = join(ROOT, "node_modules", ".bin", "web-ext");
@@ -28,8 +27,8 @@ const SECRETS = ["WEB_EXT_API_KEY", "WEB_EXT_API_SECRET"];
 /** The web-ext arguments that sign the build with `manifest`, and the signed file's path. */
 export const signPlan = (manifest, { sourceDir, artifactsDir }) => {
   const id = manifest.browser_specific_settings?.gecko?.id;
-  if (id !== CHANNELS.alpha.id && id !== CHANNELS.beta.id) {
-    throw new Error(`only alpha and beta builds are signed here, not the add-on "${id ?? "without an id"}"`);
+  if (id !== CHANNELS.beta.id) {
+    throw new Error(`only beta builds are signed here, not the add-on "${id ?? "without an id"}"`);
   }
   return {
     args: ["sign", "--channel", "unlisted", "--source-dir", sourceDir, "--artifacts-dir", artifactsDir],
@@ -37,21 +36,12 @@ export const signPlan = (manifest, { sourceDir, artifactsDir }) => {
   };
 };
 
-/**
- * Why signing the build with `manifest` failed, from web-ext's `output`: the
- * message the run fails with, and when the throttle lifts if it was one.
- */
-export const signFailure = ({ output, manifest, now }) => {
+/** The message a run fails with when web-ext's `output` says why signing failed at `now`. */
+export const signFailure = ({ output, now }) => {
   const seconds = throttleWait(output);
-  if (seconds === null) {
-    return { message: "sign: web-ext could not sign the build; its output above says why", throttle: null };
-  }
-  const id = manifest.browser_specific_settings.gecko.id;
-  const channel = id === CHANNELS.beta.id ? "beta" : "alpha";
-  return {
-    message: throttleMessage({ seconds, now, channel }),
-    throttle: { until: throttleEnd(seconds, now).toISOString() },
-  };
+  return seconds === null
+    ? "sign: web-ext could not sign the build; its output above says why"
+    : throttleMessage({ seconds, now });
 };
 
 /** Runs web-ext with `args`, passing its output on, and resolves to its exit code and output. */
@@ -79,7 +69,6 @@ const main = async () => {
       "dry-run": { type: "boolean", default: false },
       "source-dir": { type: "string" },
       "artifacts-dir": { type: "string" },
-      "throttle-file": { type: "string" },
     },
   });
   const sourceDir = values["source-dir"];
@@ -104,11 +93,7 @@ const main = async () => {
   const before = new Set(xpis(artifactsDir));
   const { status, output } = await webExt(plan.args);
   if (status !== 0) {
-    const failure = signFailure({ output, manifest, now: new Date() });
-    if (failure.throttle && values["throttle-file"]) {
-      writeFileSync(values["throttle-file"], `${JSON.stringify(failure.throttle)}\n`);
-    }
-    console.error(`::error::${failure.message}`);
+    console.error(`::error::${signFailure({ output, now: new Date() })}`);
     process.exit(1);
   }
   const signed = xpis(artifactsDir).filter((name) => !before.has(name));
