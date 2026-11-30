@@ -4,12 +4,14 @@ import type { BrowserAdapter, MessageHandler, SidebarPort } from "../../core/ada
 import { FirefoxBookmarks } from "./bookmarks";
 import { FirefoxCommands } from "./commands";
 import { FirefoxContainers } from "./containers";
+import { FirefoxCopyUrl } from "./copy-url";
 import { firefox } from "./firefox";
 import { FirefoxLifecycle } from "./lifecycle";
 import { SIDEBAR_PORT, sidebarPort } from "./sidebar";
 import { FirefoxStorage } from "./storage";
 import { FirefoxTabs } from "./tabs";
 import { FirefoxTabList } from "./tab-list";
+import { FirefoxTabVisibility } from "./tab-visibility";
 
 export class FirefoxAdapter implements BrowserAdapter {
   readonly containers = new FirefoxContainers();
@@ -20,6 +22,8 @@ export class FirefoxAdapter implements BrowserAdapter {
   readonly lifecycle = new FirefoxLifecycle();
   readonly tabList = new FirefoxTabList();
   readonly commands = new FirefoxCommands();
+  readonly copyUrl = new FirefoxCopyUrl();
+  readonly tabVisibility = new FirefoxTabVisibility();
 
   onMessage(handler: MessageHandler): void {
     firefox.runtime.onMessage.addListener((message: unknown) => handler(message));

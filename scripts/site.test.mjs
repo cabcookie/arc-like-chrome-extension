@@ -94,3 +94,30 @@ test("the landing page footer names the licence and links to LICENSE in the repo
     "the footer does not link to LICENSE",
   );
 });
+
+/**
+ * The text of a page's main section, without the documentation menu and the
+ * heading every documentation page starts with.
+ */
+const mainText = (html) =>
+  (html.match(/<main>([\s\S]*)<\/main>/)?.[1] ?? "")
+    .replace(/<ul class="docs">[\s\S]*?<\/ul>/, "")
+    .replace(/<h1>[\s\S]*?<\/h1>/, "")
+    .replace(/<[^>]*>/g, "")
+    .trim();
+
+// Documentation pages that still have only their heading, each with the
+// ticket that writes it. Every other documentation page must say something.
+const DOCS_TO_WRITE = {
+  "docs/guided-setup.html": "ARC-41",
+};
+
+const writtenDocs = Object.values(PAGES).filter(
+  (path) => path.startsWith("docs/") && !(path in DOCS_TO_WRITE),
+);
+
+for (const path of writtenDocs) {
+  test(`the documentation page ${path} has a non-empty main section`, () => {
+    assert.notEqual(mainText(read(`site/${path}`)), "", `site/${path} has only its heading`);
+  });
+}

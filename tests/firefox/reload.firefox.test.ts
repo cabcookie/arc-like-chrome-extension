@@ -27,7 +27,7 @@ it("keeps a bound tab that navigated before the extension reloaded, and shows it
     folderId: string;
   };
   // The core starts with "Personal"; the test works in its own Space.
-  await firefox.sendToCore({ type: "switchSpace", spaceId: space.id });
+  await firefox.switchToEmptySpace(space);
   const sidebar = await firefox.openSidebarPage();
   const entryUrl = "about:blank";
   const entry = await sidebar.evaluate<{ id: string }>(

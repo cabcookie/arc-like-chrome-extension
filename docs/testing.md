@@ -40,10 +40,11 @@ The harness is `tests/firefox/harness.ts`. `startFirefox()` returns a `Firefox` 
 | `openSidebarPage()` | Opens the extension's sidebar page (`sidepanel.html`) in a new tab and returns it as a `Page`. |
 | `openTab(url)` | Opens a page in a new tab: `http(s):`, `data:` or `about:blank`. |
 | `sendToCore(message)` | Sends a message to the core in the background script, the way the sidebar does, and returns the answer. |
+| `pressKey(combo)` | Presses a key combination such as `"Alt+Shift+C"` in the browser window, the way the user does, so Firefox fires the extension's command bound to it. |
 | `reloadExtension()` | Reloads the extension, as an update does while Firefox runs on, and resolves once the new core answers. Firefox closes the extension's pages, so open the sidebar page again afterwards. |
 | `close()` | Stops Firefox and deletes the profile. |
 
-A `Page` has `evaluate(expression)`, which runs a JavaScript expression in the page and returns its value (a promise is awaited; the value travels as JSON), and `close()`, which closes the tab. On the sidebar page, the expression can use the extension's `browser.*` APIs with the extension's permissions.
+A `Page` has `evaluate(expression, { userActivation })`, which runs a JavaScript expression in the page and returns its value (a promise is awaited; the value travels as JSON), and `close()`, which closes the tab. With `userActivation: true` the page runs the expression as if the user had just clicked, which APIs such as `navigator.clipboard` ask for. On the sidebar page, the expression can use the extension's `browser.*` APIs with the extension's permissions.
 
 ```ts
 import { afterAll, beforeAll, expect, it } from "vitest";
@@ -82,6 +83,6 @@ it("sees a tab the test opens", async () => {
 
 The harness talks to Firefox over WebDriver BiDi with the small client in `tests/firefox/bidi.ts`; there is no geckodriver, Selenium or Playwright. It installs a copy of the build with a fixed add-on id (`tests/firefox/profile.ts`), and the profile pins that id's `moz-extension://` host, so a test knows the URL of every extension page. The product build itself carries no add-on id.
 
-Recent Firefox releases refuse WebDriver navigation to `moz-extension://` pages unless the remote agent has system access, so the harness starts Firefox with `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`. Only the test Firefox gets it.
+Recent Firefox releases refuse WebDriver navigation to `moz-extension://` pages unless the remote agent has system access, so the harness starts Firefox with `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`. Only the test Firefox gets it. The same access lets `pressKey()` reach the browser window. WebDriver BiDi's own key input reaches only the page and never fires the browser's shortcuts, and BiDi reaches the browser window itself only from Firefox 141 on. So `tests/firefox/keys.ts` opens Firefox's settings page (`about:preferences`, which runs with the browser's privileges) in a background tab, and presses the keys from there through Firefox's test input processor.
 
 When a feature needs more from the browser, such as a click with a modifier key or a second window, add a call to the harness instead of sending BiDi commands from a test, and list it in the table above.

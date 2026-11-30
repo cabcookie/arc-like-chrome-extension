@@ -29,7 +29,7 @@ it("opens an entry as its bound tab in the Space's container, and keeps the entr
     folderId: string;
   };
   // The core starts with "Personal"; the test works in its own Space.
-  await firefox.sendToCore({ type: "switchSpace", spaceId: space.id });
+  await firefox.switchToEmptySpace(space);
   const entry = await sidebar.evaluate<{ id: string }>(
     `browser.bookmarks.create({ parentId: ${JSON.stringify(space.folderId)}, title: "Blank", url: "about:blank" })`,
   );
@@ -65,7 +65,7 @@ it("finds the bound tab again after the extension restarts", async () => {
   );
   const ask = (page: Page, message: unknown) =>
     page.evaluate(`browser.runtime.sendMessage(${JSON.stringify(message)})`);
-  await ask(sidebar, { type: "switchSpace", spaceId: space.id });
+  await firefox.switchToEmptySpace(space);
   let page = sidebar;
   await ask(page, { type: "openEntry", entryId: entry.id });
   const [bound] = await tabsIn(space.containerId, page);

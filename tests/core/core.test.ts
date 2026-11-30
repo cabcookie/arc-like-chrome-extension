@@ -53,4 +53,24 @@ describe("the core", () => {
     expect(adapter.send({ type: "createSpace", name: 7, color: "blue" })).toBeUndefined();
     expect(adapter.send({ type: "createSpace", name: "Work", color: "mauve" })).toBeUndefined();
   });
+
+  it("switches Space when the sidebar asks, hiding the other Space's tabs", async () => {
+    const adapter = new FakeAdapter();
+    const core = await startCore(adapter);
+    const work = await core.spaces.create({ name: "Work", color: "blue" });
+    const home = await core.spaces.create({ name: "Home", color: "green" });
+    const tab = adapter.browser.tabs.add("https://work.example/", work.containerId);
+
+    await adapter.send({ type: "switchSpace", spaceId: home.id });
+
+    expect(core.spaces.active()?.id).toBe(home.id);
+    expect(adapter.browser.tabVisibility.hiddenIds()).toEqual([tab.id]);
+  });
+
+  it("leaves a switchSpace message without a Space id unanswered", () => {
+    const adapter = new FakeAdapter();
+    startCore(adapter);
+
+    expect(adapter.send({ type: "switchSpace", spaceId: 7 })).toBeUndefined();
+  });
 });
