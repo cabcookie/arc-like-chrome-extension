@@ -3,9 +3,10 @@
 # the release pages written in at every deploy from the GitHub releases
 # (ARC-8, ARC-57): the update manifests of alpha and beta, the newest alpha
 # and beta on the install page, and their release notes. It deploys again
-# after every successful Alpha or Beta run for a push, so a new alpha or beta
-# reaches the website without a commit to main; a Beta dry run on a pull
-# request deploys nothing.
+# when the Alpha workflow has released an alpha (it starts this workflow,
+# ARC-65) and after every successful Beta run for a pushed tag, so a new
+# alpha or beta reaches the website without a commit to main; a Beta dry run
+# on a pull request deploys nothing.
 name: Pages
 
 on:
@@ -19,7 +20,7 @@ on:
       - "scripts/site-check.test.mjs"
       - "scripts/release/**"
   workflow_run:
-    workflows: [Alpha, Beta]
+    workflows: [Beta]
     types: [completed]
   workflow_dispatch:
 

@@ -103,8 +103,8 @@ describe("the Beta workflow", () => {
 });
 
 describe("the Pages workflow after a beta", () => {
-  it("deploys again when an Alpha or a Beta run for a push succeeds, not after a pull request's dry run", () => {
-    expect(pages).toMatch(/^ {2}workflow_run:\n {4}workflows: \[Alpha, Beta\]\n {4}types: \[completed\]$/m);
+  it("deploys again when a Beta run for a push succeeds, not after a pull request's dry run", () => {
+    expect(pages).toMatch(/^ {2}workflow_run:\n {4}workflows: \[Beta\]\n {4}types: \[completed\]$/m);
     expect(pages).toMatch(
       /if: github\.event_name != 'workflow_run' \|\| \(github\.event\.workflow_run\.conclusion == 'success' && github\.event\.workflow_run\.event == 'push'\)$/m,
     );
