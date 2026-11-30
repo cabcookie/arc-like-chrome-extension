@@ -28,4 +28,19 @@ describe("docs/design/sidebar.html, part 2", () => {
     expect(html).not.toBe("");
     expect(visibleWords(html)).toContain("Link copied");
   });
+
+  it.each([
+    ["folder-menu", ["New folder", "Rename folder", "Delete folder"]],
+    ["folder-new", ["Folder name"]],
+    ["folder-rename", []],
+  ])("shows the folder action %s with its words", (state, words) => {
+    const html = frame(read(), state);
+    expect(html).not.toBe("");
+    expect(visibleWords(html)).toEqual(expect.arrayContaining(words));
+  });
+
+  it("deletes an empty folder from the folder menu, without a confirmation", () => {
+    const html = frame(read(), "folder-delete-empty");
+    expect(visibleWords(html)).toEqual(["Delete folder"]);
+  });
 });
