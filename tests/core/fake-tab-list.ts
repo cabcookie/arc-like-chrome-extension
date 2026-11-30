@@ -84,6 +84,8 @@ export class FakeTabListAdapter implements TabListAdapter {
       throw new Error("Illegal URL");
     }
     const tab = this.tabs.add(details.url ?? "about:newtab", details.containerId, "", details.windowId);
+    // A new active tab takes the place of the window's active tab.
+    if (details.active) for (const other of this.tabs.open.values()) other.active = false;
     const opened = this.tabs.open.get(tab.id)!;
     if (details.index !== undefined) opened.index = details.index;
     opened.active = details.active;
