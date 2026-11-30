@@ -190,11 +190,6 @@ export interface BrowserAdapter {
   onMessage(handler: MessageHandler): void;
   /** Registers a listener for every sidebar panel that opens and connects to the core. */
   onSidebarConnect(listener: (port: SidebarPort) => void): void;
-  /**
-   * Sends a report from the core to the sidebar, if it is open; nothing
-   * happens while no page of the extension listens.
-   */
-  report(message: unknown): void;
   readonly containers: ContainerAdapter;
   readonly bookmarks: BookmarkAdapter;
   readonly tabs: TabAdapter;

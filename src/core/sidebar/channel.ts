@@ -1,7 +1,8 @@
 // The sidebar panel's one way to the core (ARC-33): the browser adapter
 // implements it, so the panel, like the core, never calls browser APIs itself.
 
-import type { OpenEntryRequest, TakeBackEntryRequest } from "../messages";
+import type { LinkCopiedReport } from "../copy-url/copy-url";
+import type { OpenEntryRequest, PinnedReport, TakeBackEntryRequest, UnpinnedReport } from "../messages";
 import type { OpenTemporaryTabRequest } from "../tabs/messages";
 import type {
   CloseEntryTabRequest,
@@ -26,6 +27,12 @@ export type SidebarRequest =
   | SetFolderOpenRequest
   | ReloadTabRequest
   | NavigateTabRequest;
+
+/** Every report the core sends the sidebar panel, over the port that carries its state. */
+export type SidebarReport = PinnedReport | UnpinnedReport | LinkCopiedReport;
+
+/** Hands a report from the core to the sidebar panels that are open. */
+export type Report = (report: SidebarReport) => void;
 
 export interface SidebarChannel {
   /** The id of the window the panel is in: each window has its own sidebar. */

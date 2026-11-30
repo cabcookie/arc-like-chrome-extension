@@ -54,12 +54,14 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
   pinned.onChange(() => broadcast.changed());
   temporaryTabs.onChange(() => broadcast.changed());
+  const report = broadcast.report.bind(broadcast);
+  pinned.onReport(report);
   adapter.onSidebarConnect((port) => broadcast.connect(port));
 
   adapter.commands.onCommand((name) => {
     // The copy waits for nothing: Firefox allows the clipboard write only
     // shortly after the key press (spikes/copy-url/).
-    if (name === COPY_URL_COMMAND) return copyUrl(adapter).then(() => undefined);
+    if (name === COPY_URL_COMMAND) return copyUrl(adapter, report).then(() => undefined);
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
     return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());

@@ -359,8 +359,6 @@ export const reportsTo = (sidebar: FakeSidebar): unknown[] =>
 export class FakeAdapter implements BrowserAdapter {
   private handler: MessageHandler | undefined;
   private connectListener: ((port: SidebarPort) => void) | undefined;
-  /** The reports the core sent to the sidebar, oldest first. */
-  readonly reports: unknown[] = [];
   readonly containers: ContainerAdapter;
   readonly bookmarks: BookmarkAdapter;
   readonly tabs: TabAdapter;
@@ -411,10 +409,6 @@ export class FakeAdapter implements BrowserAdapter {
         for (const listener of disconnected) listener();
       },
     };
-  }
-
-  report(message: unknown): void {
-    this.reports.push(structuredClone(message));
   }
 
   send(message: unknown): ReturnType<MessageHandler> {

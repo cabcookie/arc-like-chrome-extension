@@ -3,6 +3,7 @@
 // sidebar, which confirms it to the user.
 
 import type { BrowserAdapter } from "../adapter";
+import type { Report } from "../sidebar/channel";
 import type { FocusedTab } from "./adapter";
 
 /** The command's name, as the manifest declares it. */
@@ -39,11 +40,10 @@ function pasteableUrl(tab: FocusedTab | undefined): string | undefined {
  * returns undefined in a private window, for an empty page, and when no
  * window has focus.
  */
-export async function copyUrl(adapter: BrowserAdapter): Promise<string | undefined> {
+export async function copyUrl(adapter: BrowserAdapter, report: Report): Promise<string | undefined> {
   const url = pasteableUrl(await adapter.copyUrl.focusedTab());
   if (url === undefined) return undefined;
   await adapter.copyUrl.writeText(url);
-  const report: LinkCopiedReport = { type: "linkCopied", url };
-  adapter.report(report);
+  report({ type: "linkCopied", url });
   return url;
 }
