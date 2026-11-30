@@ -1,6 +1,7 @@
 import { defineConfig } from "wxt";
 import { CHANNELS } from "./scripts/release/channels.mjs";
 import { parseTag } from "./scripts/release/version.mjs";
+import { SPACE_KEY_COUNT, spaceKeyCommand } from "./src/core/spaces/keys";
 
 /**
  * The release a build is for: the tag in ARC_RELEASE (v0.1.0-alpha.4), or
@@ -16,6 +17,23 @@ const release = () => {
   }
   return parsed;
 };
+
+/**
+ * One command per Space position, with the owner's default keys (ARC-15):
+ * Control+n on macOS, Alt+n on Windows, where Firefox keeps Ctrl+n for its
+ * tabs, and Ctrl+n on Linux. The user changes them in Firefox's Manage
+ * Extension Shortcuts page, which shows the descriptions.
+ */
+const spaceKeyCommands = () =>
+  Object.fromEntries(
+    Array.from({ length: SPACE_KEY_COUNT }, (_, i) => i + 1).map((n) => [
+      spaceKeyCommand(n),
+      {
+        description: `Switch to Space ${n}`,
+        suggested_key: { default: `Ctrl+${n}`, mac: `MacCtrl+${n}`, windows: `Alt+${n}`, linux: `Ctrl+${n}` },
+      },
+    ]),
+  );
 
 // The Firefox build, Manifest V3 (factory/decisions, ARC-1).
 export default defineConfig({
@@ -37,6 +55,7 @@ export default defineConfig({
       // Pinned entries and temporary tabs (ARC-20, ARC-21): `cookies` opens a
       // tab in its Space's container; `tabs` reads tabs' URLs, titles and
       // favicons, to find bound tabs after a restart and list temporary tabs.
+      commands: spaceKeyCommands(),
       permissions: ["bookmarks", "contextualIdentities", "cookies", "storage", "tabs"],
       browser_specific_settings: {
         gecko: {
