@@ -177,6 +177,8 @@ const DOC_FACTS = {
     "an F2 row": /<td data-label="macOS"><kbd>F2<\/kbd>/,
     "that F2 renames the focused pinned tab or folder": /Rename the focused pinned tab or folder in place/,
     "that the menu key or Shift+F10 opens a pinned tab's menu": /pinned tab's menu.*?<kbd>Shift\+F10<\/kbd>/,
+    // ARC-76: a pinned tab's name in Ctrl+Tab (ARC-75).
+    "that Ctrl+Tab shows a pinned tab's name": /Ctrl\+Tab panel shows a pinned tab's name/,
   },
   "docs/spaces.html": {
     "that a switch hides the other Spaces' tabs": /hides the tabs of every other Space/,
@@ -232,6 +234,14 @@ const DOC_FACTS = {
     "that other words search with Firefox's default engine": /Firefox's default search engine/,
     "that the search stays in the same tab": /in the same tab/,
     "that the engine is never picked or changed": /never picks or changes/,
+    // ARC-76: a pinned tab's name in Ctrl+Tab, the tab strip and the window title (ARC-75).
+    "the section on a pinned tab's name": /<h2[^>]*>A pinned tab's name in Ctrl\+Tab<\/h2>/,
+    "where the name shows": /in the Ctrl\+Tab panel, on the tab and in the window title/,
+    "that a drifted tab shows its page's own title": /Once the tab drifts, it shows the page's own title again/,
+    "that a page that fights back keeps its title": /keeps its own title/,
+    "that Firefox's own pages keep their titles": /Firefox's own pages/,
+    "that the site can read the name": /the site can read the name/,
+    "that Firefox's history keeps the name": /Firefox's history keeps the name as the page's title/,
     // ARC-60: the adoption switch on the options page (frame 18).
     "the adoption checkbox": /“Move tabs from outside a Space into the active Space”/,
     "where the adoption checkbox is": /Add-ons and themes/,
@@ -253,6 +263,11 @@ const DOC_FACTS = {
     "where the alpha installs": /Firefox Developer Edition or Nightly.*?xpinstall\.signatures\.required.*?about:debugging/,
     "that the alpha does not update on its own": /The alpha does not update on its own/,
     "the tabHide line of Firefox's install prompt": /Hide and show browser tabs/,
+    // ARC-76: the host permission the owner approved in ARC-75.
+    "the all-websites line of Firefox's install prompt": /Access your data for all websites/,
+    "why the add-on asks for it": /only to show a pinned tab's name/,
+    "that the add-on reads and sends nothing from pages": /reads nothing from the pages and sends nothing/,
+    "that an update asks for it once": /asks for it once when the add-on updates/,
     "that removing or disabling shows hidden tabs": /shows every tab the extension hid/,
   },
 };

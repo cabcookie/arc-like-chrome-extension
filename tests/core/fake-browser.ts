@@ -18,6 +18,7 @@ import type {
   TabAdapter,
 } from "../../src/core/adapter";
 import { FakeTabs, FakeTabAdapter } from "./fake-tabs";
+import { FakeTabTitles, FakeTabTitlesAdapter } from "./fake-tab-titles";
 import type { TabListAdapter } from "../../src/core/tabs/adapter";
 import type { CopyUrlAdapter, FocusedTab } from "../../src/core/copy-url/adapter";
 import { FakeTabList, FakeTabListAdapter } from "./fake-tab-list";
@@ -63,6 +64,7 @@ export class FakeBrowser {
   tabList = new FakeTabList();
   tabs = new FakeTabs(this);
   tabVisibility = new FakeTabVisibility(this);
+  tabTitles = new FakeTabTitles(this);
   bookmarkListeners: BookmarkListener[] = [];
   createdListeners: ((bookmark: CreatedBookmark) => void)[] = [];
   removedListeners: ((removed: RemovedBookmark) => void)[] = [];
@@ -424,6 +426,7 @@ export class FakeAdapter implements BrowserAdapter {
   readonly copyUrl: CopyUrlAdapter;
   readonly tabVisibility: TabVisibilityAdapter;
   readonly search: SearchAdapter;
+  readonly tabTitles: FakeTabTitlesAdapter;
   readonly images = {
     scaleDown: async (url: string, size: number): Promise<string | undefined> => {
       this.browser.scaledDown.push({ url, size });
@@ -443,6 +446,7 @@ export class FakeAdapter implements BrowserAdapter {
     this.pages = new FakePages(browser);
     this.copyUrl = new FakeCopyUrl(browser);
     this.tabVisibility = new FakeTabVisibilityAdapter(browser);
+    this.tabTitles = new FakeTabTitlesAdapter(browser);
     this.search = { query: async (tabId, text) => void browser.searches.push({ tabId, text }) };
   }
 

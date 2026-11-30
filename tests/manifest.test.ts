@@ -33,11 +33,12 @@ describe("the Firefox build", () => {
     });
   });
 
-  it("asks only for the permissions its features need: those approved in ARC-11, tabHide, approved in ARC-16, and search, approved in ARC-34", () => {
+  it("asks only for the permissions its features need: those approved in ARC-11, tabHide, approved in ARC-16, search, approved in ARC-34, and scripting, approved in ARC-75", () => {
     expect([...((manifest.permissions as string[] | undefined) ?? [])].sort()).toEqual([
       "bookmarks",
       "contextualIdentities",
       "cookies",
+      "scripting",
       "search",
       "storage",
       "tabHide",
@@ -45,12 +46,12 @@ describe("the Firefox build", () => {
     ]);
   });
 
-  it("asks for no optional or host permission", () => {
-    for (const key of [
-      "optional_permissions",
-      "host_permissions",
-      "optional_host_permissions",
-    ]) {
+  it("asks for the host permission <all_urls> at install, approved in ARC-75, so a pinned tab shows its entry's name", () => {
+    expect(manifest.host_permissions).toEqual(["<all_urls>"]);
+  });
+
+  it("asks for no optional permission", () => {
+    for (const key of ["optional_permissions", "optional_host_permissions"]) {
       const value = manifest[key] as unknown[] | undefined;
       expect(value ?? [], key).toEqual([]);
     }
