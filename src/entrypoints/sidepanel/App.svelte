@@ -3,6 +3,7 @@
   import type { SidebarChannel, SidebarReport, SidebarRequest } from "../../core/sidebar/channel";
   import type { SidebarState } from "../../core/sidebar/state";
   import { Dragging } from "./dragging.svelte";
+  import EntryCard from "./EntryCard.svelte";
   import { EntryEditing } from "./entry-editing.svelte";
   import ConfirmCard from "./ConfirmCard.svelte";
   import { FolderEditing } from "./folder-editing.svelte";
@@ -105,7 +106,7 @@
     (request) => void send(request),
   );
 
-  // A pinned tab named in place (ARC-72).
+  // A pinned tab's menu, its name in place, and the Edit pinned tab card (ARC-72).
   const entries = new EntryEditing((request) => void send(request));
 
   // The keyboard in the pinned tabs: the focused row, ↑ ↓ → ←, and moves with ⌥.
@@ -210,6 +211,17 @@
     </div>
     {#if editing.menu}
       <Menu items={editing.items()} x={editing.menu.x} y={editing.menu.y} label="Folder actions" onclose={() => editing.closeMenu()} />
+    {/if}
+    {#if entries.menu}
+      <Menu items={entries.items()} x={entries.menu.x} y={entries.menu.y} label={entries.menu.entry.title} onclose={() => entries.closeMenu()} />
+    {/if}
+    {#if entries.card}
+      <EntryCard
+        name={entries.card.title}
+        url={entries.card.url}
+        onsave={(name, url) => entries.save(name, url)}
+        oncancel={() => entries.cancelCard()}
+      />
     {/if}
     {#if editing.confirming}
       {@const words = deleteFolderWords(editing.confirming)}

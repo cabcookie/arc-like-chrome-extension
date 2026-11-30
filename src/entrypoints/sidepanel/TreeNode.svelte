@@ -72,6 +72,13 @@
     if (event.target !== event.currentTarget) return;
     keys.keydown(node.id, event);
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (node.kind === "entry" && (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey))) {
+      // The menu key or Shift+F10 opens the pinned tab's menu under its row (choice 21).
+      event.preventDefault();
+      const box = event.currentTarget instanceof HTMLElement ? event.currentTarget.getBoundingClientRect() : undefined;
+      entries.openMenu(node, box?.left ?? 0, box?.bottom ?? 0);
+      return;
+    }
     if (event.key === "F2" && !event.shiftKey) {
       event.preventDefault();
       rename();
@@ -189,6 +196,11 @@
       draggable={renaming === undefined}
       onclick={() => renaming === undefined && open()}
       ondblclick={rename}
+      oncontextmenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (node.kind === "entry") entries.openMenu(node, event.clientX, event.clientY);
+      }}
       ondragstart={(event) => dragging.start(node.id, event)}
       ondragover={(event) => dragging.over(node.id, { kind: "entry", expanded: false }, event)}
       ondragleave={(event) => dragging.leave(node.id, event)}
