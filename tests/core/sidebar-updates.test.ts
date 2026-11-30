@@ -75,6 +75,7 @@ describe("the sidebar's updates", () => {
   it("sends the state again after a Space key switched Space", async () => {
     const { browser, core, sidebar } = await connected();
     const work = await core.spaces.create({ name: "Work", color: "green" });
+    await settled();
 
     await browser.pressCommand("switch-space-2");
     await settled();
