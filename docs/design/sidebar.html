@@ -8,7 +8,7 @@
   /* The sidebar's own colours. Firefox gives an extension's sidebar page the
      theme's colour scheme through prefers-color-scheme. */
   :root {
-    color-scheme: light;
+    color-scheme: light dark;
     --sidebar-width: 288px;
     --sidebar-height: 600px;
     --bg: #f9f9fb;
@@ -27,6 +27,46 @@
     --shadow: 0 4px 16px rgb(21 20 26 / 0.18);
     --page-bg: #eeeef2;
   }
+  /* Dark, when the browser's theme is dark and the reader did not pick light. */
+  @media (prefers-color-scheme: dark) {
+    :root:not(:has(#theme-light:checked)) {
+      --bg: #1c1b22;
+      --surface: #2b2a33;
+      --text: #fbfbfe;
+      --text-muted: #bfbfc9;
+      --text-closed: #8f8f9d;
+      --line: #3a3944;
+      --field: #2b2a33;
+      --hover: #34333d;
+      --selected: #42414d;
+      --accent: #00ddff;
+      --danger: #ff848b;
+      --danger-text: #1c1b22;
+      --scrim: rgb(0 0 0 / 0.45);
+      --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+      --page-bg: #15141a;
+    }
+  }
+  /* The reader's own pick in the theme switch at the top of the page. */
+  :root:has(#theme-light:checked) { color-scheme: light; }
+  :root:has(#theme-dark:checked) {
+    color-scheme: dark;
+    --bg: #1c1b22;
+    --surface: #2b2a33;
+    --text: #fbfbfe;
+    --text-muted: #bfbfc9;
+    --text-closed: #8f8f9d;
+    --line: #3a3944;
+    --field: #2b2a33;
+    --hover: #34333d;
+    --selected: #42414d;
+    --accent: #00ddff;
+    --danger: #ff848b;
+    --danger-text: #1c1b22;
+    --scrim: rgb(0 0 0 / 0.45);
+    --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+    --page-bg: #15141a;
+  }
 
   * { box-sizing: border-box; }
   body {
@@ -39,6 +79,9 @@
   .intro { max-width: 640px; margin: 0 0 16px; }
   .intro h1 { font-size: 18px; margin: 0 0 6px; }
   .intro p { margin: 0 0 6px; color: var(--text-muted); }
+  .theme { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; border: 0; }
+  .theme legend { float: left; margin-inline-end: 4px; font-weight: 600; }
+  .theme label { display: inline-flex; gap: 4px; align-items: center; }
   .gallery { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
   figure { margin: 0; width: var(--sidebar-width); }
   figcaption { margin-top: 8px; color: var(--text-muted); }
@@ -213,6 +256,13 @@
 <header class="intro" data-annotation>
   <h1>Sidebar proposal (ARC-22)</h1>
   <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px. Page titles, folder and Space names, addresses and favicons are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
+  <p>The sidebar follows Firefox's theme, light or dark. To see the other one, pick it here:</p>
+  <fieldset class="theme">
+    <legend>Theme</legend>
+    <label><input type="radio" name="theme" id="theme-browser" checked> Follow the browser</label>
+    <label><input type="radio" name="theme" id="theme-light"> Light</label>
+    <label><input type="radio" name="theme" id="theme-dark"> Dark</label>
+  </fieldset>
 </header>
 
 <main class="gallery">
