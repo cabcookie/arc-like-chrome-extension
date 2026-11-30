@@ -31,6 +31,10 @@ export class FirefoxBookmarks implements BookmarkAdapter {
     await firefox.bookmarks.update(id, { title });
   }
 
+  async updateBookmark(id: string, changes: { title: string; url?: string }): Promise<void> {
+    await firefox.bookmarks.update(id, changes);
+  }
+
   async removeFolderTree(id: string): Promise<void> {
     await firefox.bookmarks.removeTree(id);
   }

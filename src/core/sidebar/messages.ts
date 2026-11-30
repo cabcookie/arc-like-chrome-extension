@@ -45,6 +45,12 @@ export type CreateFolderRequest = { type: "createFolder"; parentId: string; titl
 export type RenameFolderRequest = { type: "renameFolder"; id: string; title: string };
 
 /**
+ * Asks the core to rename a pinned entry of the active Space, and to give it
+ * the address the user typed when `url` is set (ARC-72).
+ */
+export type EditEntryRequest = { type: "editEntry"; id: string; title: string; url?: string };
+
+/**
  * Asks the core to delete a folder inside the active Space's folder; one that
  * holds pinned entries only with `confirmed` true, after the user said yes.
  */
@@ -111,6 +117,15 @@ export function isCreateFolderRequest(message: unknown): message is CreateFolder
 
 export function isRenameFolderRequest(message: unknown): message is RenameFolderRequest {
   return ofType(message, "renameFolder") && typeof message.id === "string" && isName(message.title);
+}
+
+export function isEditEntryRequest(message: unknown): message is EditEntryRequest {
+  return (
+    ofType(message, "editEntry") &&
+    typeof message.id === "string" &&
+    typeof message.title === "string" &&
+    (message.url === undefined || typeof message.url === "string")
+  );
 }
 
 export function isDeleteFolderRequest(message: unknown): message is DeleteFolderRequest {

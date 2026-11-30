@@ -45,10 +45,15 @@ export class FolderEditing {
     if (!folder) return [create];
     return [
       create,
-      { label: "Rename folder", run: () => (this.naming = { kind: "rename", id: folder.id, title: folder.title }) },
+      { label: "Rename folder", run: () => this.startRename(folder) },
       "line",
       { label: "Delete folder", destructive: true, run: () => this.delete(folder) },
     ];
+  }
+
+  /** Rename folder, a double-click or F2 (ARC-72): the folder's name in its row's field. */
+  startRename(folder: PinnedFolder): void {
+    this.naming = { kind: "rename", id: folder.id, title: folder.title };
   }
 
   /** Whether a new folder is being named inside this folder. */

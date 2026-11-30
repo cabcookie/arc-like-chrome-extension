@@ -1,16 +1,23 @@
 <script lang="ts">
   // Naming a folder in place (ARC-48, frames 8 and 9 of the mock-up approved
-  // in ARC-35): a field in the folder's row with an accent ring. Enter keeps
-  // the name; Esc, an empty name or leaving the field cancels.
+  // in ARC-35), or a pinned tab (ARC-72, frame 19 approved in ARC-70): a
+  // field in the row with an accent ring. Enter keeps the name; Esc, an empty
+  // name or leaving the field cancels.
   import { onMount } from "svelte";
 
   let {
     value,
+    label = "Folder name",
+    placeholder = label,
     onsubmit,
     oncancel,
   }: {
     /** The old name, selected, for a rename; empty for a new folder. */
     value: string;
+    /** The field's screen-reader label. */
+    label?: string;
+    /** The empty field's grey text: the label for a folder, none for a pinned tab. */
+    placeholder?: string;
     onsubmit: (name: string) => void;
     oncancel: () => void;
   } = $props();
@@ -44,8 +51,8 @@
 <input
   class="inline-field"
   type="text"
-  aria-label="Folder name"
-  placeholder="Folder name"
+  aria-label={label}
+  {placeholder}
   {value}
   bind:this={input}
   onkeydown={keydown}

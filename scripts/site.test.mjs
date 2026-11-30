@@ -173,6 +173,10 @@ const DOC_FACTS = {
     "⌥← out of its folder": /out of its folder.*?<kbd>⌥←<\/kbd>.*?<kbd>Alt\+←<\/kbd>/,
     "that Alt+← and Alt+→ stay Back and Forward outside the pinned tabs": /Back and Forward.*?only while a pinned tab has the focus/,
     "that a screen reader hears where the tab went": /screen reader hears where it went/,
+    // ARC-72: F2 renames the focused pinned tab or folder (frame 19, choice 20).
+    "an F2 row": /<td data-label="macOS"><kbd>F2<\/kbd>/,
+    "that F2 renames the focused pinned tab or folder": /Rename the focused pinned tab or folder in place/,
+    "that the menu key or Shift+F10 opens a pinned tab's menu": /pinned tab's menu.*?<kbd>Shift\+F10<\/kbd>/,
   },
   "docs/spaces.html": {
     "that a switch hides the other Spaces' tabs": /hides the tabs of every other Space/,
@@ -208,6 +212,20 @@ const DOC_FACTS = {
     "the folder menu's Rename folder": /“Rename folder”/,
     "the folder menu's Delete folder": /“Delete folder”/,
     "that deleting a folder with pinned tabs asks first": /holds pinned tabs, the sidebar asks first/,
+    // ARC-72: renaming and editing a pinned tab (frames 19 to 22, choices 20 to 23),
+    // in the words of docs/design/sidebar.md.
+    "the section on renaming and editing a pinned tab": /<h2>Rename or edit a pinned tab<\/h2>/,
+    "that a double-click or F2 renames in place": /Double-click a pinned tab, or press <kbd>F2<\/kbd>/,
+    "that Enter keeps the name and Esc the old one": /<kbd>Enter<\/kbd> keeps the new name; <kbd>Esc<\/kbd>/,
+    "that one click still opens the tab at once": /One click still opens the tab at once/,
+    "that a double-click on a folder renames it": /double-click on a folder renames it/,
+    "the pinned tab menu's Rename": /“Rename”/,
+    "the pinned tab menu's Edit pinned tab…": /“Edit pinned tab…”/,
+    "that the card takes http and https": /starting with https:\/\/ or http:\/\//,
+    "that an address without a scheme gets https://": /without https:\/\/ gets it/,
+    "that only this bookmark changes": /only this pinned tab's bookmark changes/,
+    "that the open tab does not reload": /The open tab does not reload/,
+    "that Back to the pinned page loads the new address": /“Back to the pinned page” loads the new address/,
     // ARC-56: the address field (ARC-33, ARC-50).
     "the address field": /The address field/,
     "that an address opens": /An address opens/,

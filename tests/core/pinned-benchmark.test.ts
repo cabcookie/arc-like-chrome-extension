@@ -39,6 +39,7 @@ describe("on a folder of 500 entries", () => {
       ["move", () => pinned.move(entries[0]!, { parentId: space.folderId, index: 0 })],
       ["createFolder", () => pinned.createFolder(space.folderId, "New")],
       ["renameFolder", () => pinned.renameFolder(folders[0]!, "Renamed")],
+      ["editEntry", () => pinned.editEntry(entries[250]!, { title: "Renamed", url: "https://example.com/new" })],
       ["deleteFolder", () => pinned.deleteFolder(folders[1]!, { confirmed: true })],
       ["tree after a change", () => pinned.tree()],
     ];

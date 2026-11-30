@@ -100,7 +100,9 @@
         role="menuitem"
         class:destructive={item.destructive}
         aria-disabled={item.disabled ? "true" : undefined}
-        onclick={() => run(item)}>{item.label}</button
+        aria-keyshortcuts={item.hint}
+        onclick={() => run(item)}
+        >{item.label}{#if item.hint}<span class="shortcut">{item.hint}</span>{/if}</button
       >
     {/if}
   {/each}
@@ -132,6 +134,13 @@
   button:focus-visible {
     background: var(--hover);
     outline: none;
+  }
+
+  .shortcut {
+    margin-inline-start: auto;
+    padding-inline-start: 16px;
+    color: var(--text-closed);
+    font-size: 12px;
   }
 
   .destructive {

@@ -9,6 +9,7 @@ import type {
   CloseTemporaryTabRequest,
   CreateFolderRequest,
   DeleteFolderRequest,
+  EditEntryRequest,
   FocusTemporaryTabRequest,
   MovePinnedRequest,
   NavigateTabRequest,
@@ -30,6 +31,7 @@ export type SidebarRequest =
   | MovePinnedRequest
   | CreateFolderRequest
   | RenameFolderRequest
+  | EditEntryRequest
   | DeleteFolderRequest
   | OpenTemporaryTabRequest
   | CloseTemporaryTabRequest

@@ -60,15 +60,15 @@ describe("the folder menu", () => {
   });
 
   it("offers only New folder on a right-click elsewhere in the pinned tabs", async () => {
-    const { target, items, $ } = await sidebar();
+    const { items, $ } = await sidebar();
 
-    rightClick(row(target, "calendar"));
+    rightClick($(".tree-end"));
     expect(items()).toEqual(["New folder"]);
 
     press($("[role=menu]"), "Escape");
     expect(items()).toEqual([]);
 
-    rightClick($(".tree-end"));
+    rightClick($(".pinned"));
     expect(items()).toEqual(["New folder"]);
   });
 
@@ -103,9 +103,9 @@ describe("a new folder", () => {
   });
 
   it("is made at the top of the Space from a right-click elsewhere", async () => {
-    const { target, channel, item, field } = await sidebar();
+    const { $, channel, item, field } = await sidebar();
 
-    rightClick(row(target, "calendar"));
+    rightClick($(".tree-end"));
     click(item("New folder"));
     expect(field()?.closest("ul")?.getAttribute("role")).toBe("tree");
 
