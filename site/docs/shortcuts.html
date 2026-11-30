@@ -21,6 +21,98 @@
         <li><a href="spaces.html">Spaces</a></li>
       </ul>
       <h1>Shortcuts</h1>
+      <p>
+        These are the keys of the current alpha. Firefox keeps some of Arc's keys for itself,
+        and an extension cannot take a key that Firefox uses, so a few of them work differently
+        here.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>What it does</th>
+            <th>macOS</th>
+            <th>Windows and Linux</th>
+            <th>Why this key</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="What it does">Switch to Space 1 to 9, in the order of the dots at the bottom of the sidebar</td>
+            <td data-label="macOS"><kbd>Control+1</kbd> … <kbd>Control+9</kbd></td>
+            <td data-label="Windows and Linux">Windows: <kbd>Alt+1</kbd> … <kbd>Alt+9</kbd><br />Linux: <kbd>Ctrl+1</kbd> … <kbd>Ctrl+9</kbd></td>
+            <td data-label="Why this key">
+              On Windows, Firefox uses Ctrl+1 to 9 to pick a tab, so Spaces use Alt there. If
+              macOS switches desktops with Control+1 to 9 (System Settings, Keyboard, Keyboard
+              Shortcuts, Mission Control), macOS takes the key first.
+            </td>
+          </tr>
+          <tr>
+            <td data-label="What it does">Pin the current tab</td>
+            <td data-label="macOS"><kbd>⌘D</kbd>, the star in the address bar, or Bookmarks › Bookmark Current Tab</td>
+            <td data-label="Windows and Linux"><kbd>Ctrl+D</kbd>, the star, or the Bookmarks menu</td>
+            <td data-label="Why this key">
+              ⌘D is Firefox's bookmark key. Firefox saves the bookmark, and the extension moves
+              it into the Space's folder and keeps the tab as its pinned tab. Firefox's panel
+              names another folder; the bookmark still ends up in the Space. Escape in the panel
+              saves nothing, so nothing is pinned.
+            </td>
+          </tr>
+          <tr>
+            <td data-label="What it does">Unpin a pinned tab</td>
+            <td data-label="macOS"><kbd>⌘D</kbd> on the pinned tab, then Remove in Firefox's Edit bookmark panel</td>
+            <td data-label="Windows and Linux"><kbd>Ctrl+D</kbd>, then Remove</td>
+            <td data-label="Why this key">
+              ⌘D on a pinned tab opens Firefox's Edit bookmark panel. Removing the bookmark
+              unpins the tab: it moves to the temporary tabs, and the sidebar offers Undo for
+              5 seconds.
+            </td>
+          </tr>
+          <tr>
+            <td data-label="What it does">Close a pinned tab; its entry stays</td>
+            <td data-label="macOS"><kbd>⌘W</kbd></td>
+            <td data-label="Windows and Linux"><kbd>Ctrl+W</kbd></td>
+            <td data-label="Why this key">
+              Firefox's own key. The tab closes, and its pinned entry stays in the sidebar, in
+              grey, until you open it again.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Arc's keys that work differently</h2>
+      <ul>
+        <li>
+          <strong>⌘T</strong> is Firefox's key for a new tab, and that tab opens outside your
+          Spaces; to open a tab in the active Space, click New tab at the top of the temporary
+          tabs.
+        </li>
+        <li>
+          <strong>⌘L</strong> is Firefox's key for its address bar; the address field at the top
+          of the sidebar does the same for the current tab.
+        </li>
+        <li>
+          <strong>⌘⇧C</strong> opens Firefox's Inspector; the copy button at the top of the
+          sidebar copies the current address.
+        </li>
+        <li>
+          <strong>⌘D</strong> is Firefox's bookmark key, so pinning goes through Firefox's
+          bookmark panel, as the table says.
+        </li>
+      </ul>
+
+      <h2>Change the keys</h2>
+      <ol>
+        <li>
+          Open Firefox's add-ons page: Tools › Add-ons and Themes, or <kbd>⌘⇧A</kbd>
+          (<kbd>Ctrl+Shift+A</kbd> on Windows and Linux).
+        </li>
+        <li>Choose Extensions, click the gear button, and choose Manage Extension Shortcuts.</li>
+        <li>
+          Find Browse-like-with-Arc, click into the field of a shortcut and press the new keys.
+        </li>
+      </ol>
+      <p>Firefox refuses a key that it uses itself, such as ⌘D or ⌘T.</p>
     </main>
   </body>
 </html>
