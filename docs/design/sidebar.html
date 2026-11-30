@@ -175,9 +175,8 @@
     font-size: 10px;
     font-weight: 700;
   }
-  /* A pinned entry whose tab is closed: muted, as a bookmark waiting to open. */
+  /* A pinned entry whose tab is closed: its title muted, as a bookmark waiting to open; its favicon stays at full strength (ARC-68). */
   .entry.closed .title { color: var(--text-closed); }
-  .entry.closed .favicon { opacity: 0.55; }
   /* A pinned entry whose tab is open: a small dot after the favicon. */
   .open-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text-muted); margin-inline-start: -4px; }
   /* A drifted entry: the new page's title, in italics, with the drift marker. */
@@ -435,7 +434,7 @@
     <b>A Space in use.</b>
     <ul>
       <li>Header: the tab's address, Copy link, Reload.</li>
-      <li>Pinned tabs, with folders. A dot after the icon: its tab is open. Grey: its tab is closed; a click opens it.</li>
+      <li>Pinned tabs, with folders. A dot after the icon and a dark title: its tab is open. No dot and a grey title: its tab is closed; it keeps the icon its tab last showed, and a click opens it.</li>
       <li>Highlighted: the tab you are looking at.</li>
       <li>Italic title with an arrow: the tab moved away from its pinned page (drift). The button on the right takes it back.</li>
       <li>Below the line: temporary tabs, newest first.</li>

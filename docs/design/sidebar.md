@@ -33,8 +33,8 @@ The approved mock-up is the reference for the sidebar's UI ticket.
 
 ## How the states look
 
-- **Open pinned entry:** a small dot after the favicon; on hover, a close button. Closing the tab keeps the entry.
-- **Closed pinned entry:** title and favicon in grey. A click opens it.
+- **Open pinned entry:** a small dot after the favicon, and the title in the text colour; on hover, a close button. Closing the tab keeps the entry.
+- **Closed pinned entry:** no dot, and the title in grey. The favicon its tab last showed stays, at full strength; without one, the title's first letter. A click opens it. Decided by Carsten, 2026-11-30 (ARC-68).
 - **The tab the user is looking at:** a highlighted row, in either list.
 - **Drifted entry:** the new page's title in italics, an arrow after it, and a button that takes the tab back to the pinned page.
 - **Folders:** a chevron and a folder icon; each level is indented. Collapsed folders show a chevron pointing right.
