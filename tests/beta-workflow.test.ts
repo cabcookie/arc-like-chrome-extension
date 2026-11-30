@@ -115,7 +115,7 @@ describe("docs/releases.md", () => {
   const docs = readFileSync("docs/releases.md", "utf8");
 
   it("covers the alpha and the beta step by step", () => {
-    expect(docs).toMatch(/^## An alpha on every product change$/m);
+    expect(docs).toMatch(/^## An unsigned alpha on every product change$/m);
     expect(docs).toMatch(/^## A beta for a planned release$/m);
     for (const heading of ["Cut the release branch", "Write the curated notes", "Tag the beta", "Fix a beta"]) {
       expect(docs, heading).toMatch(new RegExp(`^### \\d\\. ${heading}$`, "m"));
