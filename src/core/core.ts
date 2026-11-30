@@ -22,7 +22,12 @@ import { SidebarBroadcast } from "./sidebar/broadcast";
 import { isSidebarStateRequest } from "./sidebar/messages";
 import { sidebarState } from "./sidebar/state";
 import { Adoption } from "./tabs/adoption";
-import { isOpenTemporaryTabRequest, isTemporaryTabsRequest } from "./tabs/messages";
+import {
+  isAdoptionSettingRequest,
+  isOpenTemporaryTabRequest,
+  isSetAdoptionRequest,
+  isTemporaryTabsRequest,
+} from "./tabs/messages";
 import { TemporaryTabs } from "./tabs/temporary";
 import { SpaceTabVisibility } from "./tabs/visibility";
 
@@ -93,6 +98,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     }
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
+    if (isAdoptionSettingRequest(message)) return ready.then(() => ({ on: adoption.enabled() }));
+    if (isSetAdoptionRequest(message)) return ready.then(() => adoption.setEnabled(message.on));
     const action = sidebarAction(message, adapter, parts);
     if (!action || isSidebarStateRequest(message)) return action && ready.then(action);
     // Switching Space or collapsing a folder changes what the sidebar shows

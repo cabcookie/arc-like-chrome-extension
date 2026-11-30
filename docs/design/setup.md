@@ -72,4 +72,6 @@ Every word the setup page and the options page show. Words in braces are filled 
 | Alpha, beta and the stable version all use the same “Spaces” bookmark folder, so only one of them may run in a Firefox profile. | Step 6: why | |
 | Address bar → about:addons → Extensions | Step 6: place in both versions | |
 | Keep one Browse-like-with-Arc enabled there, and disable or remove the others. | Step 6: note | |
+| Move tabs from outside a Space into the active Space | Options page: the adoption checkbox, on after install (ARC-60, frame 18) | Applies at once, with no Save button |
+| Firefox opens links from other apps, and Ctrl+T, outside every Space. With this on, such a tab moves to the active Space at once. With it off, it stays outside every Space, and the sidebar does not list it. | Options page: grey line under the adoption checkbox | ⌘T on macOS, Ctrl+T on Windows and Linux |
 | Open the setup guide | Options page: the link to the setup page | |
