@@ -72,9 +72,9 @@ export interface Firefox {
 }
 
 /** Copies the build and gives the copy the harness's add-on id. */
-function prepareExtension(): string {
+function prepareExtension(build: string): string {
   const dir = mkdtempSync(join(tmpdir(), "arc-extension-"));
-  cpSync(BUILD, dir, { recursive: true });
+  cpSync(build, dir, { recursive: true });
   const manifest = join(dir, "manifest.json");
   writeFileSync(manifest, JSON.stringify(withTestId(JSON.parse(readFileSync(manifest, "utf8")))));
   return dir;
@@ -96,10 +96,15 @@ function listeningUrl(process: ChildProcess): Promise<string> {
   });
 }
 
-export async function startFirefox(): Promise<Firefox> {
+export interface StartOptions {
+  /** The build to install: `wxt build`'s Firefox output unless given. */
+  build?: string;
+}
+
+export async function startFirefox(options: StartOptions = {}): Promise<Firefox> {
   const profile = mkdtempSync(join(tmpdir(), "arc-profile-"));
   writeFileSync(join(profile, "user.js"), profilePreferences());
-  const extension = prepareExtension();
+  const extension = prepareExtension(options.build ?? BUILD);
 
   const child = spawn(
     FIREFOX,

@@ -5,8 +5,11 @@ import { build } from "wxt";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { startFirefox, type Firefox } from "./harness";
 
-// An alpha build in Firefox (ARC-8): the version name Firefox reports, and
-// shows in about:addons, carries the stage; the version stays numeric.
+// An alpha build in Firefox (ARC-8): what Firefox reports as its version.
+// Firefox's manifest schema has no version_name (checked in Firefox 161), so
+// Firefox ignores the stage the build carries there and reports, and shows in
+// about:addons, only the numeric version. This test fails the day Firefox
+// starts reading version_name; docs/releases.md says what to do then.
 const outDir = mkdtempSync(join(tmpdir(), "arc-alpha-"));
 let firefox: Firefox;
 
@@ -25,9 +28,9 @@ afterAll(async () => {
   rmSync(outDir, { recursive: true, force: true });
 });
 
-it("reports the alpha's version name with its stage, and its numeric version", async () => {
+it("reports the alpha's numeric version, and no version name, since Firefox ignores version_name", async () => {
   const sidebar = await firefox.openSidebarPage();
   expect(
     await sidebar.evaluate("browser.management.getSelf().then(({ version, versionName }) => ({ version, versionName }))"),
-  ).toEqual({ version: "0.1.0.1", versionName: "0.1.0-alpha.1" });
+  ).toEqual({ version: "0.1.0.1" });
 });
