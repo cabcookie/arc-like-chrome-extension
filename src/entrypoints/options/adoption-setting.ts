@@ -6,8 +6,8 @@ export type SendToCore = (message: unknown) => Promise<unknown>;
 
 /** Fills in the page's shortcut, ticks the checkbox as the core says, and wires it up. */
 export async function showAdoptionSetting(page: Document, send: SendToCore, mac: boolean): Promise<void> {
-  const key = page.querySelector("[data-new-tab-key]");
-  if (key) key.textContent = mac ? "⌘T" : "Ctrl+T";
+  const note = page.querySelector("[data-adoption-note]");
+  if (note && mac) note.textContent = note.textContent.replace("Ctrl+T", "⌘T");
   const checkbox = page.querySelector<HTMLInputElement>("input[data-adoption]");
   if (!checkbox) throw new Error("The options page has no adoption checkbox");
   const { on } = (await send({ type: "adoptionSetting" })) as { on: boolean };
