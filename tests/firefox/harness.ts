@@ -46,6 +46,11 @@ export class Page {
     const json = outcome.result.value;
     return (typeof json === "string" ? JSON.parse(json) : undefined) as T;
   }
+
+  /** Closes the tab. */
+  async close(): Promise<void> {
+    await this.bidi.send("browsingContext.close", { context: this.context });
+  }
 }
 
 export interface Firefox {
@@ -55,6 +60,13 @@ export interface Firefox {
   readonly running: boolean;
   /** Opens the extension's sidebar page in a new tab. */
   openSidebarPage(): Promise<Page>;
+  /** Opens a URL in a new tab: http(s), data: or about:blank. */
+  openTab(url: string): Promise<Page>;
+  /**
+   * Sends a message to the core in the background script, the way the
+   * sidebar does, and returns its answer.
+   */
+  sendToCore(message: unknown): Promise<unknown>;
   /** Ends the session, stops Firefox and removes the profile. */
   close(): Promise<void>;
 }
@@ -131,12 +143,21 @@ export async function startFirefox(): Promise<Firefox> {
     return new Page(session, context);
   };
 
+  // One extension page, opened on first use, that carries messages to the core.
+  let messenger: Promise<Page> | undefined;
+
   return {
     profile,
     get running() {
       return running;
     },
     openSidebarPage: () => openPage(extensionUrl("sidepanel.html")),
+    openTab: openPage,
+    async sendToCore(message) {
+      messenger ??= openPage(extensionUrl("sidepanel.html"));
+      const page = await messenger;
+      return page.evaluate(`browser.runtime.sendMessage(${JSON.stringify(message)})`);
+    },
     close,
   };
 }
