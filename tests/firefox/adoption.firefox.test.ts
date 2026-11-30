@@ -77,6 +77,11 @@ it("adopts a new tab on Firefox's new tab page into the active Space, as one new
     containerId: string;
   };
   await firefox.sendToCore({ type: "switchSpace", spaceId: space.id });
+  // Switching into the empty Space opened a tab there (ARC-39); only tabs that
+  // come after it count.
+  const before = new Set(
+    (await sidebar.evaluate<FirefoxTab[]>("browser.tabs.query({})")).map((tab) => tab.id),
+  );
 
   // Opens a tab as Cmd+T does, in the default container, and measures how long
   // the original lives: the time the user has to type into it before the swap.
@@ -97,7 +102,7 @@ it("adopts a new tab on Firefox's new tab page into the active Space, as one new
 
   const tabs = await eventually(async () => {
     const all = await sidebar.evaluate<FirefoxTab[]>("browser.tabs.query({})");
-    const inSpace = all.filter((tab) => tab.cookieStoreId === space.containerId);
+    const inSpace = all.filter((tab) => tab.cookieStoreId === space.containerId && !before.has(tab.id));
     const inDefault = all.filter((tab) => tab.cookieStoreId === "firefox-default" && tab.id === original.id);
     // The new tab shows about:blank for a moment before the new tab page.
     const done = inSpace.length === 1 && inDefault.length === 0 && inSpace[0]!.url === "about:newtab";
@@ -105,7 +110,7 @@ it("adopts a new tab on Firefox's new tab page into the active Space, as one new
   });
 
   expect(tabs).toEqual([expect.objectContaining({ url: "about:newtab", active: true })]);
-  expect(await firefox.sendToCore({ type: "temporaryTabs" })).toEqual([
+  expect(await firefox.sendToCore({ type: "temporaryTabs" })).toContainEqual(
     expect.objectContaining({ id: tabs![0]!.id }),
-  ]);
+  );
 });
