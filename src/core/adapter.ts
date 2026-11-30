@@ -170,6 +170,12 @@ export interface LifecycleAdapter {
   onStarted(listener: (report: StartReport) => void): void;
 }
 
+/** The extension's keyboard commands, whose keys the user can change in the browser. */
+export interface CommandAdapter {
+  /** Registers a listener for every command whose key the user pressed, by the command's name. */
+  onCommand(listener: (name: string) => Promise<void> | void): void;
+}
+
 export interface BrowserAdapter {
   /** Registers the handler for messages the sidebar sends to the core. */
   onMessage(handler: MessageHandler): void;
@@ -190,4 +196,5 @@ export interface BrowserAdapter {
   readonly session: StorageAdapter;
   readonly lifecycle: LifecycleAdapter;
   readonly tabList: TabListAdapter;
+  readonly commands: CommandAdapter;
 }

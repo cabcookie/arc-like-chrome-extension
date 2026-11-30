@@ -1,6 +1,7 @@
 import { defineConfig } from "wxt";
 import { CHANNELS, NAME } from "./scripts/release/channels.mjs";
 import { parseTag } from "./scripts/release/version.mjs";
+import { SPACE_KEY_COUNT, spaceKeyCommand } from "./src/core/spaces/keys";
 
 /**
  * The release a build is for: the tag in ARC_RELEASE (v0.1.0-alpha.4), or
@@ -16,6 +17,23 @@ const release = () => {
   }
   return parsed;
 };
+
+/**
+ * One command per Space position, with the owner's default keys (ARC-15):
+ * Control+n on macOS, Alt+n on Windows, where Firefox keeps Ctrl+n for its
+ * tabs, and Ctrl+n on Linux. The user changes them in Firefox's Manage
+ * Extension Shortcuts page, which shows the descriptions.
+ */
+const spaceKeyCommands = () =>
+  Object.fromEntries(
+    Array.from({ length: SPACE_KEY_COUNT }, (_, i) => i + 1).map((n) => [
+      spaceKeyCommand(n),
+      {
+        description: `Switch to Space ${n}`,
+        suggested_key: { default: `Ctrl+${n}`, mac: `MacCtrl+${n}`, windows: `Alt+${n}`, linux: `Ctrl+${n}` },
+      },
+    ]),
+  );
 
 // The Firefox build, Manifest V3 (factory/decisions, ARC-1).
 export default defineConfig({
@@ -33,6 +51,8 @@ export default defineConfig({
       name: channel ? channel.name : NAME,
       description: "Brings the Arc browser's sidebar workflow to Firefox.",
       ...(current && { version: current.version }),
+      // The Space keys (ARC-36), declared with spaceKeyCommands() above.
+      commands: spaceKeyCommands(),
       // Approved by the owner in ARC-11; each feature adds only what it needs.
       // Spaces (ARC-19): their bookmark folders, their containers, their layout.
       // Pinned entries and temporary tabs (ARC-20, ARC-21): `cookies` opens a

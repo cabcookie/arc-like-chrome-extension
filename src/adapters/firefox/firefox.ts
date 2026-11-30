@@ -54,6 +54,9 @@ export interface Firefox {
     onInstalled: Event<(details: { reason: "install" | "update" | "browser_update" | "shared_module_update" }) => void>;
     onStartup: Event<() => void>;
   };
+  commands: {
+    onCommand: Event<(name: string) => void>;
+  };
   contextualIdentities: {
     create(details: { name: string; color: SpaceColor; icon: string }): Promise<ContextualIdentity>;
     update(cookieStoreId: string, details: { name?: string; color?: SpaceColor }): Promise<ContextualIdentity>;

@@ -5,6 +5,7 @@ import type {
   BookmarkListener,
   BookmarkNode,
   BrowserAdapter,
+  CommandAdapter,
   ContainerAdapter,
   LifecycleAdapter,
   MessageHandler,
@@ -55,6 +56,7 @@ export class FakeBrowser {
   bookmarkListeners: BookmarkListener[] = [];
   createdListeners: ((bookmark: CreatedBookmark) => void)[] = [];
   removedListeners: ((removed: RemovedBookmark) => void)[] = [];
+  commandListeners: ((name: string) => Promise<void> | void)[] = [];
   separators = new Set<string>();
   /** Each node's place among its siblings: they are listed by it. */
   private positions = new Map<string, number>();
@@ -152,11 +154,17 @@ export class FakeBrowser {
     return { id, parentId, title, kind: "folder", children };
   }
 
+  /** The user presses the key of an extension command; resolves once every listener is done. */
+  async pressCommand(name: string): Promise<void> {
+    await Promise.all(this.commandListeners.map((listener) => listener(name)));
+  }
+
   /** Firefox restarts: listeners are gone and every open tab gets a new id. */
   restart(): void {
     this.bookmarkListeners = [];
     this.createdListeners = [];
     this.removedListeners = [];
+    this.commandListeners = [];
     this.session.clear();
     this.startReport = "browserStarted";
     this.tabs.restart();
@@ -170,6 +178,7 @@ export class FakeBrowser {
     this.bookmarkListeners = [];
     this.createdListeners = [];
     this.removedListeners = [];
+    this.commandListeners = [];
     this.tabs.dropListeners();
   }
 
@@ -276,6 +285,14 @@ class FakeBookmarks implements BookmarkAdapter {
   }
 }
 
+class FakeCommands implements CommandAdapter {
+  constructor(private readonly browser: FakeBrowser) {}
+
+  onCommand(listener: (name: string) => Promise<void> | void): void {
+    this.browser.commandListeners.push(listener);
+  }
+}
+
 class FakeStorage implements StorageAdapter {
   constructor(private readonly items: Map<string, unknown>) {}
 
@@ -317,6 +334,7 @@ export class FakeAdapter implements BrowserAdapter {
   readonly session: StorageAdapter;
   readonly lifecycle: LifecycleAdapter;
   readonly tabList: TabListAdapter;
+  readonly commands: CommandAdapter;
 
   constructor(readonly browser = new FakeBrowser()) {
     this.containers = new FakeContainers(browser);
@@ -326,6 +344,7 @@ export class FakeAdapter implements BrowserAdapter {
     this.session = new FakeStorage(browser.session);
     this.lifecycle = new FakeLifecycle(browser);
     this.tabList = new FakeTabListAdapter(browser.tabList);
+    this.commands = new FakeCommands(browser);
   }
 
   onMessage(handler: MessageHandler): void {
