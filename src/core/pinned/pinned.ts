@@ -63,8 +63,7 @@ export class Pinned {
 
   /** Whether the tab is the bound tab of an entry: temporary tabs leave it out. */
   isBoundTab(tabId: number): boolean {
-    for (const binding of this.bindings.values()) if (binding.tabId === tabId) return true;
-    return false;
+    return this.bindingOfTab(tabId) !== undefined;
   }
 
   /** Rebuilds the bindings from the open tabs. Call once, after the Spaces started. */
