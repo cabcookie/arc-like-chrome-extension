@@ -35,8 +35,8 @@ The approved mock-up is the reference for the sidebar's UI ticket.
 - **Temporary tabs:** below a thin line, under a "New tab" row, newest first; each has a close button on hover.
 - **Space icons:** one dot per Space, in its container's colour; the active Space has a ring. Hovering a dot shows the Space's name. A plus at the end creates a Space.
 - **Confirmations:** a card over the sidebar, not a browser dialog, with the destructive button in red on the right. A line that says what is lost for good is red too.
-- **Unpin undo:** a dark bar above the Space icons for 5 seconds, with "Undo".
-- **Link copied:** the copy button's icon turns into a check, in the accent colour, and a small dark label "Link copied" shows under it; both go after 2 seconds. ⌘⇧C shows the same.
+- **Unpin undo:** a dark bar above the Space icons for 5 seconds, with "Undo". It follows an unpin with Remove in Firefox's Edit bookmark panel, which a second ⌘D on a pinned tab opens (ARC-13).
+- **Link copied:** the copy button's icon turns into a check, in the accent colour, and a small dark label "Link copied" shows under it; both go after 2 seconds. ⌥⇧C shows the same.
 - **Menus:** the sidebar's own, a small card under the pointer, with destructive items in red below a line. A right-click opens them; on a folder, a ⋯ button that shows on hover opens the same menu.
 - **Naming a folder:** a text field in the folder's row, with an accent ring. Enter keeps the name; Esc cancels, and so does an empty name for a new folder.
 - **Creating and editing a Space:** a card over the sidebar, like the confirmations, with a name field and a row of colour dots; the chosen dot has a ring. The main button is in the accent colour.
@@ -76,7 +76,7 @@ Every word the sidebar shows, in the order the mock-up shows it. Words in braces
 | Delete Space | Delete Space confirmation: the red button | |
 | Unpinned | Unpin undo: the bar's text | |
 | Undo | Unpin undo: the bar's button | |
-| Link copied | Link copied: the label under the copy button, for 2 seconds | Also after ⌘⇧C (Ctrl+Shift+C on Windows and Linux) |
+| Link copied | Link copied: the label under the copy button, for 2 seconds | Also after ⌥⇧C (Alt+Shift+C on Windows and Linux), the default key for copying the link (ARC-14) |
 | Folder actions | Tooltip of the ⋯ button on a folder, shown on hover | Opens the folder menu, as a right-click on the folder does |
 | New folder | Folder menu: first item | On a folder, the new folder goes inside it; a right-click elsewhere in the pinned tabs offers only this item, for a folder at the top |
 | Rename folder | Folder menu: second item | |
