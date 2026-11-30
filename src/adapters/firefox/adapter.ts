@@ -1,12 +1,17 @@
 // The Firefox adapter: the only code that calls browser.* APIs.
 
-import { browser } from "wxt/browser";
 import type { BrowserAdapter, MessageHandler } from "../../core/adapter";
+import { FirefoxBookmarks } from "./bookmarks";
+import { FirefoxContainers } from "./containers";
+import { firefox } from "./firefox";
+import { FirefoxStorage } from "./storage";
 
 export class FirefoxAdapter implements BrowserAdapter {
+  readonly containers = new FirefoxContainers();
+  readonly bookmarks = new FirefoxBookmarks();
+  readonly storage = new FirefoxStorage();
+
   onMessage(handler: MessageHandler): void {
-    browser.runtime.onMessage.addListener((message: unknown) =>
-      handler(message),
-    );
+    firefox.runtime.onMessage.addListener((message: unknown) => handler(message));
   }
 }
