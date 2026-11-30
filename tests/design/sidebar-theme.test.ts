@@ -19,7 +19,7 @@ const tokensAfter = (css: string, start: RegExp): Set<string> => {
     }
   }
   const block = css.slice(from, end);
-  return new Set([...block.matchAll(/(--[\w-]+):\s*(?:#|rgb|hsl)/g)].map((match) => match[1]));
+  return new Set([...block.matchAll(/(--[\w-]+):\s*(?:#|rgb|hsl)/g)].map((match) => match[1] ?? ""));
 };
 
 describe("docs/design/sidebar.html in light and dark", () => {

@@ -46,29 +46,29 @@ export const visibleWords = (html: string): string[] => {
     const word = text === undefined ? "" : tidy(text);
     if (word !== "" && !words.includes(word)) words.push(word);
   };
-  const stack: { name: string; skip: boolean }[] = [];
-  const skipping = () => stack.some((entry) => entry.skip);
+  const stack: { name: string; hidden: boolean }[] = [];
+  const inHidden = () => stack.some((entry) => entry.hidden);
 
   for (const part of source.split(/(<[^>]+>)/)) {
     if (!part.startsWith("<")) {
-      if (!skipping()) add(part);
+      if (!inHidden()) add(part);
       continue;
     }
     if (part.startsWith("<!")) continue;
     const closing = part.match(/^<\/\s*([a-zA-Z0-9-]+)/);
     if (closing) {
-      const name = closing[1].toLowerCase();
+      const name = (closing[1] ?? "").toLowerCase();
       const index = stack.map((entry) => entry.name).lastIndexOf(name);
       if (index >= 0) stack.length = index;
       continue;
     }
     const name = (part.match(/^<\s*([a-zA-Z0-9-]+)/)?.[1] ?? "").toLowerCase();
-    const skip =
+    const hidden =
       SKIPPED_TAGS.has(name) || hasAttribute(part, "data-sample") || hasAttribute(part, "data-annotation");
-    if (!skipping() && !skip) {
+    if (!inHidden() && !hidden) {
       for (const name of VISIBLE_ATTRIBUTES) add(attribute(part, name));
     }
-    if (!VOID_TAGS.has(name) && !part.endsWith("/>")) stack.push({ name, skip });
+    if (!VOID_TAGS.has(name) && !part.endsWith("/>")) stack.push({ name, hidden });
   }
   return words;
 };
@@ -76,7 +76,7 @@ export const visibleWords = (html: string): string[] => {
 /** The words and places in the table under "## Every word" in docs/design/sidebar.md. */
 export const tableWords = (markdown: string): { word: string; where: string }[] =>
   (markdown.split(/^## Every word$/m)[1] ?? "")
-    .split(/^## /m)[0]
+    .split(/^## /m)[0]!
     .split("\n")
     .filter((line) => line.startsWith("|") && !/^\|\s*-/.test(line))
     .slice(1)
