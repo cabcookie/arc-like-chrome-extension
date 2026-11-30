@@ -1,0 +1,125 @@
+<script module lang="ts">
+  /** A menu item, or "line": the thin line that sets destructive items apart. */
+  export type MenuItem = { label: string; destructive?: boolean; run: () => void } | "line";
+</script>
+
+<script lang="ts">
+  // The sidebar's own menu (ARC-48, frame 7 of the mock-up approved in
+  // ARC-35): a small card at the pointer, with destructive items in red below
+  // a line. Arrows move, Enter runs, Esc and a click outside close it.
+  import { onMount } from "svelte";
+
+  let {
+    items,
+    x,
+    y,
+    label,
+    onclose,
+  }: {
+    items: MenuItem[];
+    /** Where the menu opens, in the sidebar page's pixels. */
+    x: number;
+    y: number;
+    /** The menu's screen-reader label. */
+    label: string;
+    onclose: () => void;
+  } = $props();
+
+  let menu: HTMLElement | undefined = $state();
+
+  const buttons = () => [...(menu?.querySelectorAll<HTMLButtonElement>("[role=menuitem]") ?? [])];
+
+  function run(item: Exclude<MenuItem, "line">): void {
+    onclose();
+    item.run();
+  }
+
+  function keydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onclose();
+      return;
+    }
+    const all = buttons();
+    const at = all.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === "Enter") {
+      // Runs the item here, not through the button's own click, so it runs once.
+      event.preventDefault();
+      const item = items.filter((i) => i !== "line")[at];
+      if (item) run(item);
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    all[(at + step + all.length) % all.length]?.focus();
+  }
+
+  function outside(event: PointerEvent): void {
+    if (menu && !menu.contains(event.target as Node)) onclose();
+  }
+
+  onMount(() => {
+    buttons()[0]?.focus();
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  });
+</script>
+
+<div
+  class="menu"
+  role="menu"
+  tabindex="-1"
+  aria-label={label}
+  style:left="{x}px"
+  style:top="{y}px"
+  bind:this={menu}
+  onkeydown={keydown}
+>
+  {#each items as item, i (i)}
+    {#if item === "line"}
+      <hr />
+    {:else}
+      <button role="menuitem" class:destructive={item.destructive} onclick={() => run(item)}>{item.label}</button>
+    {/if}
+  {/each}
+</div>
+
+<style>
+  .menu {
+    position: fixed;
+    z-index: 2;
+    min-width: 168px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  button {
+    display: flex;
+    width: 100%;
+    height: 28px;
+    align-items: center;
+    padding: 0 8px;
+    border-radius: 4px;
+    text-align: start;
+  }
+
+  button:hover,
+  button:focus-visible {
+    background: var(--hover);
+    outline: none;
+  }
+
+  .destructive {
+    color: var(--danger);
+  }
+
+  hr {
+    margin: 4px 2px;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+</style>

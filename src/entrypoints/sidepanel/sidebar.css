@@ -14,7 +14,10 @@
   --hover: #e9e9ee;
   --selected: #dcdce4;
   --accent: #0061e0;
+  --danger: #c50042;
+  --danger-text: #ffffff;
   --favicon: #8f8f9d;
+  --scrim: rgb(21 20 26 / 0.28);
   --shadow: 0 4px 16px rgb(21 20 26 / 0.18);
 }
 
@@ -30,7 +33,10 @@
     --hover: #34333d;
     --selected: #42414d;
     --accent: #00ddff;
+    --danger: #ff848b;
+    --danger-text: #1c1b22;
     --favicon: #5b5b66;
+    --scrim: rgb(0 0 0 / 0.45);
     --shadow: 0 4px 16px rgb(0 0 0 / 0.5);
   }
 }
