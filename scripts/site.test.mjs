@@ -39,8 +39,8 @@ for (const channel of ["alpha", "beta"]) {
   test(`site serves the ${channel} update manifest at updates/${channel}.json`, () => {
     const path = `site/updates/${channel}.json`;
     assert.ok(existsSync(join(root, path)), `${path} is missing`);
-    // Firefox's update manifest format; no add-on is listed until the
-    // channel's first signed build (ARC-8).
+    // Firefox's update manifest format, empty in site/: the Pages workflow
+    // lists the channel's signed builds in it at every deploy (ARC-8).
     assert.deepEqual(JSON.parse(read(path)), { addons: {} });
   });
 }
@@ -54,7 +54,9 @@ test("a workflow publishes site/ to GitHub Pages on every push to main that touc
   assert.match(yml, /^ {6}- "site\/\*\*"$/m);
   assert.match(yml, /^ {2}pages: write$/m);
   assert.match(yml, /^ {2}id-token: write$/m);
-  assert.match(yml, /uses: actions\/upload-pages-artifact@.*\n\s+with:\n\s+path: site\n/);
+  // site/ plus the release pages, written into _site/ (ARC-8).
+  assert.match(yml, /run: node scripts\/release\/site\.mjs --releases releases\.json --out _site$/m);
+  assert.match(yml, /uses: actions\/upload-pages-artifact@.*\n\s+with:\n\s+path: _site\n/);
   assert.match(yml, /uses: actions\/deploy-pages@/);
 });
 
