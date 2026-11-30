@@ -11,6 +11,7 @@ import {
   type CoreState,
 } from "./messages";
 import { Pinned } from "./pinned/pinned";
+import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
 import { Adoption } from "./tabs/adoption";
 import { isOpenTemporaryTabRequest, isTemporaryTabsRequest } from "./tabs/messages";
@@ -40,6 +41,12 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const ready = spaces
     .start()
     .then(() => Promise.all([pinned.start(), temporaryTabs.start(), adoption.start()]));
+
+  adapter.commands.onCommand((name) => {
+    const position = spaceKeyPosition(name);
+    if (position === undefined) return;
+    return ready.then(() => switchToPosition(spaces, position));
+  });
 
   adapter.onMessage((message) => {
     if (isCoreRequest(message)) return Promise.resolve(state);
