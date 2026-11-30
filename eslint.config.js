@@ -41,7 +41,8 @@ const browserApiRules = {
 };
 
 export default ts.config(
-  { ignores: [".output/", ".wxt/", "dist/", "node_modules/", "web-ext-artifacts/"] },
+  // spikes/ holds throwaway experiment code outside the build, so lint does not apply.
+  { ignores: [".output/", ".wxt/", "dist/", "node_modules/", "spikes/", "web-ext-artifacts/"] },
   js.configs.recommended,
   ...ts.configs.recommended,
   ...svelte.configs.recommended,
