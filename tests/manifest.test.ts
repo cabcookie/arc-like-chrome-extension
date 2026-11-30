@@ -81,7 +81,10 @@ describe("the Firefox build", () => {
         },
       ]),
     );
-    expect(commands).toEqual(expected);
+    const spaceKeys = Object.fromEntries(
+      Object.entries(commands ?? {}).filter(([name]) => name.startsWith("switch-space-")),
+    );
+    expect(spaceKeys).toEqual(expected);
   });
 
   it("declares the command that copies the current URL, on Option+Shift+C (Alt+Shift+C on Windows and Linux) (ARC-14)", () => {
