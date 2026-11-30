@@ -45,6 +45,34 @@ for (const channel of ["alpha", "beta"]) {
   });
 }
 
+const WORKFLOW = ".github/workflows/pages.yml";
+
+test("a workflow publishes site/ to GitHub Pages on every push to main that touches it", () => {
+  assert.ok(existsSync(join(root, WORKFLOW)), `${WORKFLOW} is missing`);
+  const yml = read(WORKFLOW);
+  assert.match(yml, /^on:\n {2}push:\n {4}branches: \[main\]\n {4}paths:\n/m);
+  assert.match(yml, /^ {6}- "site\/\*\*"$/m);
+  assert.match(yml, /^ {2}pages: write$/m);
+  assert.match(yml, /^ {2}id-token: write$/m);
+  assert.match(yml, /uses: actions\/upload-pages-artifact@.*\n\s+with:\n\s+path: site\n/);
+  assert.match(yml, /uses: actions\/deploy-pages@/);
+});
+
+test("the Pages workflow checks the site before it publishes it", () => {
+  const yml = read(WORKFLOW);
+  const check = yml.indexOf("run: node --test scripts/site.test.mjs scripts/site-check.test.mjs");
+  assert.ok(check > 0, "no site check step");
+  assert.ok(check < yml.indexOf("actions/upload-pages-artifact"), "check runs after upload");
+});
+
+test("the Pages workflow pins every action to an exact version", () => {
+  const uses = [...read(WORKFLOW).matchAll(/uses: (\S+)/g)].map((m) => m[1]);
+  assert.ok(uses.length > 0);
+  for (const action of uses) {
+    assert.match(action, /@(v\d+\.\d+\.\d+|[0-9a-f]{40})$/, action);
+  }
+});
+
 test("the landing page links to every other page", () => {
   const html = read("site/index.html");
   for (const path of Object.values(PAGES).filter((p) => p !== "index.html")) {
