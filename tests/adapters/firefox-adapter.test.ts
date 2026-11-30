@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // The Firefox adapter, with the `browser` object it calls replaced by mocks:
 // these tests check that each adapter call becomes the right WebExtension call.
 const browser = vi.hoisted(() => ({
-  runtime: { onMessage: { addListener: vi.fn() } },
+  runtime: {
+    onMessage: { addListener: vi.fn() },
+    onInstalled: { addListener: vi.fn() },
+    onStartup: { addListener: vi.fn() },
+  },
   contextualIdentities: {
     create: vi.fn(),
     update: vi.fn(),
@@ -17,7 +21,7 @@ const browser = vi.hoisted(() => ({
     removeTree: vi.fn(),
     get: vi.fn(),
   },
-  storage: { local: { get: vi.fn(), set: vi.fn() } },
+  storage: { local: { get: vi.fn(), set: vi.fn() }, session: { get: vi.fn(), set: vi.fn() } },
 }));
 
 vi.mock("wxt/browser", () => ({ browser }));
@@ -110,5 +114,53 @@ describe("the Firefox adapter's storage", () => {
 
     expect(browser.storage.local.get).toHaveBeenCalledWith("spaces");
     expect(browser.storage.local.set).toHaveBeenCalledWith({ spaces: { version: 1 } });
+  });
+});
+
+describe("the Firefox adapter's session storage", () => {
+  const { session } = new FirefoxAdapter();
+
+  it("reads and writes one key of storage.session", async () => {
+    browser.storage.session.get.mockResolvedValue({ running: true });
+
+    await expect(session.get("running")).resolves.toBe(true);
+    await session.set("running", true);
+
+    expect(browser.storage.session.get).toHaveBeenCalledWith("running");
+    expect(browser.storage.session.set).toHaveBeenCalledWith({ running: true });
+    expect(browser.storage.local.set).not.toHaveBeenCalled();
+  });
+});
+
+describe("the Firefox adapter's start report", () => {
+  const reports = () => {
+    const heard: string[] = [];
+    new FirefoxAdapter().lifecycle.onStarted((report) => heard.push(report));
+    const installed = browser.runtime.onInstalled.addListener.mock.calls[0]![0] as (details: { reason: string }) => void;
+    const startup = browser.runtime.onStartup.addListener.mock.calls[0]![0] as () => void;
+    return { heard, installed, startup };
+  };
+
+  it("reports an install, and an update or reload of the extension, from runtime.onInstalled", () => {
+    const { heard, installed } = reports();
+    installed({ reason: "install" });
+    installed({ reason: "update" });
+
+    expect(heard).toEqual(["installed", "updated"]);
+  });
+
+  it("reports a start of Firefox from runtime.onStartup, and from an update of Firefox", () => {
+    const { heard, installed, startup } = reports();
+    startup();
+    installed({ reason: "browser_update" });
+
+    expect(heard).toEqual(["browserStarted", "browserStarted"]);
+  });
+
+  it("reports nothing for an update of a shared module", () => {
+    const { heard, installed } = reports();
+    installed({ reason: "shared_module_update" });
+
+    expect(heard).toEqual([]);
   });
 });

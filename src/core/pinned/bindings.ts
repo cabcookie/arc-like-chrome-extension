@@ -56,13 +56,21 @@ export async function writeBindings(storage: StorageAdapter, bindings: Binding[]
 }
 
 /**
- * Matches stored bindings to the open tabs. A binding keeps its tab when a tab
- * with its id still shows its URL in its container (the background script
- * restarted, Firefox did not); otherwise it takes a tab of its URL in its
- * container that no other binding has (Firefox restarted and gave the tabs
- * new ids). A binding without such a tab is dropped, and no tab is bound twice.
+ * Matches stored bindings to the open tabs.
+ *
+ * When Firefox ran on since the bindings were stored (`tabIdsKept`), a
+ * binding keeps the tab with its id in its container, whatever page the tab
+ * shows now: it may have navigated while the core was not running, and the
+ * binding then follows its URL and title, so the entry shows as drifted. A
+ * binding whose tab is gone is dropped.
+ *
+ * Otherwise (Firefox restarted and gave the tabs new ids) a binding keeps a
+ * tab with its id that still shows its URL in its container, else takes a tab
+ * of its URL in its container that no other binding has, else it is dropped.
+ * No tab is bound twice.
  */
-export function rebind(stored: Binding[], tabs: Tab[]): Binding[] {
+export function rebind(stored: Binding[], tabs: Tab[], { tabIdsKept }: { tabIdsKept: boolean }): Binding[] {
+  if (tabIdsKept) return stored.flatMap((binding) => keepById(binding, tabs));
   const shows = (tab: Tab, binding: Binding) =>
     tab.url === binding.url && tab.containerId === binding.containerId;
   const taken = new Set<number>();
@@ -86,4 +94,15 @@ export function rebind(stored: Binding[], tabs: Tab[]): Binding[] {
     const tab = matched.get(binding);
     return tab ? [{ ...binding, tabId: tab.id }] : [];
   });
+}
+
+/** The binding on the tab with its id in its container, following the tab's page; none when the tab is gone. */
+function keepById(binding: Binding, tabs: Tab[]): Binding[] {
+  const tab = tabs.find((t) => t.id === binding.tabId && t.containerId === binding.containerId);
+  if (!tab) return [];
+  if (tab.url === undefined) return [binding];
+  const kept: Binding = { ...binding, url: tab.url };
+  const title = tab.title ?? binding.title;
+  if (title !== undefined) kept.title = title;
+  return [kept];
 }

@@ -4,8 +4,10 @@ import type {
   BookmarkNode,
   BrowserAdapter,
   ContainerAdapter,
+  LifecycleAdapter,
   MessageHandler,
   SpaceColor,
+  StartReport,
   StorageAdapter,
   TabAdapter,
 } from "../../src/core/adapter";
@@ -38,6 +40,14 @@ export class FakeBrowser {
   containers = new Map<string, FakeContainer>();
   nodes = new Map<string, FakeNode>();
   storage = new Map<string, unknown>();
+  /** storage.session: cleared when Firefox restarts or the extension reloads. */
+  session = new Map<string, unknown>();
+  /**
+   * What the browser reports to the next core that starts: the extension was
+   * installed, updated or reloaded, or Firefox started. A core that starts
+   * again on its own, while both kept running, gets no report.
+   */
+  startReport: StartReport | undefined = "installed";
   tabList = new FakeTabList();
   tabs = new FakeTabs(this);
   bookmarkListeners: BookmarkListener[] = [];
@@ -124,7 +134,25 @@ export class FakeBrowser {
   /** Firefox restarts: listeners are gone and every open tab gets a new id. */
   restart(): void {
     this.bookmarkListeners = [];
+    this.session.clear();
+    this.startReport = "browserStarted";
     this.tabs.restart();
+  }
+
+  /**
+   * The background script stops while Firefox runs on (Firefox suspended it,
+   * or it crashed): its listeners are gone, storage.session stays.
+   */
+  stopCore(): void {
+    this.bookmarkListeners = [];
+    this.tabs.dropListeners();
+  }
+
+  /** The extension reloads or updates while Firefox runs on: its core stops and storage.session is cleared. */
+  reloadExtension(): void {
+    this.stopCore();
+    this.session.clear();
+    this.startReport = "updated";
   }
 
   private bookmarksChanged(removedIds: string[]): void {
@@ -211,16 +239,32 @@ class FakeBookmarks implements BookmarkAdapter {
 }
 
 class FakeStorage implements StorageAdapter {
-  constructor(private readonly browser: FakeBrowser) {}
+  constructor(private readonly items: Map<string, unknown>) {}
 
   async get(key: string): Promise<unknown> {
     // A copy, as storage.local returns: the core never shares objects with it.
-    const value = this.browser.storage.get(key);
+    const value = this.items.get(key);
     return value === undefined ? undefined : structuredClone(value);
   }
 
   async set(key: string, value: unknown): Promise<void> {
-    this.browser.storage.set(key, structuredClone(value));
+    this.items.set(key, structuredClone(value));
+  }
+}
+
+/** Hands the browser's start report, if any, to the listeners of the one core that starts. */
+class FakeLifecycle implements LifecycleAdapter {
+  private readonly report: StartReport | undefined;
+
+  constructor(browser: FakeBrowser) {
+    this.report = browser.startReport;
+    browser.startReport = undefined;
+  }
+
+  onStarted(listener: (report: StartReport) => void): void {
+    const { report } = this;
+    // Firefox reports after the background script's first run, never during it.
+    if (report) setTimeout(() => listener(report));
   }
 }
 
@@ -230,13 +274,17 @@ export class FakeAdapter implements BrowserAdapter {
   readonly bookmarks: BookmarkAdapter;
   readonly tabs: TabAdapter;
   readonly storage: StorageAdapter;
+  readonly session: StorageAdapter;
+  readonly lifecycle: LifecycleAdapter;
   readonly tabList: TabListAdapter;
 
   constructor(readonly browser = new FakeBrowser()) {
     this.containers = new FakeContainers(browser);
     this.bookmarks = new FakeBookmarks(browser);
     this.tabs = new FakeTabAdapter(browser);
-    this.storage = new FakeStorage(browser);
+    this.storage = new FakeStorage(browser.storage);
+    this.session = new FakeStorage(browser.session);
+    this.lifecycle = new FakeLifecycle(browser);
     this.tabList = new FakeTabListAdapter(browser.tabList);
   }
 
