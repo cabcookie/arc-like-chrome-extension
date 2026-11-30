@@ -12,6 +12,7 @@ import {
   isUndoUnpinRequest,
   type CoreState,
 } from "./messages";
+import { Favicons } from "./pinned/favicons";
 import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
@@ -56,7 +57,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const adoption = new Adoption(adapter, spaces);
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
-  const parts = { spaces, pinned, temporaryTabs, folders };
+  const favicons = new Favicons(adapter.storage, adapter.bookmarks);
+  const parts = { spaces, pinned, temporaryTabs, folders, favicons };
   const ready = spaces
     .start()
     .then(() => spaces.ensureOne())
@@ -67,11 +69,33 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         adoption.start(),
         folders.start(),
         tabVisibility.start(),
+        favicons.start(),
       ]),
     );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
-  pinned.onChange(() => broadcast.changed());
-  temporaryTabs.onChange(() => broadcast.changed());
+  // A closed entry keeps the favicon its bound tab last showed (ARC-68); a
+  // burst of tab changes keeps them once.
+  let keeping = false;
+  const keepFavicons = () => {
+    if (keeping) return;
+    keeping = true;
+    setTimeout(() => {
+      keeping = false;
+      void ready
+        .then(() => pinned.tree())
+        .then((tree) => tree && favicons.keepFrom(tree, (tabId) => temporaryTabs.favicon(tabId)))
+        .catch(() => undefined);
+    }, 0);
+  };
+  pinned.onChange(() => {
+    broadcast.changed();
+    keepFavicons();
+  });
+  temporaryTabs.onChange(() => {
+    broadcast.changed();
+    keepFavicons();
+  });
+  adapter.bookmarks.onRemoved((removed) => void favicons.drop(removed.removedIds));
   const report = broadcast.report.bind(broadcast);
   pinned.onReport(report);
   adapter.onSidebarConnect((port) => broadcast.connect(port));

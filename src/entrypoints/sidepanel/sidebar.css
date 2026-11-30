@@ -189,13 +189,12 @@ ul.tree ul {
   color: var(--text-muted);
 }
 
-/* A pinned entry whose tab is closed: muted, as a bookmark waiting to open. */
+/*
+ * A pinned entry whose tab is closed: its title muted, as a bookmark waiting
+ * to open. Its favicon stays at full strength (ARC-68).
+ */
 .entry.closed .title {
   color: var(--text-closed);
-}
-
-.entry.closed .favicon {
-  opacity: 0.55;
 }
 
 /* A pinned entry whose tab is open: a small dot after the favicon. */
