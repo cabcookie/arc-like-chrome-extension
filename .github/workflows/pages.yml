@@ -1,12 +1,12 @@
 # Publishes the website in site/ to GitHub Pages (ARC-7). The site is plain
 # HTML and CSS, so site/ is published as it is, after its tests pass, with
 # the release pages written in at every deploy from the GitHub releases
-# (ARC-8, ARC-57): the update manifests of alpha and beta, the newest alpha
-# and beta on the install page, and their release notes. It deploys again
-# when the Alpha workflow has released an alpha (it starts this workflow,
-# ARC-65) and after every successful Beta run for a pushed tag, so a new
-# alpha or beta reaches the website without a commit to main; a Beta dry run
-# on a pull request deploys nothing.
+# (ARC-8, ARC-57, ARC-66): the newest alpha and beta on the install page,
+# their release notes, and the beta's update manifest; the unsigned alpha has
+# none. It deploys again when the Alpha workflow has released an alpha (it
+# starts this workflow) and after every successful Beta run for a pushed tag,
+# so a new alpha or beta reaches the website without a commit to main; a Beta
+# dry run on a pull request deploys nothing.
 name: Pages
 
 on:

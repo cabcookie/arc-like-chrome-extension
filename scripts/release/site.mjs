@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// The release pages of the website (ARC-8, ARC-57), written at every deploy
-// from the repository's GitHub releases, so nothing is committed back to
-// main. For alpha and beta alike: the channel's update manifest
-// (updates/<channel>.json, under the channel's own add-on id), the newest
-// release on the install page, its signed file under downloads/, and the
-// channel's release notes. The update manifest links each version to its
-// file in the GitHub release, which never moves; the website keeps only the
-// newest file of each channel.
+// The release pages of the website (ARC-8, ARC-57, ARC-66), written at every
+// deploy from the repository's GitHub releases, so nothing is committed back
+// to main. For alpha and beta alike: the newest release on the install page,
+// its file under downloads/, and the channel's release notes. The beta also
+// gets its update manifest (updates/beta.json, under the beta's add-on id),
+// which links each version to its signed file in the GitHub release, which
+// never moves. The alpha is unsigned, so it gets none: release Firefox does
+// not install it, and it does not update on its own. The website keeps only
+// the newest file of each channel.
 //
 // node scripts/release/site.mjs --releases releases.json --out _site
 
@@ -22,11 +23,14 @@ import { parseTag } from "./version.mjs";
 const escape = (text) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The channels whose releases the website lists and updates. */
+/** The channels whose releases the website lists. */
 const CHANNELS_ON_SITE = ["alpha", "beta"];
 
+/** The channels that update from an update manifest on the website. */
+const CHANNELS_WITH_UPDATES = ["beta"];
+
 /**
- * The published releases of `channel` (alpha or beta) with a signed .xpi,
+ * The published releases of `channel` (alpha or beta) with an .xpi,
  * newest first, from the GitHub API's releases (a list, or a list of pages).
  */
 export const channelReleases = (releases, channel) =>
@@ -67,7 +71,7 @@ const newer = (a, b) => {
  * Firefox's update manifest for the add-on of `channel`, oldest version
  * first; `list` holds only that channel's releases.
  */
-export const updateManifest = (list, channel = "alpha") =>
+export const updateManifest = (list, channel) =>
   list.length === 0
     ? { addons: {} }
     : {
@@ -82,16 +86,22 @@ export const updateManifest = (list, channel = "alpha") =>
         },
       };
 
-/** The website's path of a release's signed file. */
+/** The website's path of a release's file. */
 const download = (release) => `downloads/${release.xpi.name}`;
 
 const none = (channel) => `<p>No ${channel} yet.</p>`;
+
+/** How a channel's build stays current: the beta updates itself, the unsigned alpha does not. */
+const UPDATES = {
+  alpha: "It is unsigned and does not update on its own.",
+  beta: "Firefox keeps it up to date on its own.",
+};
 
 /** The install page's section of `channel`: its newest release, or none yet. */
 export const installSection = (latest, channel = "alpha") =>
   latest
     ? [
-        `<p>The newest ${channel} is <strong>${escape(latest.versionName)}</strong>, from ${escape(latest.date)}. Firefox keeps it up to date on its own.</p>`,
+        `<p>The newest ${channel} is <strong>${escape(latest.versionName)}</strong>, from ${escape(latest.date)}. ${UPDATES[channel]}</p>`,
         `<p><a href="${escape(download(latest))}">Install ${escape(latest.versionName)}</a> · <a href="${escape(latest.url)}">GitHub release</a> · <a href="release-notes.html#${escape(latest.tag)}">Release notes</a></p>`,
       ].join("\n")
     : none(channel);
@@ -120,15 +130,17 @@ const fill = (path, marker, html) => {
 
 /**
  * Copies `site` to `out` and writes the release pages of alpha and beta from
- * `releases`; `download(url)` returns the bytes of a signed file, called for
- * the newest release of each channel.
+ * `releases`; `download(url)` returns the bytes of a release's file, called
+ * for the newest release of each channel.
  */
 export const writeSite = async ({ site, out, releases, download: fetchFile }) => {
   cpSync(site, out, { recursive: true });
   for (const channel of CHANNELS_ON_SITE) {
     const list = channelReleases(releases, channel);
-    const manifest = updateManifest(list, channel);
-    writeFileSync(join(out, `updates/${channel}.json`), `${JSON.stringify(manifest, null, 2)}\n`);
+    if (CHANNELS_WITH_UPDATES.includes(channel)) {
+      const manifest = updateManifest(list, channel);
+      writeFileSync(join(out, `updates/${channel}.json`), `${JSON.stringify(manifest, null, 2)}\n`);
+    }
     fill(join(out, "install.html"), `<!-- ${channel}:install -->`, installSection(list[0], channel));
     fill(join(out, "release-notes.html"), `<!-- ${channel}:notes -->`, notesSection(list, channel));
     if (list[0]) {
@@ -156,7 +168,7 @@ const main = async () => {
       return Buffer.from(await response.arrayBuffer());
     },
   });
-  console.log(`site: wrote the alpha and beta release pages into ${values.out}`);
+  console.log(`site: wrote the alpha and beta release pages and the beta update manifest into ${values.out}`);
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

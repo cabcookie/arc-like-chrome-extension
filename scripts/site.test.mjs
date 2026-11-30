@@ -35,13 +35,29 @@ test("the install page has one place per channel", () => {
   }
 });
 
-test("the install page offers the beta next to the alpha, with one line on the difference", () => {
+/** The text of the install page's section of `channel`, with single spaces. */
+const installText = (channel) => {
   const html = read("site/install.html");
-  const beta = html.slice(html.indexOf('<section id="beta">'), html.indexOf('<section id="stable">'));
-  assert.ok(html.indexOf('<section id="alpha">') < html.indexOf('<section id="beta">'));
-  assert.match(beta, /<!-- beta:install -->/);
-  // ARC-57: one sentence on what sets the beta apart from the alpha.
-  assert.match(beta, /<p>\s*The beta is a planned release[^<]*\.\s+The alpha follows every change[^<]*\.\s*<\/p>/);
+  const start = html.indexOf(`<section id="${channel}">`);
+  return html.slice(start, html.indexOf("</section>", start)).replace(/\s+/g, " ");
+};
+
+test("the install page puts the beta first, as the version for everyday use", () => {
+  const html = read("site/install.html");
+  assert.ok(html.indexOf('<section id="beta">') < html.indexOf('<section id="alpha">'));
+  assert.match(installText("beta"), /<!-- beta:install -->/);
+  // ARC-66: the beta is signed and updates on its own; the alpha is for testing.
+  assert.match(installText("beta"), /The beta is the version for everyday use/);
+});
+
+test("the install page says plainly that the alpha is unsigned, where it installs, and that it does not update", () => {
+  const alpha = installText("alpha");
+  assert.match(alpha, /<!-- alpha:install -->/);
+  assert.match(alpha, /The alpha is unsigned/);
+  assert.match(alpha, /Firefox Developer Edition or Nightly/);
+  assert.match(alpha, /<code>xpinstall\.signatures\.required<\/code> set to <code>false<\/code>/);
+  assert.match(alpha, /temporary add-on in <code>about:debugging<\/code>, which Firefox removes when it restarts/);
+  assert.match(alpha, /does not update on its own/);
 });
 
 test("the release notes page has a place for the alpha and for the beta", () => {
@@ -51,15 +67,18 @@ test("the release notes page has a place for the alpha and for the beta", () => 
   }
 });
 
-for (const channel of ["alpha", "beta"]) {
-  test(`site serves the ${channel} update manifest at updates/${channel}.json`, () => {
-    const path = `site/updates/${channel}.json`;
-    assert.ok(existsSync(join(root, path)), `${path} is missing`);
-    // Firefox's update manifest format, empty in site/: the Pages workflow
-    // lists the channel's signed builds in it at every deploy (ARC-8).
-    assert.deepEqual(JSON.parse(read(path)), { addons: {} });
-  });
-}
+test("site serves the beta update manifest at updates/beta.json", () => {
+  const path = "site/updates/beta.json";
+  assert.ok(existsSync(join(root, path)), `${path} is missing`);
+  // Firefox's update manifest format, empty in site/: the Pages workflow
+  // lists the beta's signed builds in it at every deploy (ARC-8, ARC-57).
+  assert.deepEqual(JSON.parse(read(path)), { addons: {} });
+});
+
+test("site serves no alpha update manifest, since an unsigned alpha cannot update", () => {
+  // ARC-66: release Firefox does not install an unsigned build, so it cannot update to one.
+  assert.equal(existsSync(join(root, "site/updates/alpha.json")), false);
+});
 
 const WORKFLOW = ".github/workflows/pages.yml";
 
@@ -209,6 +228,12 @@ const DOC_FACTS = {
     "that step 6 shows only in alpha and beta": /only in the alpha and the beta/,
   },
   "docs/install.html": {
+    // ARC-66: the beta for everyday use; the alpha unsigned, for testing.
+    "the beta as the version for everyday use": /The beta is the version for everyday use/,
+    "that Firefox updates the beta on its own": /Firefox updates the beta on its own/,
+    "that the alpha is unsigned": /The alpha is unsigned/,
+    "where the alpha installs": /Firefox Developer Edition or Nightly.*?xpinstall\.signatures\.required.*?about:debugging/,
+    "that the alpha does not update on its own": /The alpha does not update on its own/,
     "the tabHide line of Firefox's install prompt": /Hide and show browser tabs/,
     "that removing or disabling shows hidden tabs": /shows every tab the extension hid/,
   },
@@ -226,6 +251,23 @@ const NO_LONGER_COMING = {
     "the unpin undo": /An Undo in the sidebar is coming/,
   },
 };
+
+// ARC-66: the alpha is no longer signed and no longer updates on its own.
+const NO_LONGER_TRUE = {
+  "docs/install.html": {
+    "that Mozilla signs the alpha": /alpha is signed by Mozilla/,
+    "that Firefox updates the alpha": /Firefox updates the alpha on its own/,
+    "that only the alpha ships": /Today it ships as an alpha/,
+  },
+};
+
+for (const [path, claims] of Object.entries(NO_LONGER_TRUE)) {
+  for (const [claim, phrase] of Object.entries(claims)) {
+    test(`the documentation page ${path} no longer says ${claim}`, () => {
+      assert.doesNotMatch(read(`site/${path}`).replace(/\s+/g, " "), phrase);
+    });
+  }
+}
 
 for (const [path, claims] of Object.entries(NO_LONGER_COMING)) {
   for (const [claim, phrase] of Object.entries(claims)) {

@@ -52,7 +52,7 @@ const buildFor = async (release: string | undefined): Promise<Build> => {
 
 /**
  * `web-ext lint` on a build: its errors and warnings. Alpha and beta are
- * self-hosted, so they may carry an update_url; stable may not.
+ * self-hosted; the beta carries an update_url, which stable may not.
  */
 const lint = async (dir: string, selfHosted: boolean) => {
   return webExt.cmd.lint(
@@ -94,9 +94,9 @@ describe("the release channels", () => {
     ]);
   });
 
-  it("point alpha and beta at their update manifest on the website, and stable at none", () => {
+  it("point the beta at its update manifest on the website, and the unsigned alpha and stable at none", () => {
     const gecko = (name: keyof typeof builds) => get(name).manifest.browser_specific_settings.gecko;
-    expect(gecko("alpha").update_url).toBe(`${SITE}/updates/alpha.json`);
+    expect(gecko("alpha").update_url).toBeUndefined();
     expect(gecko("beta").update_url).toBe(`${SITE}/updates/beta.json`);
     expect(gecko("stable").update_url).toBeUndefined();
   });

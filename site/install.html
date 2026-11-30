@@ -15,17 +15,26 @@
     </nav>
     <main>
       <h1>Install</h1>
-      <section id="alpha">
-        <h2>Alpha</h2>
-        <!-- alpha:install -->
-      </section>
       <section id="beta">
         <h2>Beta</h2>
         <p>
-          The beta is a planned release before it becomes stable: its scope is fixed, and it changes
-          only through fixes. The alpha follows every change to the extension.
+          The beta is the version for everyday use. It is a planned release before it becomes
+          stable: its scope is fixed, and it changes only through fixes. Mozilla signs it, so it
+          installs in every Firefox.
         </p>
         <!-- beta:install -->
+      </section>
+      <section id="alpha">
+        <h2>Alpha</h2>
+        <p>
+          The alpha follows every change to the extension, for testing. The alpha is unsigned, so
+          release Firefox does not install it. It installs only in Firefox Developer Edition or
+          Nightly with <code>xpinstall.signatures.required</code> set to <code>false</code> in
+          <code>about:config</code>, or as a temporary add-on in <code>about:debugging</code>,
+          which Firefox removes when it restarts. It does not update on its own: install the
+          newest alpha again to update it.
+        </p>
+        <!-- alpha:install -->
       </section>
       <section id="stable">
         <h2>Stable</h2>

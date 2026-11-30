@@ -22,18 +22,19 @@
       </ul>
       <h1>Install</h1>
       <p>
-        Browse-like-with-Arc runs in Firefox 140 or newer, on macOS, Windows and Linux. Today it
-        ships as an alpha: a test version, built from every change to the extension. Beta and
-        stable versions come later.
+        Browse-like-with-Arc runs in Firefox 140 or newer, on macOS, Windows and Linux. It ships
+        in two versions today. The beta is the version for everyday use: a planned release,
+        signed by Mozilla. The alpha is a test version, built from every change to the
+        extension. A stable version on addons.mozilla.org comes later.
       </p>
 
-      <h2>Install the alpha</h2>
+      <h2>Install the beta</h2>
       <ol>
         <li>Open the <a href="../install.html">install page</a> in Firefox.</li>
-        <li>Under Alpha, click the link that installs the newest alpha.</li>
+        <li>Under Beta, click the link that installs the newest beta.</li>
         <li>
           Firefox asks whether this website may install an add-on. Allow it. Firefox then shows
-          the add-on's name, "Browse-like-with-Arc Alpha", and what it may do, among them "Read
+          the add-on's name, "Browse-like-with-Arc Beta", and what it may do, among them "Read
           and modify bookmarks", "Access browser tabs" and "Hide and show browser tabs", and
           managing containers. Click Add.
         </li>
@@ -48,9 +49,28 @@
         for this in its prompt. The add-on never picks or changes your search engine.
       </p>
       <p>
-        The alpha is signed by Mozilla, as every add-on Firefox installs must be. It is not
-        listed on addons.mozilla.org; the website is where you get it.
+        The beta is signed by Mozilla, as every add-on that release Firefox installs must be. It
+        is not listed on addons.mozilla.org; the website is where you get it.
       </p>
+
+      <h2>Install the alpha</h2>
+      <p>
+        The alpha is unsigned, so release Firefox does not install it. Install it in one of two
+        ways:
+      </p>
+      <ul>
+        <li>
+          In Firefox Developer Edition or Nightly, open <code>about:config</code> and set
+          <code>xpinstall.signatures.required</code> to <code>false</code>. Then open the
+          <a href="../install.html">install page</a> and, under Alpha, click the link that
+          installs the newest alpha.
+        </li>
+        <li>
+          In any Firefox, as a temporary add-on: download the newest alpha from the install page,
+          open <code>about:debugging</code>, choose This Firefox, click Load Temporary Add-on… and
+          pick the file. Firefox removes a temporary add-on when it restarts.
+        </li>
+      </ul>
 
       <h2>One version per Firefox profile</h2>
       <p>
@@ -61,16 +81,20 @@
 
       <h2>Updates</h2>
       <p>
-        Firefox updates the alpha on its own, like any add-on: it checks the website from time
-        to time and installs the newest alpha. The extension itself makes no network calls. To
-        check at once, open Tools › Add-ons and Themes, click the gear button and choose Check
-        for Updates.
+        Firefox updates the beta on its own, like any add-on: it checks the website from time to
+        time and installs the newest beta. The extension itself makes no network calls. To check
+        at once, open Tools › Add-ons and Themes, click the gear button and choose Check for
+        Updates.
+      </p>
+      <p>
+        The alpha does not update on its own. To move to a newer alpha, install it again from the
+        install page.
       </p>
 
       <h2>Remove the add-on</h2>
       <p>
-        Open Tools › Add-ons and Themes, find Browse-like-with-Arc Alpha under Extensions, open
-        its menu (…) and choose Remove. Your pinned tabs stay, as the bookmarks they are, in
+        Open Tools › Add-ons and Themes, find Browse-like-with-Arc Beta (or Alpha) under
+        Extensions, open its menu (…) and choose Remove. Your pinned tabs stay, as the bookmarks they are, in
         Other Bookmarks › Spaces.
       </p>
       <p>

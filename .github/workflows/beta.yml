@@ -4,7 +4,7 @@
 # branch, package.json, the last beta and the curated notes in
 # release-notes/X.Y.md (scripts/release/beta.mjs) and stops the run when one
 # does not fit; then the job builds the beta for that tag, lints it, signs it
-# through addons.mozilla.org's unlisted channel with the alpha's secrets, and
+# through addons.mozilla.org's unlisted channel with the signing secrets, and
 # creates a GitHub prerelease with the signed file and the curated notes. The
 # Pages workflow runs after it and lists the beta on the website.
 #
