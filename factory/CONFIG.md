@@ -17,10 +17,12 @@ The values of this repository's factory. FACTORY.md is copied unchanged between 
 | Base branch                        | `main` |
 | Branch per ticket                  | Linear's branch name for the ticket |
 | Gate command                       | `pnpm gates`, green before a PR is marked ready |
-| Change fragments                   | None yet |
+| Change fragments                   | A product-changing PR adds one under `changes/` (format to be set by the first release-tooling ticket) |
 | Largest code or test file          | 700 lines. Until the file-size check is part of `pnpm gates`, pm checks it in review |
 | Merge rule                         | Every PR opens as a draft. pm reviews it, and once its review and `pnpm gates` pass, pm marks it ready and squash-merges it without the owner. Exception: a PR that touches a path in `.github/CODEOWNERS` (`factory/GENESIS.md` and `CODEOWNERS` itself) needs the owner's approving GitHub review; pm requests it and never merges such a PR without it. Decisions GENESIS.md reserves for the owner go to the owner as `needs-owner` tickets before the work is built, not at merge time. |
 | Daily note                         | Every day at 06:00 Europe/Berlin |
 | Runtime                            | Claude Code cloud environment `arc-like-chrome-extension` |
 | Browsers for tests                 | Firefox (release) at `/opt/firefox/firefox`, installed by the environment's setup script; `web-ext` on the PATH |
+| Release channels                   | Alpha on every product-changing merge to `main`; beta and stable tagged by the owner (GENESIS.md, "Releases and website") |
+| Website                            | `site/`, published to GitHub Pages on every merge |
 | Language                           | English for everything durable (tickets, code, comments, docs, decisions); chat follows the owner's language (German) |
