@@ -23,11 +23,14 @@ export type UndoUnpinRequest = { type: "undoUnpin"; entryId: string };
 export type PinnedReport = { type: "pinned"; entryId: string; tabId: number };
 
 /**
- * Reported to the sidebar when a bound entry's bookmark was removed: its tab
- * moved to the temporary tabs, and an `undoUnpin` request with its entry id
- * undoes that until `undoUntil` (milliseconds since the epoch).
+ * Reported to the sidebar when an unpin can be undone: a bound entry's
+ * bookmark was removed, its tab (`tabId`) moved to the temporary tabs, or one
+ * action removed several pinned entries of a URL at once, open or closed
+ * (ARC-74). An `undoUnpin` request with `entryId`, the first removed entry's
+ * id, brings back every entry the unpin took until `undoUntil` (milliseconds
+ * since the epoch).
  */
-export type UnpinnedReport = { type: "unpinned"; entryId: string; tabId: number; title: string; undoUntil: number };
+export type UnpinnedReport = { type: "unpinned"; entryId: string; tabId?: number; title: string; undoUntil: number };
 
 export interface CoreState {
   name: string;
