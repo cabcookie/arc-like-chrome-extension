@@ -258,3 +258,53 @@ kbd {
   border-radius: 4px;
   background: var(--surface);
 }
+
+/* Dragging a pinned entry or folder (ARC-45): a 2 px accent line where it
+   lands, or the folder that takes it highlighted as the row the user looks at. */
+.row.drop-before,
+.row.drop-after {
+  position: relative;
+}
+
+.row.drop-before::before {
+  content: "";
+  position: absolute;
+  inset-inline: 6px 0;
+  top: -1px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.row.drop-after::after {
+  content: "";
+  position: absolute;
+  inset-inline: 6px 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.row.drop-into {
+  background: var(--selected);
+}
+
+/* Below the last row: a drop there moves the node to the end of the Space (ARC-45). */
+.tree-end {
+  position: relative;
+  min-height: 12px;
+}
+
+.tree-end.drop-before::before {
+  content: "";
+  position: absolute;
+  inset-inline: 6px 0;
+  top: -1px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}

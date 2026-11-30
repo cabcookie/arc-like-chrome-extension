@@ -121,3 +121,35 @@ for (const path of writtenDocs) {
     assert.notEqual(mainText(read(`site/${path}`)), "", `site/${path} has only its heading`);
   });
 }
+
+// Phrases each documentation page must hold, so the docs keep up with what is
+// merged. Firefox's own wording is quoted as Firefox writes it.
+const DOC_FACTS = {
+  "docs/shortcuts.html": {
+    // ARC-47: Ctrl+Tab stays in the active Space (ARC-39).
+    "a Ctrl+Tab row": /<td data-label="macOS"><kbd>Ctrl\+Tab<\/kbd>/,
+    "Firefox's setting": /Ctrl\+Tab cycles through tabs in recently used order/,
+    "where the setting is in Firefox 140 ESR": /Settings › General › Tabs/,
+    "where the setting is in current Firefox": /Settings › Tabs and browsing › Tabs/,
+    "that Ctrl+Tab skips other Spaces' tabs": /other Spaces' tabs are hidden/,
+  },
+  "docs/spaces.html": {
+    "that a switch hides the other Spaces' tabs": /hides the tabs of every other Space/,
+    "which tab a switch focuses": /the tab you used last in that Space/,
+    "that a Space without tabs gets a new tab": /opens a new tab/,
+    "that tabs outside any Space stay visible": /Tabs outside every Space stay visible/,
+    "Firefox's one-time notice": /is hiding some of your tabs/,
+  },
+  "docs/install.html": {
+    "the tabHide line of Firefox's install prompt": /Hide and show browser tabs/,
+    "that removing or disabling shows hidden tabs": /shows every tab the extension hid/,
+  },
+};
+
+for (const [path, facts] of Object.entries(DOC_FACTS)) {
+  for (const [fact, phrase] of Object.entries(facts)) {
+    test(`the documentation page ${path} names ${fact}`, () => {
+      assert.match(read(`site/${path}`).replace(/\s+/g, " "), phrase);
+    });
+  }
+}

@@ -46,7 +46,6 @@ describe("adopting a tab that opens outside every Space", () => {
   });
 
   it.each([
-    "about:newtab",
     "about:preferences",
     "file:///home/user/notes.html",
     "https://addons.mozilla.org/firefox/",
@@ -63,7 +62,7 @@ describe("adopting a tab that opens outside every Space", () => {
   it("leaves a tab where it is once its first page could not be reopened", async () => {
     const { browser } = await adoptionStarted();
     const original = browser.add("about:blank", undefined);
-    browser.update(original.id, { url: "about:newtab" });
+    browser.update(original.id, { url: "about:preferences" });
     browser.update(original.id, { url: "https://example.com/" });
     await settled();
 

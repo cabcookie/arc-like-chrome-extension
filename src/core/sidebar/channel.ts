@@ -8,6 +8,7 @@ import type {
   CloseEntryTabRequest,
   CloseTemporaryTabRequest,
   FocusTemporaryTabRequest,
+  MovePinnedRequest,
   NavigateTabRequest,
   ReloadTabRequest,
   SetFolderOpenRequest,
@@ -21,6 +22,7 @@ export type SidebarRequest =
   | TakeBackEntryRequest
   | UndoUnpinRequest
   | CloseEntryTabRequest
+  | MovePinnedRequest
   | OpenTemporaryTabRequest
   | CloseTemporaryTabRequest
   | FocusTemporaryTabRequest

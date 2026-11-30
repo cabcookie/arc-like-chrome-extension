@@ -3,6 +3,7 @@
   import type { UnpinnedReport } from "../../core/messages";
   import type { SidebarChannel, SidebarReport, SidebarRequest } from "../../core/sidebar/channel";
   import type { SidebarState } from "../../core/sidebar/state";
+  import { Dragging } from "./dragging.svelte";
   import Header from "./Header.svelte";
   import { reuseUnchanged } from "./reuse";
   import SpaceIcons from "./SpaceIcons.svelte";
@@ -63,6 +64,12 @@
     setFolderOpen: (folderId, open) => void send({ type: "setFolderOpen", folderId, open }),
   };
 
+  // A drop sends the move to the core; the tree the core sends back shows it.
+  const dragging = new Dragging(
+    () => current?.pinned,
+    (move) => void send({ type: "movePinned", ...move }),
+  );
+
   async function navigate(text: string): Promise<boolean> {
     if (!activeTab) return false;
     return (await send({ type: "navigateTab", tabId: activeTab.tabId, text })) === true;
@@ -87,9 +94,18 @@
       {:else}
         <ul class="tree" role="tree" aria-label="Pinned tabs">
           {#each current.pinned.children as node (node.id)}
-            <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} />
+            <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} {dragging} />
           {/each}
         </ul>
+        {@const root = current.pinned.id}
+        <div
+          class="tree-end"
+          class:drop-before={dragging.atEnd()}
+          role="presentation"
+          ondragover={(event) => dragging.overEnd(event)}
+          ondragleave={(event) => dragging.leave(root, event)}
+          ondrop={(event) => dragging.drop(root, event)}
+        ></div>
       {/if}
       <div class="divider" role="separator"></div>
       <TemporaryTabs
