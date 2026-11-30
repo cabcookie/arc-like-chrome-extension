@@ -2,6 +2,8 @@
 // Each browser gets one implementation in src/adapters/; the core sees only
 // this interface, so a Chrome port swaps the adapter and keeps the core.
 
+import type { TabListAdapter } from "./tabs/adapter";
+
 /**
  * Handles a message from the sidebar. Returns a promise of the answer, or
  * `undefined` when the message is not for this handler.
@@ -58,4 +60,5 @@ export interface BrowserAdapter {
   readonly containers: ContainerAdapter;
   readonly bookmarks: BookmarkAdapter;
   readonly storage: StorageAdapter;
+  readonly tabList: TabListAdapter;
 }

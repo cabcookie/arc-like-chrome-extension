@@ -1,0 +1,99 @@
+import type { NewTab, OpenTab, TabListAdapter } from "../../src/core/tabs/adapter";
+
+type Listener<T> = (value: T) => void;
+
+/** The fake browser's open tabs, changed as the user or the extension would. */
+export class FakeTabList {
+  open = new Map<number, OpenTab>();
+  created: Listener<OpenTab>[] = [];
+  updated: Listener<OpenTab>[] = [];
+  moved: Listener<OpenTab>[] = [];
+  removed: Listener<number>[] = [];
+  /** When set, the next create() fails, as Firefox does for a page it refuses. */
+  failNextCreate = false;
+  private nextId = 1;
+
+  /** Opens a tab, as the user would; listeners hear of it. */
+  add(url: string, containerId: string | undefined, title = url, windowId = 1): OpenTab {
+    const index = [...this.open.values()].filter((t) => t.windowId === windowId).length;
+    const tab: OpenTab = {
+      id: this.nextId++,
+      windowId,
+      index,
+      active: false,
+      containerId,
+      url,
+      title,
+      favIconUrl: undefined,
+    };
+    this.open.set(tab.id, tab);
+    for (const listener of this.created) listener({ ...tab });
+    return { ...tab };
+  }
+
+  /** Changes a tab's page, as a navigation would. */
+  update(id: number, changes: Partial<Pick<OpenTab, "url" | "title" | "favIconUrl">>): void {
+    const tab = this.get(id);
+    Object.assign(tab, changes);
+    for (const listener of this.updated) listener({ ...tab });
+  }
+
+  /** Moves a tab to another window or position. */
+  move(id: number, windowId: number, index: number): void {
+    const tab = this.get(id);
+    Object.assign(tab, { windowId, index });
+    for (const listener of this.moved) listener({ ...tab });
+  }
+
+  /** Closes a tab, as the user would. */
+  close(id: number): void {
+    if (!this.open.delete(id)) throw new Error(`No tab ${id}`);
+    for (const listener of this.removed) listener(id);
+  }
+
+  private get(id: number): OpenTab {
+    const tab = this.open.get(id);
+    if (!tab) throw new Error(`No tab ${id}`);
+    return tab;
+  }
+}
+
+export class FakeTabListAdapter implements TabListAdapter {
+  constructor(private readonly tabs: FakeTabList) {}
+
+  async all(): Promise<OpenTab[]> {
+    return [...this.tabs.open.values()].map((tab) => ({ ...tab }));
+  }
+
+  async create(details: NewTab): Promise<OpenTab> {
+    if (this.tabs.failNextCreate) {
+      this.tabs.failNextCreate = false;
+      throw new Error("Illegal URL");
+    }
+    const tab = this.tabs.add(details.url ?? "about:newtab", details.containerId, "", details.windowId);
+    const opened = this.tabs.open.get(tab.id)!;
+    if (details.index !== undefined) opened.index = details.index;
+    opened.active = details.active;
+    return { ...opened };
+  }
+
+  async remove(tabId: number): Promise<void> {
+    this.tabs.close(tabId);
+  }
+
+  onCreated(listener: (tab: OpenTab) => void): void {
+    this.tabs.created.push(listener);
+  }
+
+  onUpdated(listener: (tab: OpenTab) => void): void {
+    this.tabs.updated.push(listener);
+  }
+
+  onMoved(listener: (tab: OpenTab) => void): void {
+    this.tabs.moved.push(listener);
+  }
+
+  onRemoved(listener: (tabId: number) => void): void {
+    this.tabs.removed.push(listener);
+  }
+}

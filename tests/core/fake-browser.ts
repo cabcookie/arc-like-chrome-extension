@@ -6,6 +6,8 @@ import type {
   SpaceColor,
   StorageAdapter,
 } from "../../src/core/adapter";
+import type { TabListAdapter } from "../../src/core/tabs/adapter";
+import { FakeTabList, FakeTabListAdapter } from "./fake-tab-list";
 
 export const OTHER_BOOKMARKS = "unfiled_____";
 
@@ -32,6 +34,7 @@ export class FakeBrowser {
   containers = new Map<string, FakeContainer>();
   nodes = new Map<string, FakeNode>();
   storage = new Map<string, unknown>();
+  tabList = new FakeTabList();
   private nextId = 1;
 
   constructor() {
@@ -146,11 +149,13 @@ export class FakeAdapter implements BrowserAdapter {
   readonly containers: ContainerAdapter;
   readonly bookmarks: BookmarkAdapter;
   readonly storage: StorageAdapter;
+  readonly tabList: TabListAdapter;
 
   constructor(readonly browser = new FakeBrowser()) {
     this.containers = new FakeContainers(browser);
     this.bookmarks = new FakeBookmarks(browser);
     this.storage = new FakeStorage(browser);
+    this.tabList = new FakeTabListAdapter(browser.tabList);
   }
 
   onMessage(handler: MessageHandler): void {
