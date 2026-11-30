@@ -1,0 +1,31 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import { visibleWords } from "./sidebar-text";
+
+// ARC-26: the parts of the sidebar that ARC-22's proposal left out, added to
+// the same mock-up.
+const read = () => readFileSync("docs/design/sidebar.html", "utf8");
+
+/** The HTML of the element that carries `data-state="<state>"`, up to its closing tag. */
+const frame = (html: string, state: string): string => {
+  const start = html.search(new RegExp(`<([a-z]+)[^>]*data-state="${state}"`));
+  if (start < 0) return "";
+  const name = html.slice(start + 1).match(/^[a-z]+/)?.[0] ?? "";
+  const tags = new RegExp(`<${name}\\b|</${name}>`, "g");
+  tags.lastIndex = start;
+  let depth = 0;
+  for (let match = tags.exec(html); match; match = tags.exec(html)) {
+    depth += match[0].startsWith("</") ? -1 : 1;
+    if (depth === 0) return html.slice(start, match.index + match[0].length);
+  }
+  return html.slice(start);
+};
+
+describe("docs/design/sidebar.html, part 2", () => {
+  it("shows the confirmation after the copy button: Link copied", () => {
+    const html = frame(read(), "link-copied");
+    expect(html).not.toBe("");
+    expect(visibleWords(html)).toContain("Link copied");
+  });
+});
