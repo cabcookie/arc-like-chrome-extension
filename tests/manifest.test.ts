@@ -84,6 +84,15 @@ describe("the Firefox build", () => {
     expect(commands).toEqual(expected);
   });
 
+  it("declares the command that copies the current URL, on Option+Shift+C (Alt+Shift+C on Windows and Linux) (ARC-14)", () => {
+    const commands = manifest.commands as Record<string, unknown> | undefined;
+    // In a manifest, Alt is the Option key on macOS.
+    expect(commands?.["copy-url"]).toEqual({
+      description: "Copy the current URL",
+      suggested_key: { default: "Alt+Shift+C" },
+    });
+  });
+
   it("runs a background script", () => {
     expect(manifest.background).toMatchObject({
       scripts: [expect.stringMatching(/background\.js$/)],
