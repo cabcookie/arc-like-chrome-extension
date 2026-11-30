@@ -352,6 +352,10 @@ export interface FakeSidebar {
   disconnect(): void;
 }
 
+/** The core's reports a panel got, oldest first: every message but the state. */
+export const reportsTo = (sidebar: FakeSidebar): unknown[] =>
+  sidebar.posted.filter((message) => (message as { type?: unknown }).type !== "sidebarState");
+
 export class FakeAdapter implements BrowserAdapter {
   private handler: MessageHandler | undefined;
   private connectListener: ((port: SidebarPort) => void) | undefined;
