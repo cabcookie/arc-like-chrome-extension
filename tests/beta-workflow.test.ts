@@ -103,8 +103,8 @@ describe("the Beta workflow", () => {
 });
 
 describe("the Pages workflow after a beta", () => {
-  it("deploys again when an Alpha or a Beta run for a push succeeds, not after a pull request's dry run", () => {
-    expect(pages).toMatch(/^ {2}workflow_run:\n {4}workflows: \[Alpha, Beta\]\n {4}types: \[completed\]$/m);
+  it("deploys again when a Beta run for a push succeeds, not after a pull request's dry run", () => {
+    expect(pages).toMatch(/^ {2}workflow_run:\n {4}workflows: \[Beta\]\n {4}types: \[completed\]$/m);
     expect(pages).toMatch(
       /if: github\.event_name != 'workflow_run' \|\| \(github\.event\.workflow_run\.conclusion == 'success' && github\.event\.workflow_run\.event == 'push'\)$/m,
     );
@@ -128,5 +128,14 @@ describe("docs/releases.md", () => {
     expect(docs).toContain("git push origin v0.2.0-beta.1");
     expect(docs).toContain("git cherry-pick -x");
     expect(docs).toContain("release-notes/0.2.md");
+  });
+
+  it("explains the alpha budget and how to re-run a throttled beta (ARC-65)", () => {
+    expect(docs).toMatch(/^### The alpha budget$/m);
+    expect(docs).toContain("24 submissions a day");
+    expect(docs).toContain("https://github.com/mozilla/addons-server/blob/master/src/olympia/api/throttling.py");
+    expect(docs).toContain("90 minutes apart");
+    expect(docs).toMatch(/^### \d\. Re-run a throttled beta$/m);
+    expect(docs).toContain("re-run the failed job");
   });
 });

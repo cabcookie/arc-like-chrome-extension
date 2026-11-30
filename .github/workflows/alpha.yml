@@ -1,19 +1,30 @@
-# The alpha channel (ARC-8, GENESIS.md "Releases and website"): a push to
-# main that changed the product since the last alpha becomes a signed alpha.
-# The plan names the next version (scripts/release/plan.mjs) or stops the
-# run; then the job builds the extension for that tag, lints it, signs it
-# through addons.mozilla.org's unlisted channel, and creates the tag and a
-# GitHub prerelease with the signed file and the notes from the change
-# fragments. The Pages workflow runs after it and lists the alpha on the
-# website. One run at a time, so two pushes never take the same number.
+# The alpha channel (ARC-8, GENESIS.md "Releases and website"): a change to
+# the product on main becomes a signed alpha. The plan names the next version
+# (scripts/release/plan.mjs) or stops the run; then the job builds the
+# extension for that tag, lints it, signs it through addons.mozilla.org's
+# unlisted channel, creates the tag and a GitHub prerelease with the signed
+# file and the notes from the change fragments, and deploys the website, which
+# lists the alpha. One run at a time, so two runs never take the same number.
+#
+# The alpha budget (ARC-65, docs/releases.md): addons.mozilla.org grants the
+# signing key 24 submissions a day, for alphas and betas alike, so alphas keep
+# 90 minutes apart. A push within 90 minutes of the last alpha signs nothing;
+# the run every 15 minutes signs the newest main once the 90 minutes have
+# passed. When addons.mozilla.org throttles a signing anyway, the run fails
+# with the wait, and keeps the time the throttle lifts in the Actions cache,
+# so the next runs do not submit again before it.
 name: Alpha
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: alpha
@@ -29,9 +40,17 @@ jobs:
       - uses: actions/setup-node@v4.4.0
         with:
           node-version: 22
+      - name: Restore the last throttle
+        uses: actions/cache/restore@v4.2.3
+        with:
+          path: amo-throttle.json
+          key: amo-throttle-${{ github.run_id }}
+          restore-keys: amo-throttle-
       - name: Plan the alpha
         id: plan
-        run: node scripts/release/plan.mjs >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/plan.mjs --throttle-file amo-throttle.json >> "$GITHUB_OUTPUT"
       - name: Install dependencies
         if: steps.plan.outputs.release == 'true'
         run: |
@@ -49,14 +68,26 @@ jobs:
         if: steps.plan.outputs.release == 'true'
         run: node scripts/release/notes.mjs > notes.md
       - name: Sign
+        id: sign
         if: steps.plan.outputs.release == 'true'
         env:
           WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
           WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
-        run: node scripts/release/sign.mjs --source-dir .output/firefox-mv3 --artifacts-dir web-ext-artifacts
+        run: node scripts/release/sign.mjs --source-dir .output/firefox-mv3 --artifacts-dir web-ext-artifacts --throttle-file amo-throttle.json
+      - name: Keep the throttle
+        if: failure() && steps.sign.outcome == 'failure' && hashFiles('amo-throttle.json') != ''
+        uses: actions/cache/save@v4.2.3
+        with:
+          path: amo-throttle.json
+          key: amo-throttle-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Release
         if: steps.plan.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.plan.outputs.tag }}
         run: gh release create "$TAG" web-ext-artifacts/*.xpi --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md --prerelease
+      - name: Website
+        if: steps.plan.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

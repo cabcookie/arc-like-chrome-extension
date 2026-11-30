@@ -24,15 +24,22 @@ So the stage shows in the add-on's name instead (ARC-27): an alpha build is "Bro
 
 ## An alpha on every product change
 
-The Alpha workflow (`.github/workflows/alpha.yml`) runs on every push to `main`:
+The Alpha workflow (`.github/workflows/alpha.yml`) runs on every push to `main`, every 15 minutes, and when started by hand:
 
-1. `scripts/release/plan.mjs` compares `HEAD` with the last alpha tag. When nothing in `src/`, `public/` or `wxt.config.ts` changed, the run stops. Otherwise it names the next tag, `vX.Y.Z-alpha.N`, for the X.Y.Z in `package.json`.
+1. `scripts/release/plan.mjs` compares `HEAD` with the last alpha tag. When nothing in `src/`, `public/` or `wxt.config.ts` changed, the run stops. When the last alpha's GitHub release was published less than 90 minutes ago, or addons.mozilla.org throttled the last signing and the throttle has not lifted, the run stops too and says from when the next run signs (the alpha budget, below). Otherwise it names the next tag, `vX.Y.Z-alpha.N`, for the X.Y.Z in `package.json`.
 2. The extension is built for that tag and linted with `web-ext lint --self-hosted`.
 3. `scripts/release/notes.mjs` writes the notes from the change fragments added since the last alpha.
 4. `scripts/release/sign.mjs` signs the build through addons.mozilla.org's unlisted channel, with the secrets `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`.
 5. `gh release create` tags the commit and creates a prerelease with the signed `.xpi` and the notes.
+6. The workflow starts the Pages workflow, which deploys the website again. `scripts/release/site.mjs` reads the GitHub releases and writes into a copy of `site/`, for alpha and beta alike, the channel's update manifest, its newest release on the install page (its file under `downloads/`) and its release notes. Nothing is committed back to `main`.
 
-After every successful Alpha run, the Pages workflow deploys the website again. `scripts/release/site.mjs` reads the GitHub releases and writes into a copy of `site/`, for alpha and beta alike, the channel's update manifest, its newest release on the install page (its file under `downloads/`) and its release notes. Nothing is committed back to `main`.
+### The alpha budget
+
+addons.mozilla.org limits how often one API key may submit an add-on version for signing: 3 a minute, 10 an hour and 24 submissions a day, counted over the last 24 hours ([`throttling.py` in addons-server](https://github.com/mozilla/addons-server/blob/master/src/olympia/api/throttling.py), the `addon_submission_throttles`; the file upload before each submission has its own limits of 6 a minute, 20 an hour and 48 a day). addons.mozilla.org's API documentation names no numbers; it only answers a submission over a limit with `Request was throttled. Expected available in N seconds.` Every alpha and every beta signs with the same key, so they share the 24 a day. On 2026-11-30 the Alpha workflow signed 24 alphas between 11:00 and 17:30 UTC, and the first beta at 18:08 had to wait 61124 seconds, until the first of those alphas was 24 hours old.
+
+So alphas keep 90 minutes apart (`ALPHA_INTERVAL_MINUTES` in `scripts/release/plan.mjs`): at most 16 alphas a day, which leaves 8 submissions for betas and re-runs. A push within 90 minutes of the last alpha signs nothing; the first run after the 90 minutes, at the latest 15 minutes later, signs the newest `main`, which holds every change since the last alpha. No product change waits longer than 105 minutes for its alpha.
+
+When addons.mozilla.org throttles a signing anyway, the run fails with the wait, for example `sign: addons.mozilla.org throttled the signing; it accepts the next submission in 16 h 59 min, at 2026-12-01 11:08 UTC. Nothing was published; …`. Nothing is tagged or released. For an alpha, the workflow keeps the time the throttle lifts in the Actions cache (`amo-throttle.json`), the next runs sign nothing before it, and the first run after it signs the alpha, so it is not lost.
 
 To see what the signing step would run, without the secrets:
 
@@ -86,7 +93,7 @@ Pushing the tag starts the Beta workflow (`.github/workflows/beta.yml`):
 
 The Pages workflow then deploys the website again: the beta appears on the install page next to the alpha, in the release notes, and in `updates/beta.json`, from which Firefox updates installed betas on its own. The beta has its own add-on id and its own update manifest, so a beta never updates into the alpha, nor an alpha into the beta.
 
-When the workflow stops before the release, nothing was published. Fix the cause on `release/0.2`, delete the tag and push it again on the fixed commit:
+When the workflow stops before the release for any other reason than a throttle, nothing was published. Fix the cause on `release/0.2`, delete the tag and push it again on the fixed commit:
 
 ```sh
 git push origin :refs/tags/v0.2.0-beta.1
@@ -105,6 +112,14 @@ git cherry-pick -x <commit of the fix on main>
 ```
 
 The same PR updates `release-notes/0.2.md` for the fix. Once pm merges it, pm tags the next beta, `v0.2.0-beta.2`, as in step 3.
+
+### 5. Re-run a throttled beta
+
+When addons.mozilla.org throttles the beta's signing, the Sign step fails with the wait and the time the throttle lifts (the alpha budget, above). Nothing was published and the tag is right, so do not delete or move it: once that time has passed, re-run the failed job, in the run's page on GitHub ("Re-run jobs", "Re-run failed jobs") or with:
+
+```sh
+gh run rerun <run id> --failed
+```
 
 ### The dry run on pull requests
 
