@@ -191,6 +191,15 @@ export interface PageAdapter {
   openSetupGuide(): Promise<void>;
 }
 
+/** Searches with the browser's default search engine (ARC-50). */
+export interface SearchAdapter {
+  /**
+   * Shows the default engine's results for the text in the tab. The browser
+   * runs the search; the extension neither picks nor changes the engine.
+   */
+  query(tabId: number, text: string): Promise<void>;
+}
+
 export interface BrowserAdapter {
   /** Registers the handler for messages the sidebar sends to the core. */
   onMessage(handler: MessageHandler): void;
@@ -212,4 +221,5 @@ export interface BrowserAdapter {
   readonly pages: PageAdapter;
   readonly copyUrl: CopyUrlAdapter;
   readonly tabVisibility: TabVisibilityAdapter;
+  readonly search: SearchAdapter;
 }
