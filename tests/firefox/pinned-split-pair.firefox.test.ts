@@ -14,10 +14,16 @@ let containerId: string;
 beforeAll(async () => {
   server = createServer((request, response) => {
     response.setHeader("Content-Type", "text/html");
-    response.end(
-      `<!doctype html><html><head><title>${request.url}</title></head>` +
-        `<body><a id="link" href="/right" style="font-size: 40px">Right page</a></body></html>`,
-    );
+    response.write("<!doctype html><html><head>");
+    // The right page's title arrives late, as it can on a busy machine (ARC-110):
+    // its window and address exist well before its title does.
+    const titleDelay = request.url === "/right" ? 1500 : 0;
+    setTimeout(() => {
+      response.end(
+        `<title>${request.url}</title></head>` +
+          `<body><a id="link" href="/right" style="font-size: 40px">Right page</a></body></html>`,
+      );
+    }, titleDelay);
   });
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
