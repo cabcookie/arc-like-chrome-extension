@@ -25,6 +25,12 @@ describe("the Firefox harness's profile", () => {
     expect(prefs).toContain('user_pref("datareporting.policy.dataSubmissionEnabled", false);');
   });
 
+  it("adds a test's own preferences after the harness's, so a test can start Firefox with a short idle timeout", () => {
+    const prefs = profilePreferences({ "extensions.background.idle.timeout": 1000 });
+    expect(prefs).toContain('user_pref("extensions.background.idle.timeout", 1000);');
+    expect(prefs).toContain('user_pref("app.update.disabledForTesting", true);');
+  });
+
   it("is one user_pref line per preference", () => {
     for (const line of profilePreferences().trim().split("\n")) {
       expect(line).toMatch(/^user_pref\("[\w.]+", .+\);$/);
