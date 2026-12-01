@@ -23,6 +23,14 @@ export interface PinnedPair {
 /** The folder name of a pair with this name. */
 export const pairFolderTitle = (name: string): string => `${PAIR_SIGN}${name}`;
 
+/**
+ * The name of a folder that has the sign but no pair's shape, as the sidebar
+ * shows it while split pairs are on: without the sign, which the sidebar never
+ * shows (choice 45), such as a pair one of whose pages was removed (choice 46).
+ */
+export const shownFolderTitle = (title: string): string =>
+  title.startsWith(PAIR_SIGN) ? title.slice(PAIR_SIGN.length) : title;
+
 const isPage = (node: BookmarkNode | undefined): node is BookmarkNode =>
   node?.kind === "bookmark" && node.url !== undefined;
 

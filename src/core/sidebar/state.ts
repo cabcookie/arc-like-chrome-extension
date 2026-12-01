@@ -4,6 +4,7 @@ import type { SpaceColor } from "../adapter";
 import type { Favicons } from "../pinned/favicons";
 import type { Pinned } from "../pinned/pinned";
 import type { PinnedEntry, PinnedFolder, PinnedNode } from "../pinned/tree";
+import { shownFolderTitle } from "../split-pair/pinned-pair";
 import type { Spaces } from "../spaces/spaces";
 import type { FolderState } from "./folders";
 import type { TemporaryTab, TemporaryTabs } from "../tabs/temporary";
@@ -66,7 +67,9 @@ export async function sidebarState({ spaces, pinned, temporaryTabs, folders, fav
 /**
  * The tree with each entry's favicon: an open entry's is its bound tab's, a
  * closed entry's the one its tab last showed, when the core kept it (ARC-68).
- * Without `pairs`, a pair's folder is an ordinary folder (ARC-93).
+ * Without `pairs`, a pair's folder is an ordinary folder (ARC-93); with it, a
+ * folder whose name has the pair's sign but which is no pair shows its name
+ * without the sign (ARC-102).
  */
 function withFavicons(
   folder: PinnedFolder,
@@ -74,7 +77,10 @@ function withFavicons(
   pairs: boolean,
 ): PinnedFolder {
   const children = folder.children.map((node): PinnedNode => {
-    if (node.kind === "folder") return withFavicons(node, favicon, pairs);
+    if (node.kind === "folder") {
+      const shown = withFavicons(node, favicon, pairs);
+      return pairs && !shown.pair ? { ...shown, title: shownFolderTitle(shown.title) } : shown;
+    }
     const favIconUrl = favicon(node);
     return favIconUrl === undefined ? node : { ...node, favIconUrl };
   });
