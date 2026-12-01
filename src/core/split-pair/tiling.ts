@@ -33,7 +33,7 @@ export type SplitPlan =
   | { open: "tab"; windowId: number; place: Placement[] };
 
 /** The left and right halves of an area; the right one takes an odd pixel. */
-function halves(area: ScreenArea): { left: ScreenArea; right: ScreenArea } {
+export function halves(area: ScreenArea): { left: ScreenArea; right: ScreenArea } {
   const half = Math.floor(area.width / 2);
   return {
     left: { left: area.left, top: area.top, width: half, height: area.height },

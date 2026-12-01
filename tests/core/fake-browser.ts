@@ -68,7 +68,7 @@ export class FakeBrowser {
   tabs = new FakeTabs(this);
   tabVisibility = new FakeTabVisibility(this);
   tabTitles = new FakeTabTitles(this);
-  splitPairs = new FakeSplitPairs();
+  splitPairs = new FakeSplitPairs(this);
   /** Pages tabs finished loading (ARC-79). */
   visits = new FakeVisits();
   bookmarkListeners: BookmarkListener[] = [];
