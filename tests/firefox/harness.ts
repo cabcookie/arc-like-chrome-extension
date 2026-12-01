@@ -68,6 +68,16 @@ export class Page {
       const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
       return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
     })()`);
+    await this.clickAt(at.x, at.y, { alt });
+  }
+
+  /**
+   * Clicks at a point of the tab's viewport, in CSS pixels, as click() does,
+   * for a target no selector in this page reaches, such as the page that
+   * about:addons shows inside its own (tests/firefox/addons.ts).
+   */
+  async clickAt(x: number, y: number, { alt = false } = {}): Promise<void> {
+    const at = { x: Math.round(x), y: Math.round(y) };
     const ALT = "\uE00A";
     await this.bidi.send("input.performActions", {
       context: this.context,
