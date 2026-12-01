@@ -65,6 +65,9 @@ import {
   isVisitedPagesHeldRequest,
 } from "./visits/messages";
 import { OptionsReports } from "./options-reports";
+import { exportSettings } from "./settings-file/export";
+import { importSettings } from "./settings-file/import";
+import { isExportSettingsRequest, isImportSettingsRequest } from "./settings-file/messages";
 import { VisitedPages } from "./visits/visited";
 
 export interface Core {
@@ -112,6 +115,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const pairsShown = () => experimental.isOn(SPLIT_PAIRS_FEATURE);
   const pairWindows = () => splitPairs.windows();
   const parts = { spaces, pinned, temporaryTabs, folders, favicons, pairsShown, pairWindows };
+  const settingsFile = { adapter, spaces, adoption, cleanUpPeriod, experimental, folders };
   const ready = spaces
     .start()
     .then(() => spaces.ensureOne())
@@ -266,6 +270,10 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isCleanUpPeriodRequest(message)) return ready.then(() => ({ period: cleanUpPeriod.period() }));
     if (isSetCleanUpPeriodRequest(message)) return ready.then(() => cleanUpPeriod.setPeriod(message.period));
     if (isExperimentalFeaturesRequest(message)) return ready.then(() => experimental.features());
+    if (isExportSettingsRequest(message)) return ready.then(() => exportSettings(settingsFile));
+    if (isImportSettingsRequest(message)) {
+      return ready.then(() => importSettings(settingsFile, message.text)).finally(() => broadcast.changed());
+    }
     const action = sidebarAction(message, adapter, parts);
     if (!action || isSidebarStateRequest(message)) return action && ready.then(action);
     // Switching Space or collapsing a folder changes what the sidebar shows

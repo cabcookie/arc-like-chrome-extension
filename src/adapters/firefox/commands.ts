@@ -1,7 +1,20 @@
-// The extension's keyboard commands (ARC-36).
+// The extension's keyboard commands (ARC-36), and their keys as the user set
+// them in Manage Extension Shortcuts (ARC-114).
 
-import type { CommandAdapter } from "../../core/adapter";
+import type { CommandAdapter, CommandShortcut } from "../../core/adapter";
 import { firefox } from "./firefox";
+
+/** A manifest command's suggested keys, by platform. */
+type SuggestedKeys = Partial<Record<"default" | "mac" | "windows" | "linux" | "chromeos" | "android", string>>;
+
+/** The manifest's platform names for what runtime.getPlatformInfo() reports. */
+const MANIFEST_PLATFORM: Record<string, keyof SuggestedKeys> = {
+  mac: "mac",
+  win: "windows",
+  linux: "linux",
+  cros: "chromeos",
+  android: "android",
+};
 
 export class FirefoxCommands implements CommandAdapter {
   onCommand(listener: (name: string) => Promise<void> | void): void {
@@ -10,5 +23,23 @@ export class FirefoxCommands implements CommandAdapter {
         console.error(`Browse-like-with-Arc: the command ${name} failed`, error);
       });
     });
+  }
+
+  async shortcuts(): Promise<CommandShortcut[]> {
+    const [commands, { os }] = await Promise.all([firefox.commands.getAll(), firefox.runtime.getPlatformInfo()]);
+    const declared: Record<string, { suggested_key?: SuggestedKeys }> = firefox.runtime.getManifest().commands ?? {};
+    const platform = MANIFEST_PLATFORM[os];
+    return commands
+      .filter((command) => command.name !== undefined)
+      .map((command) => {
+        const keys = declared[command.name!]?.suggested_key ?? {};
+        const suggested = (platform && keys[platform]) ?? keys.default ?? "";
+        const shortcut = command.shortcut ?? "";
+        return { name: command.name!, shortcut, changed: shortcut !== suggested };
+      });
+  }
+
+  async setShortcut(name: string, shortcut: string): Promise<void> {
+    await firefox.commands.update({ name, shortcut });
   }
 }

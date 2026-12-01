@@ -33,6 +33,16 @@ export class FolderState {
   async setOpen(folderId: string, open: boolean): Promise<void> {
     if (open) this.collapsed.delete(folderId);
     else this.collapsed.add(folderId);
+    await this.save();
+  }
+
+  /** Collapses exactly these folders and expands every other, as an import of a settings file does (ARC-114). */
+  async replace(collapsed: string[]): Promise<void> {
+    this.collapsed = new Set(collapsed);
+    await this.save();
+  }
+
+  private async save(): Promise<void> {
     const stored: StoredFolders = { version: FOLDERS_VERSION, collapsed: this.list() };
     await this.storage.set(FOLDERS_KEY, stored);
   }

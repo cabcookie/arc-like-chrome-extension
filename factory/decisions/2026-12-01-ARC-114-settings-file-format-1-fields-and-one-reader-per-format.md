@@ -1,0 +1,6 @@
+# 2026-12-01 · ARC-114 · The settings file of format 1 is one JSON object with fixed, required fields, and each format has its own reader in src/core/settings-file/format-<n>.ts that never changes
+
+- Decided by: the ARC-114 coding agent, for pm to review in the PR
+- Why: format 1's fields are `file` ("browse-like-with-arc-settings", which tells our file from any other JSON), `format`, `version`, `channel`, `settings` (`adoptTabs`), `cleanUp`, `experimental`, `activeSpaceId`, `spaces` (each with `id`, `name`, `color`, `order`, `containerId`, `folderId`), `collapsedFolders` and `shortcuts` (only the keys that differ from the manifest's suggested key on this platform, an empty key for one the user removed). Every field is required and checked, so a missing or wrong value makes the file damaged; a field the reader does not know, or a key of a command this version lacks, is left out and reported. A new setting adds a field and keeps format 1; only a field that changes its meaning raises the format, with a new reader beside the old one and a sample file in tests/core/settings-file/ (choice 55)
+- Instead of: one reader that grows with every format, or optional fields that a damaged file could leave out unnoticed
+- Topics: settings-export, versioning, storage
