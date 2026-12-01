@@ -15,3 +15,12 @@ export interface CommandBarChannel {
   /** Opens a result or the typed text, as the core decides (choice 33). */
   open(target: SearchTarget): Promise<void>;
 }
+
+/**
+ * The new tab page's channel (ARC-95, choice 29): its results open in its own
+ * tab or close it, and Esc asks to close it.
+ */
+export interface NewTabChannel extends CommandBarChannel {
+  /** Closes the page's tab; false when it stays, as the only tab its window shows. */
+  closeTab(): Promise<boolean>;
+}

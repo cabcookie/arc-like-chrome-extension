@@ -1,8 +1,8 @@
 // The command bar page's end of its messages to the core (ARC-91): runtime
 // messages, answered by the core's handler in the background script.
 
-import type { CommandBarChannel } from "../../command-bar/channel";
-import type { CommandBarState, CommandBarStateRequest } from "../../core/command-bar/messages";
+import type { CommandBarChannel, NewTabChannel } from "../../command-bar/channel";
+import type { CloseNewTabRequest, CommandBarState, CommandBarStateRequest } from "../../core/command-bar/messages";
 import type { OpenSearchResultRequest, SearchSpaceRequest, SearchTarget } from "../../core/visits/messages";
 import type { SearchResult } from "../../core/visits/search";
 import { firefox } from "./firefox";
@@ -21,5 +21,25 @@ export class FirefoxCommandBarChannel implements CommandBarChannel {
   async open(target: SearchTarget): Promise<void> {
     const request: OpenSearchResultRequest = { type: "openSearchResult", result: target };
     await firefox.runtime.sendMessage(request);
+  }
+}
+
+/** The tab the page runs in; a new tab page always has one. */
+async function ownTab(): Promise<number> {
+  const tab = await firefox.tabs.getCurrent();
+  if (tab?.id === undefined) throw new Error("The new tab page runs in no tab");
+  return tab.id;
+}
+
+/** The new tab page's end (ARC-95): every request names the page's own tab. */
+export class FirefoxNewTabChannel extends FirefoxCommandBarChannel implements NewTabChannel {
+  override async open(target: SearchTarget): Promise<void> {
+    const request: OpenSearchResultRequest = { type: "openSearchResult", result: target, newTab: await ownTab() };
+    await firefox.runtime.sendMessage(request);
+  }
+
+  async closeTab(): Promise<boolean> {
+    const request: CloseNewTabRequest = { type: "closeNewTab", tabId: await ownTab() };
+    return ((await firefox.runtime.sendMessage(request)) as { closed: boolean }).closed;
   }
 }

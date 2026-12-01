@@ -1,0 +1,20 @@
+/* The new tab page fills the tab with the sidebar's background (frame 30),
+   light or dark with Firefox's theme; the bar keeps its card's colours. */
+:root {
+  --page: #f9f9fb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1c1b22;
+  }
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background: var(--page);
+}
