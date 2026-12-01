@@ -66,7 +66,8 @@ export const visibleWords = (html: string): string[] => {
     const hidden =
       SKIPPED_TAGS.has(name) || hasAttribute(part, "data-sample") || hasAttribute(part, "data-annotation");
     if (!inHidden() && !hidden) {
-      for (const name of VISIBLE_ATTRIBUTES) add(attribute(part, name));
+      // An option's value is what the page reads, not what the user sees.
+      for (const attr of VISIBLE_ATTRIBUTES) if (!(name === "option" && attr === "value")) add(attribute(part, attr));
     }
     if (!VOID_TAGS.has(name) && !part.endsWith("/>")) stack.push({ name, hidden });
   }
