@@ -16,14 +16,14 @@ const MODIFIERS: Record<string, { key: string; code: string; keyCode: number }> 
   Ctrl: { key: "Control", code: "ControlLeft", keyCode: 17 },
 };
 
-/** The keys a combination may end in besides a letter or a digit: the arrow keys and Enter. */
-const NAMED: Record<string, number> = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Enter: 13 };
+/** The keys a combination may end in besides a letter or a digit: the arrow keys, Enter and Escape. */
+const NAMED: Record<string, number> = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Enter: 13, Escape: 27 };
 
 /** The last key of a combination: one letter A to Z, one digit, or a named key. */
 function lastKey(combo: string, name: string): { key: string; code: string; keyCode: number } {
   const keyCode = NAMED[name];
   if (keyCode !== undefined) return { key: name, code: name, keyCode };
-  if (!/^[A-Z0-9]$/.test(name)) throw new Error(`${combo}: the key must be one letter A to Z, one digit, an arrow key or Enter`);
+  if (!/^[A-Z0-9]$/.test(name)) throw new Error(`${combo}: the key must be one letter A to Z, one digit, an arrow key, Enter or Escape`);
   return { key: name, code: /\d/.test(name) ? `Digit${name}` : `Key${name}`, keyCode: name.charCodeAt(0) };
 }
 
@@ -66,8 +66,8 @@ export async function openKeyboard(bidi: BiDi): Promise<string> {
 }
 
 /**
- * Presses a combination such as "Alt+Shift+C", "Ctrl+1", "Alt+ArrowLeft" or
- * "Enter" in the focused browser window; a key in the page or popup that has
+ * Presses a combination such as "Alt+Shift+C", "Ctrl+1", "Alt+ArrowLeft",
+ * "Enter" or "Escape" in the focused browser window; a key in the page or popup that has
  * the keyboard reaches it as the user's would.
  */
 export async function pressKey(bidi: BiDi, keyboard: string, combo: string): Promise<void> {

@@ -95,6 +95,26 @@ export class Page {
     await this.bidi.send("input.releaseActions", { context: this.context });
   }
 
+  /**
+   * The frame in the page whose address ends with the path, such as an
+   * extension page in an iframe, as a Page to evaluate in; undefined when the
+   * page has none.
+   */
+  async frame(path: string): Promise<Page | undefined> {
+    type Context = { context: string; url: string; children?: Context[] | null };
+    const { contexts } = await this.bidi.send<{ contexts: Context[] }>("browsingContext.getTree", { root: this.context });
+    const find = (list: Context[]): Context | undefined => {
+      for (const c of list) {
+        if (c.context !== this.context && c.url.endsWith(path)) return c;
+        const inner = find(c.children ?? []);
+        if (inner) return inner;
+      }
+      return undefined;
+    };
+    const found = find(contexts);
+    return found && new Page(this.bidi, found.context);
+  }
+
   /** Selects the tab in its window, as a click on it does. */
   async activate(): Promise<void> {
     await this.bidi.send("browsingContext.activate", { context: this.context });
@@ -250,6 +270,13 @@ export interface StartOptions {
   build?: string;
   /** Preferences the profile starts with, besides the harness's own, such as a short background idle timeout. */
   preferences?: Record<string, unknown>;
+  /**
+   * What WebDriver does with a prompt nobody answers. Unless given, it
+   * accepts a page's leave-page (beforeunload) prompt on its own, as WebDriver
+   * BiDi does by default. "ignore" leaves every prompt open for the test to
+   * see and answer, as the user would.
+   */
+  unhandledPrompts?: "ignore";
 }
 
 export async function startFirefox(options: StartOptions = {}): Promise<Firefox> {
@@ -292,7 +319,10 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
 
   let bidi: BiDi | undefined;
   try {
-    bidi = await BiDi.connect(await listeningUrl(child));
+    bidi = await BiDi.connect(
+      await listeningUrl(child),
+      options.unhandledPrompts ? { alwaysMatch: { unhandledPromptBehavior: { default: options.unhandledPrompts } } } : {},
+    );
     await bidi.send("webExtension.install", {
       extensionData: { type: "path", path: extension },
     });

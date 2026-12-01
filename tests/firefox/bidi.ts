@@ -31,15 +31,18 @@ export class BiDi {
     });
   }
 
-  /** Connects to Firefox's WebDriver BiDi endpoint and opens a session. */
-  static async connect(url: string): Promise<BiDi> {
+  /**
+   * Connects to Firefox's WebDriver BiDi endpoint and opens a session with
+   * the given capabilities.
+   */
+  static async connect(url: string, capabilities: object = {}): Promise<BiDi> {
     const socket = new WebSocket(`${url}/session`);
     await new Promise((resolve, reject) => {
       socket.addEventListener("open", resolve, { once: true });
       socket.addEventListener("error", reject, { once: true });
     });
     const bidi = new BiDi(socket);
-    await bidi.send("session.new", { capabilities: {} });
+    await bidi.send("session.new", { capabilities });
     return bidi;
   }
 
