@@ -5,7 +5,8 @@ import { startFirefox, type Firefox, type Page } from "./harness";
 // experimental switch on, a temporary tab unused for longer than 7 days closes
 // when the core starts, into Firefox's Recently Closed list, and a bound tab
 // just as old stays open. The add-on is disabled and enabled again, which
-// starts its background script anew.
+// starts its background script anew. The clean-up counts no tab as unused from
+// before it took effect, so the test stores that it took effect 8 days ago.
 let firefox: Firefox;
 let sidebar: Page;
 
@@ -72,6 +73,9 @@ it("closes an old temporary tab when the core starts and keeps an old bound tab"
   await firefox.openTab("about:blank");
   await age(old);
   await age(pinned);
+  await sidebar.evaluate(
+    `browser.storage.local.set({ cleanUp: { version: 1, period: "7d", effectiveSince: Date.now() - ${EIGHT_DAYS} } })`,
+  );
 
   await restartAddOn();
   sidebar = await firefox.openSidebarPage();
