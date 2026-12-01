@@ -119,14 +119,22 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
       Promise.all([
         pinned.start(),
         temporaryTabs.start(),
-        adoption.start(),
         folders.start(),
         tabVisibility.start(),
         favicons.start(),
-        // Visits that came before the start are recorded once the switch is read.
+        // Visits that came before the start are recorded once the switch is read,
+        // and so are the tabs that opened before it: a new tab page opens with
+        // its address only while the command bar is on (ARC-95, ARC-108).
         experimental
           .start()
-          .then(() => Promise.all([visited.start(), splitPairs.watch(), watchCommandKey(adapter.commandBar, experimental)])),
+          .then(() =>
+            Promise.all([
+              adoption.start(),
+              visited.start(),
+              splitPairs.watch(),
+              watchCommandKey(adapter.commandBar, experimental),
+            ]),
+          ),
         cleanUpPeriod.start(),
         splitPairs.start(),
       ]),
