@@ -15,7 +15,7 @@ export const settle = () => new Promise((done) => setTimeout(done, 0));
 export interface FakeCoreState {
   period?: string;
   experimental?: boolean;
-  features?: { id: string; description: string }[];
+  features?: { id: string; name: string; description: string }[];
 }
 
 /** A fake core: it records every message and answers the options page's requests from its state. */

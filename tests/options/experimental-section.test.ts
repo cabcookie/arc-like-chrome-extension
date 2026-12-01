@@ -9,9 +9,9 @@ import { fakeCore, loadOptionsPage, settle, text } from "./fake-core";
 beforeEach(loadOptionsPage);
 
 const FEATURES = [
-  { id: "command-bar", description: "Search the active Space's pinned tabs, open tabs and visited pages." },
-  { id: "temporary-tab-clean-up", description: "Closes temporary tabs you have not used for a set period." },
-  { id: "split-pairs", description: "⌥-click opens a link next to the page, in a second window of the Space." },
+  { id: "command-bar", name: "Command bar", description: "Search the active Space's pinned tabs, open tabs and visited pages." },
+  { id: "temporary-tab-clean-up", name: "Temporary tab clean-up", description: "Closes temporary tabs you have not used for a set period." },
+  { id: "split-pairs", name: "Split pairs", description: "⌥-click opens a link next to the page, in a second window of the Space." },
 ];
 
 const section = () => document.querySelector<HTMLElement>("[data-experimental]")!;
