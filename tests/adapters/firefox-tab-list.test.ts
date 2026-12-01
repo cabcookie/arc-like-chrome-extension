@@ -17,6 +17,7 @@ const browser = vi.hoisted(() => ({
     onAttached: { addListener: vi.fn() },
     onRemoved: { addListener: vi.fn() },
   },
+  windows: { update: vi.fn() },
 }));
 
 vi.mock("wxt/browser", () => ({ browser }));
@@ -65,6 +66,14 @@ describe("the Firefox adapter's open tabs", () => {
       { ...openTab, id: 8, containerId: undefined, favIconUrl: undefined },
     ]);
     expect(browser.tabs.query).toHaveBeenCalledWith({});
+  });
+
+  it("focuses a window, and brings it to the front", async () => {
+    browser.windows.update.mockResolvedValue({});
+
+    await tabList.focusWindow(2);
+
+    expect(browser.windows.update).toHaveBeenCalledWith(2, { focused: true });
   });
 
   it("opens a tab in a container, at a place, and returns it", async () => {

@@ -3,6 +3,7 @@
 
 import type { BrowserAdapter } from "./adapter";
 import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
+import { COMMAND_BAR_FEATURE } from "./experimental/features";
 import { ExperimentalFlags } from "./experimental/flags";
 import {
   isExperimentalFeaturesRequest,
@@ -42,6 +43,9 @@ import {
 } from "./tabs/messages";
 import { TemporaryTabs } from "./tabs/temporary";
 import { SpaceTabVisibility } from "./tabs/visibility";
+import { openSearchTarget, searchActiveSpace } from "./visits/command-bar";
+import { isForgetVisitedPagesRequest, isOpenSearchResultRequest, isSearchSpaceRequest } from "./visits/messages";
+import { VisitedPages } from "./visits/visited";
 
 export interface Core {
   spaces: Spaces;
@@ -49,6 +53,7 @@ export interface Core {
   temporaryTabs: TemporaryTabs;
   adoption: Adoption;
   tabVisibility: SpaceTabVisibility;
+  visited: VisitedPages;
   experimental: ExperimentalFlags;
   cleanUp: TemporaryTabCleanUp;
 }
@@ -76,6 +81,12 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const experimental = new ExperimentalFlags(adapter.storage);
   const cleanUpPeriod = new CleanUpPeriodSetting(adapter.storage);
   const cleanUp = new TemporaryTabCleanUp(adapter, spaces, bound, experimental, cleanUpPeriod);
+  const visited = new VisitedPages(adapter, spaces, {
+    shownName: (tabId) => pinned.shownName(tabId),
+    ownTitle: (tabId) => pinned.ownTitle(tabId),
+    recording: () => experimental.isOn(COMMAND_BAR_FEATURE),
+  });
+  const commandBar = { spaces, pinned, temporaryTabs, visited, search: adapter.search };
   const parts = { spaces, pinned, temporaryTabs, folders, favicons };
   const ready = spaces
     .start()
@@ -88,7 +99,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         folders.start(),
         tabVisibility.start(),
         favicons.start(),
-        experimental.start(),
+        // Visits that came before the start are recorded once the switch is read.
+        experimental.start().then(() => visited.start()),
         cleanUpPeriod.start(),
       ]),
     );
@@ -154,6 +166,11 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     }
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
+    if (isSearchSpaceRequest(message)) {
+      return ready.then(() => searchActiveSpace(commandBar, message.query, message.limit));
+    }
+    if (isForgetVisitedPagesRequest(message)) return ready.then(() => visited.forgetAll());
+    if (isOpenSearchResultRequest(message)) return ready.then(() => openSearchTarget(commandBar, message.result));
     if (isAdoptionSettingRequest(message)) return ready.then(() => ({ on: adoption.enabled() }));
     if (isSetAdoptionRequest(message)) return ready.then(() => adoption.setEnabled(message.on));
     if (isExperimentalSettingRequest(message)) return ready.then(() => ({ on: experimental.switchedOn() }));
@@ -169,5 +186,5 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   });
 
   await ready;
-  return { spaces, pinned, temporaryTabs, adoption, tabVisibility, experimental, cleanUp };
+  return { spaces, pinned, temporaryTabs, adoption, tabVisibility, visited, experimental, cleanUp };
 }
