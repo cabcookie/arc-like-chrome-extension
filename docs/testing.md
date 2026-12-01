@@ -33,7 +33,7 @@ CI runs the Firefox tests twice: in the `gates` job against a pinned Firefox rel
 
 Put the test in `tests/firefox/`, in a file whose name ends in `.firefox.test.ts`. A file with any other name runs with the unit tests, where no Firefox is started.
 
-The harness is `tests/firefox/harness.ts`. `startFirefox()` returns a `Firefox` with these calls:
+The harness is `tests/firefox/harness.ts`. `startFirefox()` returns a `Firefox` with the calls below. WebDriver accepts a page's leave-page (`beforeunload`) prompt on its own; `startFirefox({ unhandledPrompts: "ignore" })` leaves every prompt open for the test to see and answer, as the user would (`quit-prompt.firefox.test.ts`).
 
 | Call | What it does |
 | --- | --- |
