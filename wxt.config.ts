@@ -1,6 +1,7 @@
 import { defineConfig } from "wxt";
 import { CHANNELS, NAME } from "./scripts/release/channels.mjs";
 import { parseTag } from "./scripts/release/version.mjs";
+import { COMMAND_BAR_COMMAND } from "./src/core/command-bar/popup";
 import { COPY_URL_COMMAND } from "./src/core/copy-url/copy-url";
 import { SPACE_KEY_COUNT, spaceKeyCommand } from "./src/core/spaces/keys";
 
@@ -57,7 +58,7 @@ export default defineConfig({
       description: "Brings the Arc browser's sidebar workflow to Firefox.",
       ...(current && { version: current.version }),
       // The keyboard commands: the Space keys (ARC-36), declared with
-      // spaceKeyCommands() above, and copying the current URL.
+      // spaceKeyCommands() above, copying the current URL, and the command bar.
       commands: {
         ...spaceKeyCommands(),
         // Requirement 7 (ARC-38), with the owner's default key (ARC-14):
@@ -66,6 +67,14 @@ export default defineConfig({
         [COPY_URL_COMMAND]: {
           description: "Copy the current URL",
           suggested_key: { default: "Alt+Shift+C" },
+        },
+        // The command bar's popup (ARC-91, choice 28): ⌘⇧L on macOS, where a
+        // manifest's Ctrl is Command, and Ctrl+Shift+L on Windows and Linux.
+        // A command of its own, not _execute_action, so the key does nothing
+        // while the experimental feature is off.
+        [COMMAND_BAR_COMMAND]: {
+          description: "Open the command bar",
+          suggested_key: { default: "Ctrl+Shift+L" },
         },
       },
       // Approved by the owner in ARC-11; each feature adds only what it needs.

@@ -26,6 +26,7 @@ import type { TabVisibilityAdapter } from "../../src/core/tabs/adapter";
 import { FakeTabVisibility, FakeTabVisibilityAdapter } from "./fake-tab-visibility";
 import { FakeSplitPairs } from "./fake-split-pairs";
 import { FakeVisits, FakeVisitAdapter } from "./fake-visits";
+import { FakeCommandBar, FakeCommandBarAdapter } from "./fake-command-bar";
 import type { VisitAdapter } from "../../src/core/visits/adapter";
 
 export const OTHER_BOOKMARKS = "unfiled_____";
@@ -85,6 +86,10 @@ export class FakeBrowser {
   clipboardRefuses = false;
   /** Every search the extension ran with the default engine, oldest first. */
   searches: { tabId: number; text: string }[] = [];
+  /** The name of the browser's default search engine, if it has one. */
+  defaultEngine: string | undefined = "DuckDuckGo";
+  /** The toolbar button and the command bar's key. */
+  readonly commandBar = new FakeCommandBar();
   /**
    * The images the browser can decode, by data: URL, each with what scaling it
    * down gives; scaling any other image fails.
@@ -204,6 +209,7 @@ export class FakeBrowser {
 
   /** Firefox restarts: listeners are gone and every open tab gets a new id. */
   restart(): void {
+    this.commandBar.listeners = [];
     this.bookmarkListeners = [];
     this.createdListeners = [];
     this.removedListeners = [];
@@ -219,6 +225,7 @@ export class FakeBrowser {
    * or it crashed): its listeners are gone, storage.session stays.
    */
   stopCore(): void {
+    this.commandBar.listeners = [];
     this.bookmarkListeners = [];
     this.createdListeners = [];
     this.removedListeners = [];
@@ -464,6 +471,7 @@ export class FakeAdapter implements BrowserAdapter {
   readonly tabTitles: FakeTabTitlesAdapter;
   readonly splitPairs: FakeSplitPairs;
   readonly visits: VisitAdapter;
+  readonly commandBar: FakeCommandBarAdapter;
   readonly images = {
     scaleDown: async (url: string, size: number): Promise<string | undefined> => {
       this.browser.scaledDown.push({ url, size });
@@ -486,7 +494,11 @@ export class FakeAdapter implements BrowserAdapter {
     this.tabTitles = new FakeTabTitlesAdapter(browser);
     this.splitPairs = browser.splitPairs;
     this.visits = new FakeVisitAdapter(browser.visits);
-    this.search = { query: async (tabId, text) => void browser.searches.push({ tabId, text }) };
+    this.search = {
+      query: async (tabId, text) => void browser.searches.push({ tabId, text }),
+      defaultEngine: async () => browser.defaultEngine,
+    };
+    this.commandBar = new FakeCommandBarAdapter(browser.commandBar);
   }
 
   onMessage(handler: MessageHandler): void {

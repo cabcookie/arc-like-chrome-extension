@@ -85,6 +85,14 @@ export class FirefoxTabList implements TabListAdapter {
     await firefox.windows.update(windowId, { focused: true });
   }
 
+  async current(): Promise<OpenTab | undefined> {
+    // getLastFocused rejects when Firefox has no browser window left.
+    const window = await firefox.windows.getLastFocused({ populate: true }).catch(() => undefined);
+    if (!window || window.incognito) return undefined;
+    const tab = (window.tabs as FirefoxTab[] | undefined)?.find((t) => t.active);
+    return tab && toOpenTab(tab);
+  }
+
   async reload(tabId: number): Promise<void> {
     await tabs.reload(tabId);
   }

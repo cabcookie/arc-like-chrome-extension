@@ -2,6 +2,7 @@
 
 import type { BrowserAdapter, MessageHandler, SidebarPort } from "../../core/adapter";
 import { FirefoxBookmarks } from "./bookmarks";
+import { FirefoxCommandBar } from "./command-bar";
 import { FirefoxCommands } from "./commands";
 import { FirefoxContainers } from "./containers";
 import { FirefoxCopyUrl } from "./copy-url";
@@ -37,6 +38,7 @@ export class FirefoxAdapter implements BrowserAdapter {
   readonly tabTitles = new FirefoxTabTitles();
   readonly splitPairs = new FirefoxSplitPairs();
   readonly visits = new FirefoxVisits();
+  readonly commandBar = new FirefoxCommandBar();
 
   onMessage(handler: MessageHandler): void {
     firefox.runtime.onMessage.addListener((message: unknown) => handler(message));

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The toolbar button (choice 30): in the navbar, not in Firefox's
+         Extensions menu, so the popup hangs under the button. The core
+         names the key in the tooltip as soon as it starts. -->
+    <meta name="manifest.default_area" content="navbar" />
+    <meta name="manifest.default_title" content="Command bar" />
+    <title>Command bar</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

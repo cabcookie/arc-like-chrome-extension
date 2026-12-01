@@ -81,14 +81,18 @@ export class TemporaryTabs {
 
   /**
    * Opens a new temporary tab in the active Space's container, as the active
-   * tab: the URL when given, else the browser's new tab page.
+   * tab: the URL when given, else the browser's new tab page. With
+   * `nextToCurrent`, it opens right after the tab the user is looking at, in
+   * that tab's window.
    */
-  async open(url?: string): Promise<TemporaryTab> {
+  async open(url?: string, { nextToCurrent = false } = {}): Promise<TemporaryTab> {
     const space = this.spaces.active();
     if (!space) throw new Error("There is no active Space");
+    const current = nextToCurrent ? await this.adapter.tabList.current() : undefined;
     const tab = await this.adapter.tabList.create({
       containerId: space.containerId,
       ...(url !== undefined && { url }),
+      ...(current && { windowId: current.windowId, index: current.index + 1 }),
       active: true,
     });
     return toTemporary(tab);
