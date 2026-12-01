@@ -42,6 +42,8 @@ export const SEARCH_LIMIT = 10;
 
 interface Candidate {
   result: SearchResult;
+  /** The entry or tab it was made from, whose folded text is kept. */
+  source: { title: string; url: string };
   /** Lower wins when two candidates have the same URL. */
   precedence: number;
   /** The tabs-entries-pages order within the same rank. */
@@ -49,32 +51,19 @@ interface Candidate {
 }
 
 interface Ranked {
-  result: SearchResult;
+  /** A tab or entry's result, or the visited page whose result is made only once it is among the best. */
+  match: SearchResult | VisitedPage;
   rank: number;
   time: number;
   kindOrder: number;
 }
 
-const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
-
-/** Whether the character code is a letter or digit; a quick path for ASCII. */
-function isWordCharacter(text: string, at: number): boolean {
-  const code = text.charCodeAt(at);
-  if (code < 128) return (code >= 48 && code <= 57) || (code >= 97 && code <= 122) || (code >= 65 && code <= 90);
-  return LETTER_OR_DIGIT.test(text[at]!);
-}
-
-/** Whether `word` starts at a word boundary in `text`: at its start or after a character that is no letter or digit. */
-function startsWord(text: string, word: string): boolean {
-  for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, at + 1)) {
-    if (at === 0 || !isWordCharacter(text, at - 1)) return true;
-  }
-  return false;
-}
 
 const ACCENTS = /\p{M}/gu;
 /** Any character outside printable ASCII: only such text can carry an accent. */
 const NON_ASCII = /[^ -~]/;
+/** A run of characters that are no letter or digit: what separates words. */
+const SEPARATORS = /[^\p{L}\p{N}]+/gu;
 
 /** Text in lower case without accents, as the search compares it. */
 function fold(text: string): string {
@@ -82,21 +71,8 @@ function fold(text: string): string {
   return NON_ASCII.test(lower) ? lower.normalize("NFD").replace(ACCENTS, "") : lower;
 }
 
-/**
- * Each row's title and URL in lower case, kept while the row object lives, so
- * a query lowercases a row only once. Rows are never changed in place: the
- * visited pages replace a row on a new visit.
- */
-const lowered = new WeakMap<object, { title: string; url: string }>();
-
-function lower(row: { title: string; url: string }): { title: string; url: string } {
-  let known = lowered.get(row);
-  if (!known) {
-    known = { title: fold(row.title), url: fold(row.url) };
-    lowered.set(row, known);
-  }
-  return known;
-}
+/** Folded text with every word after one space, so " word" finds a word that starts there. */
+const wordStarts = (folded: string): string => ` ${folded.replace(SEPARATORS, " ")}`;
 
 /** Where the URL's address starts, after its scheme and "www.". */
 function addressStart(url: string): number {
@@ -105,31 +81,72 @@ function addressStart(url: string): number {
   return url.startsWith("www.", at) ? at + 4 : at;
 }
 
-/** The rank of a match, lower first, or undefined when it does not match. */
-function rank(title: string, url: string, query: string, words: string[]): number | undefined {
-  for (const word of words) if (!title.includes(word) && !url.includes(word)) return undefined;
-  if (title.startsWith(query) || url.startsWith(query, addressStart(url))) return 0;
-  const first = words[0]!;
-  return startsWord(title, first) || startsWord(url, first) ? 1 : 2;
+/** What the search compares of a row, worked out once per row. */
+interface Folded {
+  /** The title and the URL, folded, one line each. */
+  text: string;
+  title: string;
+  /** The URL's address without scheme and "www.", folded. */
+  address: string;
+  /** The title's and the URL's words, each after one space. */
+  starts: string;
 }
 
-/** Whether `a` comes before `b` in the results. */
-const before = (a: Ranked, b: Ranked): boolean =>
-  a.rank !== b.rank ? a.rank < b.rank : a.kindOrder !== b.kindOrder ? a.kindOrder < b.kindOrder : a.time > b.time;
+/**
+ * Each row's folded text, kept while the row object lives, so a query folds a
+ * row only once. Rows are never changed in place: the visited pages replace a
+ * row on a new visit.
+ */
+const foldedRows = new WeakMap<object, Folded>();
 
-/** The best `limit` of the matches, in order, without sorting them all. */
+function folded(row: { title: string; url: string }): Folded {
+  let known = foldedRows.get(row);
+  if (!known) {
+    const title = fold(row.title);
+    const url = fold(row.url);
+    known = { text: `${title}\n${url}`, title, address: url.slice(addressStart(url)), starts: wordStarts(`${title} ${url}`) };
+    foldedRows.set(row, known);
+  }
+  return known;
+}
+
+/** The folded query: the whole of it, its words, and its first word's start as `starts` holds it. */
+interface Query {
+  whole: string;
+  words: string[];
+  firstStart: string;
+}
+
+/** The rank of a match, lower first, or undefined when it does not match. */
+function rank(row: Folded, query: Query): number | undefined {
+  for (const word of query.words) if (!row.text.includes(word)) return undefined;
+  if (row.title.startsWith(query.whole) || row.address.startsWith(query.whole)) return 0;
+  return row.starts.includes(query.firstStart) ? 1 : 2;
+}
+
+/** Whether a match of this rank, kind and time comes before `b` in the results. */
+const before = (rank: number, kindOrder: number, time: number, b: Ranked): boolean =>
+  rank !== b.rank ? rank < b.rank : kindOrder !== b.kindOrder ? kindOrder < b.kindOrder : time > b.time;
+
+/** The best `limit` of the matches, in order, without sorting them all or making a result for the others. */
 class Top {
-  readonly items: Ranked[] = [];
+  private readonly items: Ranked[] = [];
 
   constructor(private readonly limit: number) {}
 
-  add(item: Ranked): void {
+  add(match: Ranked["match"], rank: number, time: number, kindOrder: number): void {
     const { items, limit } = this;
-    if (items.length === limit && !before(item, items[limit - 1]!)) return;
+    if (items.length === limit && !before(rank, kindOrder, time, items[limit - 1]!)) return;
     let at = items.length;
-    while (at > 0 && before(item, items[at - 1]!)) at--;
-    items.splice(at, 0, item);
+    while (at > 0 && before(rank, kindOrder, time, items[at - 1]!)) at--;
+    items.splice(at, 0, { match, rank, time, kindOrder });
     if (items.length > limit) items.pop();
+  }
+
+  results(): SearchResult[] {
+    return this.items.map(({ match }) =>
+      "kind" in match ? match : { kind: "page", title: match.title, url: match.url, opens: "openPage" },
+    );
   }
 }
 
@@ -138,6 +155,7 @@ export function searchSpace(query: string, sources: SearchSources, limit = SEARC
   const typed = fold(query.trim());
   if (typed === "" || limit <= 0) return [];
   const words = typed.split(/\s+/);
+  const folding: Query = { whole: typed, words, firstStart: wordStarts(words[0]!).trimEnd() };
 
   // The open tabs and pinned entries, one per URL; a visited page with the same URL is left out.
   const best = new Map<string, Candidate>();
@@ -145,30 +163,29 @@ export function searchSpace(query: string, sources: SearchSources, limit = SEARC
     const known = best.get(candidate.result.url);
     if (!known || candidate.precedence < known.precedence) best.set(candidate.result.url, candidate);
   };
-  for (const { id, title, url, open } of sources.entries) {
+  for (const source of sources.entries) {
+    const { id, title, url, open } = source;
     const opens = open ? "focusTab" : "openEntry";
-    offer({ result: { kind: "entry", entryId: id, title, url, opens }, precedence: open ? 0 : 2, kindOrder: 1 });
+    offer({ result: { kind: "entry", entryId: id, title, url, opens }, source, precedence: open ? 0 : 2, kindOrder: 1 });
   }
-  for (const { id, title, url } of sources.tabs) {
-    offer({ result: { kind: "tab", tabId: id, title, url, opens: "focusTab" }, precedence: 1, kindOrder: 0 });
+  for (const source of sources.tabs) {
+    const { id, title, url } = source;
+    offer({ result: { kind: "tab", tabId: id, title, url, opens: "focusTab" }, source, precedence: 1, kindOrder: 0 });
   }
 
   const top = new Top(limit);
   const visitedAt = new Map<string, number>();
   for (const page of sources.pages) {
-    const { title, url, time } = page;
-    if (best.has(url)) {
-      visitedAt.set(url, time);
+    if (best.has(page.url)) {
+      visitedAt.set(page.url, page.time);
       continue;
     }
-    const low = lower(page);
-    const found = rank(low.title, low.url, typed, words);
-    if (found !== undefined) top.add({ result: { kind: "page", title, url, opens: "openPage" }, rank: found, time, kindOrder: 2 });
+    const found = rank(folded(page), folding);
+    if (found !== undefined) top.add(page, found, page.time, 2);
   }
-  for (const { result, kindOrder } of best.values()) {
-    const low = lower(result);
-    const found = rank(low.title, low.url, typed, words);
-    if (found !== undefined) top.add({ result, rank: found, time: visitedAt.get(result.url) ?? 0, kindOrder });
+  for (const { result, source, kindOrder } of best.values()) {
+    const found = rank(folded(source), folding);
+    if (found !== undefined) top.add(result, found, visitedAt.get(result.url) ?? 0, kindOrder);
   }
-  return top.items.map(({ result }) => result);
+  return top.results();
 }

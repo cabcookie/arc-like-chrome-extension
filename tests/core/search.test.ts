@@ -147,11 +147,12 @@ describe("searching a Space", () => {
         time: n,
       })),
     };
-    // Each query's fastest of five runs, after one to warm up: the search's
-    // own time, without the pauses other test files cause while they run in
-    // parallel.
+    // Each query's fastest of five runs, after twenty to warm up, as the
+    // command bar searches on every key: the search's own time once the
+    // JavaScript engine has optimised it, without the pauses other test files
+    // cause while they run in parallel.
     const times = ["e", "page", "example", "entry 4", "zzz"].map((query) => {
-      searchSpace(query, sources);
+      for (let i = 0; i < 20; i++) searchSpace(query, sources);
       const runs = Array.from({ length: 5 }, () => {
         const start = performance.now();
         searchSpace(query, sources);
