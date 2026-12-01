@@ -210,6 +210,7 @@ export class FakeBrowser {
   /** Firefox restarts: listeners are gone and every open tab gets a new id. */
   restart(): void {
     this.commandBar.listeners = [];
+    this.commandBar.keyListeners = [];
     this.bookmarkListeners = [];
     this.createdListeners = [];
     this.removedListeners = [];
@@ -226,6 +227,7 @@ export class FakeBrowser {
    */
   stopCore(): void {
     this.commandBar.listeners = [];
+    this.commandBar.keyListeners = [];
     this.bookmarkListeners = [];
     this.createdListeners = [];
     this.removedListeners = [];

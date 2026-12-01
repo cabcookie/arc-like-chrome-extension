@@ -1,0 +1,21 @@
+/* The overlay's iframe is transparent around the card (frame 27): only the
+   bar shows, with its shadow, over the dimmed page. Its colour scheme is the
+   iframe's, so Firefox paints no backdrop behind it; the colours follow
+   Firefox's theme through prefers-color-scheme all the same. */
+:root {
+  color-scheme: normal;
+}
+
+html,
+body {
+  height: 100%;
+  background: transparent;
+}
+
+#app {
+  padding: 0 0 24px;
+}
+
+.bar {
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.28);
+}
