@@ -17,9 +17,11 @@ export class FakeSplitPairs implements SplitPairAdapter {
   placed: Placement[] = [];
   /** Whether the browser refuses to place windows, as Firefox on Wayland may. */
   placeRefuses = false;
+  /** Every window the user closed; every other window id names an open window. */
+  closed = new Set<number>();
   private nextWindowId = 100;
-  private readonly clickListeners: ((click: LinkClick) => Promise<void> | void)[] = [];
-  private readonly removedListeners: ((windowId: number) => void)[] = [];
+  private clickListeners: ((click: LinkClick) => Promise<void> | void)[] = [];
+  private removedListeners: ((windowId: number) => void)[] = [];
 
   async watchClicks(on: boolean): Promise<void> {
     this.watching = on;
@@ -48,6 +50,10 @@ export class FakeSplitPairs implements SplitPairAdapter {
     this.removedListeners.push(listener);
   }
 
+  async windowExists(windowId: number): Promise<boolean> {
+    return !this.closed.has(windowId);
+  }
+
   /** The content script reports an Option+click on a link; resolves once the core handled it. */
   async click(click: LinkClick): Promise<void> {
     await Promise.all(this.clickListeners.map((listener) => listener(click)));
@@ -55,6 +61,19 @@ export class FakeSplitPairs implements SplitPairAdapter {
 
   /** The user closes a window. */
   closeWindow(windowId: number): void {
+    this.closed.add(windowId);
     for (const listener of this.removedListeners) listener(windowId);
+  }
+
+  /** The background script stops: the core's listeners are gone. */
+  dropListeners(): void {
+    this.clickListeners = [];
+    this.removedListeners = [];
+  }
+
+  /** Firefox restarts: every window it showed is gone, and the core's listeners with them. */
+  restart(): void {
+    this.dropListeners();
+    for (const window of this.windows) this.closed.add(window.id);
   }
 }
