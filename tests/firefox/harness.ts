@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { BiDi } from "./bidi";
 import { openKeyboard, pressKey } from "./keys";
-import { EXTENSION_UUID, profilePreferences, withTestId } from "./profile";
+import { EXTENSION_ID, EXTENSION_UUID, profilePreferences, withTestId } from "./profile";
 import { checkRestarted } from "./restart";
 
 /** The Firefox to test with: $FIREFOX, else the one factory/CONFIG.md names. */
@@ -142,6 +142,13 @@ export interface Firefox {
    * must be one no other tab shows.
    */
   openTabIn(url: string, containerId: string): Promise<Page>;
+  /**
+   * Lets the extension run in private windows, as the user allows it in the
+   * add-on's settings, and reloads it so the setting takes effect.
+   */
+  allowPrivateWindows(): Promise<void>;
+  /** Opens a URL in a new private window and returns its tab once loaded. The URL must be one no other tab shows. */
+  openPrivateWindow(url: string): Promise<Page>;
   /** Shows the extension's sidebar page in Firefox's own sidebar, the way the user opens it. */
   openSidebar(): Promise<SidebarPanel>;
   /** Gives the selected tab's page the keyboard focus, as a click into it does. */
@@ -267,6 +274,20 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     return new Page(session, await keyboard).evaluate<T>(expression);
   };
 
+  /** The tab that shows the URL, once its page has loaded. */
+  const loadedAt = async (url: string) => {
+    for (let tries = 0; tries < 50; tries++) {
+      const { contexts } = await session.send<{ contexts: { context: string; url: string }[] }>("browsingContext.getTree", {});
+      const found = contexts.find((c) => c.url === url);
+      if (found) {
+        const page = new Page(session, found.context);
+        if ((await page.evaluate<string>("document.readyState")) === "complete") return page;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error(`No tab loaded ${url}`);
+  };
+
   // One extension page, opened on first use, that carries messages to the core.
   let messenger: Promise<Page> | undefined;
   const sendToCore = async (message: unknown) => {
@@ -275,7 +296,7 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     return page.evaluate(`browser.runtime.sendMessage(${JSON.stringify(message)})`);
   };
 
-  return {
+  const api: Firefox = {
     profile,
     get running() {
       return running;
@@ -287,16 +308,20 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
       await (await messenger).evaluate(
         `browser.tabs.create({ url: ${JSON.stringify(url)}, cookieStoreId: ${JSON.stringify(containerId)} }).then(() => true)`,
       );
-      for (let tries = 0; tries < 50; tries++) {
-        const { contexts } = await session.send<{ contexts: { context: string; url: string }[] }>("browsingContext.getTree", {});
-        const found = contexts.find((c) => c.url === url);
-        if (found) {
-          const page = new Page(session, found.context);
-          if ((await page.evaluate<string>("document.readyState")) === "complete") return page;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-      throw new Error(`No tab loaded ${url}`);
+      return loadedAt(url);
+    },
+    async allowPrivateWindows() {
+      await privileged(`(async () => {
+        const { ExtensionPermissions } = ChromeUtils.importESModule("resource://gre/modules/ExtensionPermissions.sys.mjs");
+        await ExtensionPermissions.add(${JSON.stringify(EXTENSION_ID)}, { permissions: ["internal:privateBrowsingAllowed"], origins: [] });
+        return true;
+      })()`);
+      await api.reloadExtension();
+    },
+    async openPrivateWindow(url) {
+      messenger ??= openPage(extensionUrl("sidepanel.html"));
+      await (await messenger).evaluate(`browser.windows.create({ incognito: true, url: ${JSON.stringify(url)} }).then(() => true)`);
+      return loadedAt(url);
     },
     async openSidebar() {
       await privileged(`(async () => {
@@ -363,4 +388,5 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     },
     close,
   };
+  return api;
 }

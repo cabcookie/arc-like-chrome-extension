@@ -40,6 +40,8 @@ The harness is `tests/firefox/harness.ts`. `startFirefox()` returns a `Firefox` 
 | `openSidebarPage()` | Opens the extension's sidebar page (`sidepanel.html`) in a new tab and returns it as a `Page`. |
 | `openTab(url)` | Opens a page in a new tab: `http(s):`, `data:` or `about:blank`. |
 | `openTabIn(url, containerId)` | Opens a page in a new tab in a container (a Space's `cookieStoreId`), as the extension does, and returns it once loaded. The URL must be one no other tab shows. |
+| `allowPrivateWindows()` | Lets the extension run in private windows, as the user allows it in the add-on's settings, and reloads the extension so the setting takes effect. |
+| `openPrivateWindow(url)` | Opens a page in a new private window and returns its tab once loaded. The URL must be one no other tab shows. |
 | `openSidebar()` | Shows the extension's sidebar page in Firefox's own sidebar, not in a tab, and returns a `SidebarPanel`: `evaluate(fn)` runs a function such as `"(window) => window.document.title"` with the sidebar page's window and returns its value, and `focus()` gives Firefox's sidebar the keyboard focus. Use it when a key must reach the sidebar as the user presses it (`keyboard-move.firefox.test.ts`). |
 | `focusPage()` | Gives the selected tab's page the keyboard focus, as a click into it does. |
 | `sendToCore(message)` | Sends a message to the core in the background script, the way the sidebar does, and returns the answer. |
