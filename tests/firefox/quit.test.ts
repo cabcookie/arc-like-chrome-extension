@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { checkCleanExit, crashReports } from "./quit";
+import { checkCleanExit, crashReports, waitForExit } from "./quit";
 
 // The pure part of the harness's quit() (ARC-90): Firefox quit cleanly when
 // its process exited with code 0, no signal ended it, and its crash reporter
@@ -24,6 +24,28 @@ describe("the harness's clean-exit check", () => {
     expect(() => checkCleanExit({ code: 0, signal: null, crashReports: ["minidumps/abc.dmp"] })).toThrow(
       /minidumps\/abc\.dmp/,
     );
+  });
+
+  it("fails on a hang, and names how long Firefox did not exit", () => {
+    expect(() => checkCleanExit({ code: null, signal: "SIGABRT", crashReports: [], hungFor: 30_000 })).toThrow(
+      /did not exit within 30 s/,
+    );
+  });
+});
+
+describe("the harness's wait for Firefox to exit", () => {
+  it("resolves with how Firefox exited when it exits in time, and stops nothing", async () => {
+    let stopped = false;
+    const result = await waitForExit(Promise.resolve({ code: 0, signal: null }), 1000, () => (stopped = true));
+    expect(result).toEqual({ code: 0, signal: null });
+    expect(stopped).toBe(false);
+  });
+
+  it("stops a Firefox that does not exit in time and reports the hang", async () => {
+    let exit: (end: { code: number | null; signal: string | null }) => void = () => undefined;
+    const exited = new Promise<{ code: number | null; signal: string | null }>((resolve) => (exit = resolve));
+    const result = await waitForExit(exited, 20, () => exit({ code: null, signal: "SIGABRT" }));
+    expect(result).toEqual({ code: null, signal: "SIGABRT", hungFor: 20 });
   });
 });
 
