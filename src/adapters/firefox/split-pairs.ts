@@ -52,7 +52,7 @@ export class FirefoxSplitPairs implements SplitPairAdapter {
       const click: LinkClick = {
         url: message.url,
         area: message.area,
-        tab: { id: tab.id, windowId: tab.windowId, containerId: tab.cookieStoreId },
+        tab: { id: tab.id, windowId: tab.windowId, containerId: tab.cookieStoreId, private: tab.incognito ?? false },
       };
       return Promise.resolve(listener(click)).then(() => undefined);
     });

@@ -37,7 +37,8 @@ export class SplitPairs {
    * pair with it. Both windows take their halves of the clicked page's screen.
    */
   async open(click: LinkClick): Promise<void> {
-    if (!this.flags.isOn(SPLIT_PAIRS_FEATURE)) return;
+    // A private window's link never opens in a Space's container.
+    if (!this.flags.isOn(SPLIT_PAIRS_FEATURE) || click.tab.private) return;
     const containerId = this.containerFor(click.tab.containerId);
     if (!containerId) return;
     const windowId = click.tab.windowId;

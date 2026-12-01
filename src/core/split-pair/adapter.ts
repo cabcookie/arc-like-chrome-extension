@@ -10,8 +10,8 @@ export interface LinkClick {
   url: string;
   /** The available area of the screen the page is on, from the page's `screen`. */
   area: ScreenArea;
-  /** The tab whose page was clicked. */
-  tab: { id: number; windowId: number; containerId: string };
+  /** The tab whose page was clicked, and whether it is in a private window. */
+  tab: { id: number; windowId: number; containerId: string; private: boolean };
 }
 
 export interface SplitPairAdapter {
