@@ -67,6 +67,15 @@
     <rect class="mark" x="42" y="40" width="96" height="40" rx="4" />
     <rect class="block" x="50" y="48" width="80" height="10" rx="3" />
     <rect class="block" x="50" y="64" width="64" height="10" rx="3" />
+  {:else if id === "new-tab"}
+    <rect class="mark" x="92" y="10" width="176" height="14" rx="7" />
+    <rect class="edge-box" x="176" y="36" width="136" height="70" rx="6" />
+    <rect class="block" x="186" y="48" width="96" height="10" rx="3" />
+    <rect class="mark" x="186" y="80" width="56" height="16" rx="4" />
+    <rect class="block" x="248" y="80" width="56" height="16" rx="4" />
+    <rect class="edge-box" x="40" y="122" width="240" height="30" rx="6" />
+    <rect class="block" x="52" y="131" width="12" height="12" rx="3" />
+    <rect class="block" x="72" y="133" width="140" height="8" rx="3" />
   {:else if id === "one-channel"}
     {#each [0, 1, 2] as card (card)}
       <rect class={card === 0 ? "mark" : "edge-box"} x="40" y={48 + card * 48} width="240" height="36" rx="6" />

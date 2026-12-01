@@ -15,7 +15,8 @@ Each step is one screen: a step count, the title, a drawing, why the step helps,
 | 3 | Show the extension in the sidebar | Every build |
 | 4 | Ctrl+Tab in recently used order (ARC-16): with the other Spaces' tabs hidden, it stays inside the active Space | Every build |
 | 5 | How pinning works (ARC-13) | Every build |
-| 6 | One channel per Firefox profile, because alpha, beta and stable share the "Spaces" bookmark folder | Alpha and beta only |
+| 6 | Keep the extension's new tab page when Firefox's notice asks (ARC-95, choice 29 of docs/design/sidebar.md), and where to switch back | Every build |
+| 7 | One channel per Firefox profile, because alpha, beta and stable share the "Spaces" bookmark folder | Alpha and beta only |
 
 Firefox's names in the steps were read from the en-US strings of Firefox 140.17.0esr and Firefox 161.0. Where the two differ, the step names both: "Browser Layout" (140 ESR) and "Browser layout" (161) in Settings, "General" (140 ESR) and "Tabs and browsing" (161) for the vertical tabs and Ctrl+Tab settings, the "Interaction" heading that 161 adds under Tabs, and "Sidebar settings" (140 ESR) and "Settings" (161) in Customize Sidebar.
 
@@ -31,7 +32,7 @@ Every word the setup page and the options page show. Words in braces are filled 
 | --- | --- | --- |
 | Set up Firefox for Browse-like-with-Arc | Heading on every screen | |
 | A few of Firefox's own settings give it Arc's layout. This page changes none of them: you make each change yourself, and you can skip any step. | Under the heading, on every step | |
-| Step {n} of {total} | Above each step's title | 5 steps in stable, 6 in alpha and beta |
+| Step {n} of {total} | Above each step's title | 6 steps in stable, 7 in alpha and beta |
 | Next | Main button on every step | After the last step it ends the guide |
 | Skip setup | Second button on every step | |
 | You're all set | Heading after the last step | |
@@ -69,10 +70,15 @@ Every word the setup page and the options page show. Words in braces are filled 
 | To unpin, bookmark a pinned tab again and click “Remove bookmark” in the panel. | Step 5: note | |
 | On a page another Space has pinned, ⌘D or Ctrl+D edits that Space's pinned tab. To pin the page here too, right-click its tab in the sidebar and choose “Pin tab”, or drag the tab up into the pinned tabs. | Step 5: note | Firefox's ⌘D finds the page's bookmark in any folder and opens it for editing, so only the sidebar's own pin makes a second one (choice 26 of docs/design/sidebar.md, ARC-73) |
 | To bookmark without the panel, untick “Show editor when saving” in it. | Step 5: note | |
-| Run one channel per Firefox profile | Step 6: title | Alpha and beta only |
-| Alpha, beta and the stable version all use the same “Spaces” bookmark folder, so only one of them may run in a Firefox profile. | Step 6: why | |
-| Address bar → about:addons → Extensions | Step 6: place in both versions | |
-| Keep one Browse-like-with-Arc enabled there, and disable or remove the others. | Step 6: note | |
+| Keep the new tab page | Step 6: title | |
+| ⌘T and Ctrl+T open this extension's new tab page in the active Space. The first time, Firefox asks whether to keep it. | Step 6: why | ⌘T on macOS, Ctrl+T on Windows and Linux |
+| Firefox's notice “Your new tab has changed.” → Keep Changes | Step 6: place in both versions | Firefox's own words in its notice, read in Firefox 161 |
+| Do not disable the extension to undo the change: that turns off its Spaces and sidebar too, not only its new tab page. | Step 6: note | |
+| To go back to Firefox's own new tab page, open Settings → Home → New tabs and choose “Firefox Home (Default)”. Current Firefox names Home “Home and startup”. The extension stays on. | Step 6: note | Firefox 161 calls the pane "Home and startup"; its New tabs menu lists the extension beside Firefox Home and Blank Page |
+| Run one channel per Firefox profile | Step 7: title | Alpha and beta only |
+| Alpha, beta and the stable version all use the same “Spaces” bookmark folder, so only one of them may run in a Firefox profile. | Step 7: why | |
+| Address bar → about:addons → Extensions | Step 7: place in both versions | |
+| Keep one Browse-like-with-Arc enabled there, and disable or remove the others. | Step 7: note | |
 | Move tabs from outside a Space into the active Space | Options page: the adoption checkbox, on after install (ARC-60, frame 18) | Applies at once, with no Save button |
 | Firefox opens links from other apps, and Ctrl+T, outside every Space. With this on, such a tab moves to the active Space at once. With it off, it stays outside every Space, and the sidebar does not list it. | Options page: grey line under the adoption checkbox | ⌘T on macOS, Ctrl+T on Windows and Linux |
 | Open the setup guide | Options page: the link to the setup page | |

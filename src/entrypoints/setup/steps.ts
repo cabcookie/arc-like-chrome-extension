@@ -6,7 +6,14 @@
 /** The kind of build: a release channel, or a development build without a release tag. */
 export type BuildChannel = "alpha" | "beta" | "stable" | "development";
 
-export type StepId = "vertical-tabs" | "collapse-tabs" | "show-sidebar" | "ctrl-tab" | "pinning" | "one-channel";
+export type StepId =
+  | "vertical-tabs"
+  | "collapse-tabs"
+  | "show-sidebar"
+  | "ctrl-tab"
+  | "pinning"
+  | "new-tab"
+  | "one-channel";
 
 /** The Firefox versions a place is for. */
 export const BOTH = "Firefox 140 ESR and current Firefox";
@@ -98,6 +105,19 @@ const STEPS: SetupStep[] = [
       "To bookmark without the panel, untick “Show editor when saving” in it.",
     ],
     picture: "pinning",
+  },
+  {
+    // The extension's new tab page (ARC-95, choice 29): Firefox asks once
+    // whether to keep it, the first time a new tab opens.
+    id: "new-tab",
+    title: "Keep the new tab page",
+    why: "⌘T and Ctrl+T open this extension's new tab page in the active Space. The first time, Firefox asks whether to keep it.",
+    places: [{ versions: BOTH, path: "Firefox's notice “Your new tab has changed.” → Keep Changes" }],
+    notes: [
+      "Do not disable the extension to undo the change: that turns off its Spaces and sidebar too, not only its new tab page.",
+      "To go back to Firefox's own new tab page, open Settings → Home → New tabs and choose “Firefox Home (Default)”. Current Firefox names Home “Home and startup”. The extension stays on.",
+    ],
+    picture: "new-tab",
   },
   {
     id: "one-channel",
