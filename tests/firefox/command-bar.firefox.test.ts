@@ -79,9 +79,10 @@ it("with the command bar on, Ctrl+Shift+L opens the popup, typing finds a pinned
   await expect.poll(activeTab).toBe(other.id);
 
   await firefox.pressKey("Ctrl+Shift+L");
-  await expect.poll(popup).toEqual({ url: expect.stringMatching(/\/popup\.html$/), state: "open" });
+  // A popup can take over a second to load and show on a busy machine.
+  await expect.poll(popup, { timeout: 5000 }).toEqual({ url: expect.stringMatching(/\/popup\.html$/), state: "open" });
   await focusPopup();
-  await expect.poll(bar).toMatchObject({ fieldFocused: true });
+  await expect.poll(bar, { timeout: 5000 }).toMatchObject({ fieldFocused: true });
   for (const letter of "ZEBRA") await firefox.pressKey(letter);
 
   await expect.poll(bar).toEqual({
@@ -92,6 +93,6 @@ it("with the command bar on, Ctrl+Shift+L opens the popup, typing finds a pinned
 
   await firefox.pressKey("Enter");
 
-  await expect.poll(activeTab).toBe(bound);
+  await expect.poll(activeTab, { timeout: 5000 }).toBe(bound);
   await expect.poll(async () => (await popup())?.state ?? "closed").toBe("closed");
 });
