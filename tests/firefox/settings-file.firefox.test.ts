@@ -5,7 +5,9 @@ import { startFirefox, type Firefox, type Page } from "./harness";
 // starts again with none of its storage, as after removing it and installing
 // another version, while Firefox keeps the bookmarks and the containers; the
 // import brings the Spaces back with their names, colours, order and
-// containers.
+// containers. The fresh start already finds a Space for each folder in
+// "Spaces" (ARC-115), with a new, empty container; the import gives each of
+// them its old container back, and the Space keeps its own id (ARC-118).
 let firefox: Firefox;
 let page: Page;
 
@@ -46,24 +48,29 @@ it("brings the Spaces back with their names, colours, order and containers", asy
   await firefox.reloadExtension();
   page = await firefox.openSidebarPage();
   const fresh = await storedSpaces();
-  expect(fresh.spaces.map((s) => s.name)).toEqual(["Personal"]);
+  expect(fresh.spaces.map((s) => s.name)).toEqual(["Personal", "Work", "Home"]);
 
   const result = await firefox.sendToCore({ type: "importSettings", text: exported.text });
 
   expect(result).toEqual({ outcome: "imported", spaces: 3, leftOut: false });
   const after = await storedSpaces();
-  const ordered = (layout: StoredSpaces) => [...layout.spaces].sort((a, b) => a.order - b.order);
+  const ordered = (layout: StoredSpaces) =>
+    [...layout.spaces].sort((a, b) => a.order - b.order).map(({ name, color, order, containerId, folderId }) => ({ name, color, order, containerId, folderId }));
   expect(ordered(after)).toEqual(ordered(before));
-  expect(after.activeSpaceId).toBe(home.id);
+  expect(after.spaces.find((s) => s.id === after.activeSpaceId)).toMatchObject({
+    folderId: home.folderId,
+    containerId: home.containerId,
+  });
   for (const space of after.spaces) {
     expect(await page.evaluate(`browser.contextualIdentities.get(${JSON.stringify(space.containerId)})`)).toMatchObject({
       name: space.name,
       color: space.color,
     });
   }
-  // The Space "Personal" that the fresh start made held nothing: it went with its container.
-  const freshPersonal = fresh.spaces[0]!;
-  await expect(
-    page.evaluate(`browser.contextualIdentities.get(${JSON.stringify(freshPersonal.containerId)}).then(() => "there", () => "gone")`),
-  ).resolves.toBe("gone");
+  // The containers the fresh start made held nothing: each went when its Space took its old one back.
+  for (const space of fresh.spaces) {
+    await expect(
+      page.evaluate(`browser.contextualIdentities.get(${JSON.stringify(space.containerId)}).then(() => "there", () => "gone")`),
+    ).resolves.toBe("gone");
+  }
 });
