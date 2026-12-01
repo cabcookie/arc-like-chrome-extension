@@ -78,10 +78,10 @@ it("with the command bar on, Ctrl+Shift+L opens the popup, typing finds a pinned
   // no command (ARC-109), so the key waits until the page has loaded, as the
   // user's would.
   await firefox.openTabIn("about:blank#other", space.containerId);
-  const other = await sidebar.evaluate<number>(
-    `browser.tabs.query({}).then((tabs) => tabs.find((tab) => tab.url === "about:blank#other").id)`,
+  const other = await sidebar.evaluate<{ id: number }>(
+    `browser.tabs.query({}).then((tabs) => tabs.find((tab) => tab.url === "about:blank#other"))`,
   );
-  await expect.poll(activeTab).toBe(other);
+  await expect.poll(activeTab).toBe(other.id);
 
   await firefox.pressKey("Ctrl+Shift+L");
   // A popup can take over a second to load and show on a busy machine.
