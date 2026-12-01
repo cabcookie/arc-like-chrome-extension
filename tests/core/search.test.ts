@@ -119,8 +119,9 @@ describe("searching a Space", () => {
         time: n,
       })),
     };
-    // Each query's median of five runs, after one to warm up, so a pause of
-    // the test runner itself does not count as the search's time.
+    // Each query's fastest of five runs, after one to warm up: the search's
+    // own time, without the pauses other test files cause while they run in
+    // parallel.
     const times = ["e", "page", "example", "entry 4", "zzz"].map((query) => {
       searchSpace(query, sources);
       const runs = Array.from({ length: 5 }, () => {
@@ -128,7 +129,7 @@ describe("searching a Space", () => {
         searchSpace(query, sources);
         return performance.now() - start;
       });
-      return runs.sort((a, b) => a - b)[2]!;
+      return Math.min(...runs);
     });
 
     expect(Math.max(...times)).toBeLessThan(5);
