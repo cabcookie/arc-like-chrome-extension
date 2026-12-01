@@ -169,6 +169,21 @@ export class Spaces {
     await this.save();
   }
 
+  /**
+   * Replaces every Space with these, in their order, and makes one of them
+   * active, as an import of a settings file does (ARC-114). Their folders and
+   * containers must exist; the observers then show the active Space's tabs.
+   */
+  adopt(spaces: Space[], activeSpaceId: string): Promise<void> {
+    return this.changing(async () => {
+      const layout = this.state();
+      layout.spaces = spaces.map((space) => ({ ...space }));
+      layout.activeSpaceId = activeSpaceId;
+      await this.save();
+      await this.activated({ ...this.find(activeSpaceId) });
+    });
+  }
+
   /** How many pinned entries the Space's folder holds, counting its folders. */
   async pinnedCount(id: string): Promise<number> {
     const tree = await this.adapter.bookmarks.subTree(this.find(id).folderId);

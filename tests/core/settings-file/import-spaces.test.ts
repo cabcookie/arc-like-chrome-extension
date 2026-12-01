@@ -172,8 +172,8 @@ describe("importing into the profile that exported", () => {
     adapter.browser.add(work.folderId, "Mail", "https://mail.example/");
     const file = settingsFile(
       [
-        { ...work, name: "Office", color: "orange" },
-        { ...personal, name: "Private", color: "red" },
+        { ...work, name: "Office", color: "orange", order: 0 },
+        { ...personal, name: "Private", color: "red", order: 1 },
       ],
       work.id,
     );
