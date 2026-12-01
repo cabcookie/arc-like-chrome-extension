@@ -120,6 +120,10 @@ export class FakeTabListAdapter implements TabListAdapter {
     this.tabs.close(tabId);
   }
 
+  async navigate(tabId: number, url: string): Promise<void> {
+    this.tabs.update(tabId, { url });
+  }
+
   async activate(tabId: number): Promise<void> {
     this.tabs.activate(tabId);
   }
