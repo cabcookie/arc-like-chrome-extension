@@ -9,6 +9,7 @@ import { join, resolve } from "node:path";
 import { BiDi } from "./bidi";
 import { openKeyboard, pressKey } from "./keys";
 import { EXTENSION_UUID, profilePreferences, withTestId } from "./profile";
+import { checkRestarted } from "./restart";
 
 /** The Firefox to test with: $FIREFOX, else the one factory/CONFIG.md names. */
 const FIREFOX = process.env.FIREFOX ?? "/opt/firefox/firefox";
@@ -126,12 +127,17 @@ export interface Firefox {
   switchToEmptySpace(space: { id: string; containerId: string }): Promise<void>;
   /**
    * Reloads the extension, as an update does while Firefox runs on, and
-   * resolves once the new core answers. Firefox closes the extension's pages.
+   * resolves once the new core answers. Fails when the background script did
+   * not start again. Firefox closes the extension's pages.
    */
   reloadExtension(): Promise<void>;
   /** Ends the session, stops Firefox and removes the profile. */
   close(): Promise<void>;
 }
+
+/** When the extension's background script started, read from one of its pages. */
+const BACKGROUND_START =
+  "browser.runtime.getBackgroundPage().then((background) => background.performance.timeOrigin)";
 
 /** Copies the build and gives the copy the harness's add-on id. */
 function prepareExtension(build: string): string {
@@ -280,19 +286,21 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
       messenger ??= openPage(extensionUrl("sidepanel.html"));
       const page = await messenger;
       messenger = undefined;
+      const before = await page.evaluate<number>(BACKGROUND_START);
       // The page goes away with the extension, so the call never answers.
       await page.evaluate("(setTimeout(() => browser.runtime.reload()), true)");
       await page.closed();
       for (let tries = 0; ; tries++) {
         try {
           await sendToCore({ type: "getState" });
-          return;
+          break;
         } catch (error) {
           messenger = undefined;
           if (tries >= 50) throw error;
           await new Promise((resolve) => setTimeout(resolve, 100));
         }
       }
+      checkRestarted(before, await (await messenger!).evaluate<number>(BACKGROUND_START));
     },
     close,
   };
