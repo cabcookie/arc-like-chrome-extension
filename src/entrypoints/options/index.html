@@ -20,10 +20,36 @@
       input {
         margin: 0;
       }
+      .setting label {
+        display: block;
+        margin-bottom: 0.25em;
+      }
       .note {
         color: GrayText;
         margin: 0.25em 0 1.25em calc(13px + 0.5em);
         max-width: 40em;
+      }
+      .setting .note {
+        margin-left: 0;
+      }
+      hr {
+        border: none;
+        border-top: 1px solid GrayText;
+        margin: 1.5em 0;
+      }
+      h2 {
+        font-size: 1.1em;
+        margin: 0 0 0.75em;
+      }
+      .features {
+        list-style: none;
+        margin: 0 0 1.25em calc(13px + 0.5em);
+        padding: 0;
+        max-width: 40em;
+      }
+      .features p {
+        color: GrayText;
+        margin: 0.1em 0 0.75em;
       }
     </style>
   </head>
@@ -38,8 +64,52 @@
       moves to the active Space at once. With it off, it stays outside every Space, and the
       sidebar does not list it.
     </p>
+    <!-- ARC-92, frame 32, choices 36 and 37: shown only while the flag
+         temporary-tab-clean-up is on; the core holds the period. -->
+    <div class="setting" data-flag="temporary-tab-clean-up" hidden>
+      <label for="clean-up">Close unused temporary tabs</label>
+      <select id="clean-up" data-clean-up disabled>
+        <option value="12h">After 12 hours</option>
+        <option value="24h">After 24 hours</option>
+        <option value="7d" selected>After 7 days</option>
+        <option value="off">Never</option>
+      </select>
+      <p class="note" data-clean-up-note>
+        A temporary tab you have not looked at for that long closes on its own; the time runs on
+        while Firefox is closed. Pinned tabs, the tab you are looking at and tabs playing sound stay
+        open. Firefox lists closed tabs in History, under Recently Closed Tabs.
+      </p>
+    </div>
+    <!-- ARC-92, frame 32, choice 35: shown only while the flag command-bar is on. -->
+    <div class="setting" data-flag="command-bar" hidden>
+      <button type="button" data-forget-visited>Forget visited pages</button>
+      <p class="note" data-forget-visited-note>
+        The command bar keeps the pages you visit in each Space, on this device only, to find them
+        again. This forgets them in every Space. Firefox's own history stays as it is.
+      </p>
+    </div>
     <!-- The setup page (ARC-41), in a tab of its own: about:addons shows this page inside its own. -->
     <p><a href="setup.html" target="_blank">Open the setup guide</a></p>
+    <!-- ARC-92, frames 32 and 33, choice 39: a section of its own, below a line. -->
+    <hr />
+    <section data-experimental>
+      <h2>Experimental features</h2>
+      <label>
+        <input type="checkbox" data-experimental-switch disabled />
+        Turn on experimental features
+      </label>
+      <p class="note" data-experimental-note>
+        Features that are not finished. They can change or go away with an update. None of them
+        touches your bookmarks or lets one Space see another's logins.
+      </p>
+      <ul class="features" data-feature-list hidden></ul>
+      <p class="note" data-no-features hidden>This version has no experimental features.</p>
+      <p>
+        <a href="https://cabcookie.github.io/browse-like-with-arc/install.html#beta" target="_blank"
+          >Try new features earlier in the beta</a
+        >
+      </p>
+    </section>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

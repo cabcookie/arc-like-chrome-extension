@@ -76,3 +76,16 @@ Every word the setup page and the options page show. Words in braces are filled 
 | Move tabs from outside a Space into the active Space | Options page: the adoption checkbox, on after install (ARC-60, frame 18) | Applies at once, with no Save button |
 | Firefox opens links from other apps, and Ctrl+T, outside every Space. With this on, such a tab moves to the active Space at once. With it off, it stays outside every Space, and the sidebar does not list it. | Options page: grey line under the adoption checkbox | ⌘T on macOS, Ctrl+T on Windows and Linux |
 | Open the setup guide | Options page: the link to the setup page | |
+| Close unused temporary tabs | Options page: label of the clean-up drop-down (ARC-92, frame 32) | Shown only while the flag temporary-tab-clean-up is on |
+| After 12 hours | Options page: a period in the clean-up drop-down | |
+| After 24 hours | Options page: a period in the clean-up drop-down | |
+| After 7 days | Options page: a period in the clean-up drop-down | The default |
+| Never | Options page: the last item of the clean-up drop-down | Turns the clean-up off |
+| A temporary tab you have not looked at for that long closes on its own; the time runs on while Firefox is closed. Pinned tabs, the tab you are looking at and tabs playing sound stay open. Firefox lists closed tabs in History, under Recently Closed Tabs. | Options page: the grey line under the clean-up drop-down | “History” and “Recently Closed Tabs” are Firefox's own menu names |
+| Forget visited pages | Options page: the button that empties the command bar's visited pages (ARC-92, frame 32) | Shown only while the flag command-bar is on; no confirmation |
+| The command bar keeps the pages you visit in each Space, on this device only, to find them again. This forgets them in every Space. Firefox's own history stays as it is. | Options page: the grey line under Forget visited pages | |
+| Experimental features | Options page: heading of the section, below a line (ARC-92, frame 32) | GENESIS.md's name for the switch (requirement 13) |
+| Turn on experimental features | Options page: label of the section's checkbox | Off after install; applies at once, with no Save button |
+| Features that are not finished. They can change or go away with an update. None of them touches your bookmarks or lets one Space see another's logins. | Options page: the grey line under the checkbox | Under it, one line per feature: its name and what it does, from `src/core/experimental/features.ts` |
+| This version has no experimental features. | Options page: in place of the list, while there are none | |
+| Try new features earlier in the beta | Options page: the link to the beta section of the website's install page | |
