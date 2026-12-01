@@ -70,6 +70,11 @@ export interface VisibleTab extends Tab {
   active: boolean;
   /** Whether the tab plays sound. */
   audible: boolean;
+  /**
+   * Whether the user pinned the tab with the browser's own pinning; the
+   * extension never does (pinned entries are bookmarks), but a user can.
+   */
+  pinned: boolean;
 }
 
 /** Hides and shows tabs, so Ctrl+Tab skips the tabs of Spaces that are not active. */

@@ -1,9 +1,10 @@
 // The clean-up of temporary tabs (ARC-81, requirement 11): a temporary tab in
 // a Space that has not been used for the clean-up period closes, as Arc's
-// archiving did. A bound tab, the active tab of any window, an audible tab and
-// a tab outside every Space never close. Tabs close with tabs.remove, so they
-// stay in Firefox's Recently Closed list; no bookmark is ever touched. A tab
-// counts as used no earlier than the moment the clean-up took effect.
+// archiving did. These never close: a bound tab, the active tab of any window,
+// an audible tab, a tab the user pinned with Firefox's own pinning, and a tab
+// outside every Space. Tabs close with tabs.remove, so they stay in Firefox's
+// Recently Closed list; no bookmark is ever touched. A tab counts as used no
+// earlier than the moment the clean-up took effect.
 //
 // When it runs is decided elsewhere (clean-up-trigger.ts); this only decides
 // which tabs close.
@@ -43,6 +44,7 @@ export class TemporaryTabCleanUp {
         spaceContainers.has(tab.containerId) &&
         !tab.active &&
         !tab.audible &&
+        !tab.pinned &&
         !this.bound.has(tab.id),
     );
     for (const tab of stale) {
