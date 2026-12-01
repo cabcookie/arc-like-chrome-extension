@@ -22,7 +22,7 @@ import {
 import { Favicons } from "./pinned/favicons";
 import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
-import { isOpenSplitPairRequest, isPinSplitPairRequest } from "./split-pair/pinned-messages";
+import { isOpenSplitPairRequest, isPinSplitPairRequest, isUnpinSplitPairRequest } from "./split-pair/pinned-messages";
 import { PinnedPairs } from "./split-pair/pinned-pairs";
 import { SPLIT_PAIRS_FEATURE, SplitPairs } from "./split-pair/split-pairs";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
@@ -83,7 +83,6 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
   const experimental = new ExperimentalFlags(adapter.storage);
   const splitPairs = new SplitPairs(adapter.splitPairs, spaces, experimental, adapter.session);
-  const pinnedPairs = new PinnedPairs(adapter, spaces, pinned, splitPairs, experimental);
   const cleanUpPeriod = new CleanUpPeriodSetting(adapter.storage);
   const cleanUp = new TemporaryTabCleanUp(adapter, spaces, bound, experimental, cleanUpPeriod);
   const visited = new VisitedPages(adapter, spaces, {
@@ -147,6 +146,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   });
   adapter.bookmarks.onRemoved((removed) => void favicons.drop(removed.removedIds));
   const report = broadcast.report.bind(broadcast);
+  const pinnedPairs = new PinnedPairs(adapter, spaces, pinned, splitPairs, experimental, report);
   pinned.onReport(report);
   experimental.onChange((on) => {
     report({ type: "experimentalChanged", on });
@@ -175,10 +175,14 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isOpenEntryRequest(message)) return ready.then(() => pinned.open(message.entryId));
     if (isTakeBackEntryRequest(message)) return ready.then(() => pinned.takeBack(message.entryId));
     if (isUndoUnpinRequest(message)) {
-      return ready.then(async () => ({ entryId: await pinned.undoUnpin(message.entryId) }));
+      // The undo bar undoes a pinned pair's unpin as every other (ARC-93).
+      const { entryId } = message;
+      const undo = () => (pinnedPairs.canUndo(entryId) ? pinnedPairs.undoUnpin(entryId) : pinned.undoUnpin(entryId));
+      return ready.then(async () => ({ entryId: await undo() }));
     }
     if (isPinSplitPairRequest(message)) return ready.then(() => pinnedPairs.pin(message.tabId));
     if (isOpenSplitPairRequest(message)) return ready.then(() => pinnedPairs.open(message.pairId, message.area));
+    if (isUnpinSplitPairRequest(message)) return ready.then(() => pinnedPairs.unpin(message.pairId));
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
     if (isSearchSpaceRequest(message)) {

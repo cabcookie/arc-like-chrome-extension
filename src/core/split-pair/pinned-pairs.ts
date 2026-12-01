@@ -6,7 +6,10 @@
 
 import type { BrowserAdapter, Tab } from "../adapter";
 import type { ExperimentalFlags } from "../experimental/flags";
+import type { UnpinnedReport } from "../messages";
 import type { BindingAccess, Pinned } from "../pinned/pinned";
+import { UNDO_MS } from "../pinned/undo";
+import type { Report } from "../sidebar/channel";
 import { findBelow, type PinnedEntry, type PinnedFolder } from "../pinned/tree";
 import type { Space } from "../spaces/stored";
 import type { Spaces } from "../spaces/spaces";
@@ -27,13 +30,27 @@ function pairIn(tree: PinnedFolder, pairId: string): [PinnedEntry, PinnedEntry] 
 /** A page's title for the pair's name and its bookmark: the tab's title, else its address. */
 const titleOf = (tab: Tab & { url: string }): string => tab.title ?? tab.url;
 
+/** What an unpinned pair needs to be made again: its place, its name, and each page with the tab it was bound to. */
+interface PairUndo {
+  parentId: string;
+  index: number;
+  name: string;
+  pages: { title: string; url: string; tab?: { id: number; containerId: string } }[];
+  /** When the undo ends, in milliseconds since the epoch. */
+  until: number;
+}
+
 export class PinnedPairs {
+  /** The unpins that can still be undone, by the pair's id. Kept in memory only, for 5 seconds (ARC-87). */
+  private readonly undos = new Map<string, PairUndo>();
+
   constructor(
     private readonly adapter: BrowserAdapter,
     private readonly spaces: Spaces,
     private readonly pinned: Pinned,
     private readonly windows: SplitPairs,
     private readonly flags: ExperimentalFlags,
+    private readonly report: Report,
   ) {}
 
   /**
@@ -101,6 +118,72 @@ export class PinnedPairs {
     const opened = openedId === undefined ? undefined : await tabs.get(openedId);
     if (opened) await access.bind(entry, opened, { reported: false });
     return windowId;
+  }
+
+  /**
+   * Unpins a pinned pair: deletes its folder and both bookmarks. Both tabs
+   * stay open as temporary tabs, and their windows stay a pair. The sidebar
+   * hears of it, and can undo it for 5 seconds.
+   */
+  unpin(pairId: string): Promise<void> {
+    const space = this.activeSpace();
+    return this.pinned.withBindings(async (access) => {
+      const tree = await access.tree();
+      const pages = pairIn(tree, pairId);
+      const name = (findBelow(tree, pairId) as PinnedFolder).pair!.name;
+      const { bookmarks } = this.adapter;
+      const parentId = (await bookmarks.subTree(pairId))?.parentId;
+      const parent = parentId === undefined ? undefined : await bookmarks.subTree(parentId);
+      const index = parent?.children?.findIndex((child) => child.id === pairId) ?? -1;
+      if (!parent || index < 0) throw new Error(`The pair ${pairId} is gone`);
+      await access.unbind(pages.map((page) => page.id));
+      await bookmarks.removeFolderTree(pairId);
+      const until = Date.now() + UNDO_MS;
+      this.undos.set(pairId, {
+        parentId: parent.id,
+        index,
+        name,
+        pages: pages.map(({ title, url, tabId }) =>
+          tabId === undefined ? { title, url } : { title, url, tab: { id: tabId, containerId: space.containerId } },
+        ),
+        until,
+      });
+      const report: UnpinnedReport = { type: "unpinned", entryId: pairId, title: name, undoUntil: until };
+      if (pages[0].tabId !== undefined) report.tabId = pages[0].tabId;
+      this.report(report);
+    });
+  }
+
+  /** Whether an unpin of the pair with this id can still be undone. */
+  canUndo(pairId: string): boolean {
+    const undo = this.undos.get(pairId);
+    if (undo && undo.until < Date.now()) this.undos.delete(pairId);
+    return this.undos.has(pairId);
+  }
+
+  /**
+   * Undoes an unpin within 5 seconds: the folder and both bookmarks come back
+   * at the same place with the same name, and each page whose tab is still
+   * open, and bound to no other entry, is bound again. Returns the new
+   * folder's id.
+   */
+  undoUnpin(pairId: string): Promise<string> {
+    return this.pinned.withBindings(async (access) => {
+      const undo = this.canUndo(pairId) ? this.undos.get(pairId) : undefined;
+      if (!undo) throw new Error(`There is no undo for ${pairId}, or its time is up`);
+      this.undos.delete(pairId);
+      const { bookmarks, tabs } = this.adapter;
+      const folderId = await bookmarks.createFolder(undo.parentId, pairFolderTitle(undo.name));
+      await bookmarks.move(folderId, { parentId: undo.parentId, index: undo.index });
+      for (const { title, url, tab: bound } of undo.pages) {
+        const id = await bookmarks.create({ parentId: folderId, title, url });
+        const tab = bound && (await tabs.get(bound.id));
+        if (tab && tab.containerId === bound.containerId && !access.isBound(tab.id)) {
+          await access.bind({ id, title, url }, tab, { reported: true });
+        } else access.created(id);
+      }
+      return folderId;
+    });
   }
 
   /** The tabs the two windows of the tab's pair show, left first. */
