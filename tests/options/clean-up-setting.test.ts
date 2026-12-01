@@ -33,7 +33,9 @@ describe("the clean-up period on the options page", () => {
   });
 
   it("shows After 7 days before the core answers, and the core's period once it has", async () => {
-    expect(select().value).toBe("7d");
+    // happy-dom 21 reads select.value off by one before a change, so the
+    // markup's default is read from the attribute that sets it.
+    expect(select().querySelector("option[selected]")?.getAttribute("value")).toBe("7d");
 
     await showCleanUpSetting(document, fakeCore({ period: "off" }).send);
 
