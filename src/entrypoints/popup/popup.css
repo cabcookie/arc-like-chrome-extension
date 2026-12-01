@@ -1,0 +1,4 @@
+/* The popup is the bar's width, 400 px (choice 30), and as tall as the bar. */
+body {
+  width: 400px;
+}
