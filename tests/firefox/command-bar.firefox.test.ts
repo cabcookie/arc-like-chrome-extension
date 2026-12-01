@@ -61,6 +61,40 @@ it("does nothing on Ctrl+Shift+L while the command bar is off", async () => {
 
 it("with the command bar on, Ctrl+Shift+L opens the popup, typing finds a pinned tab, and Enter focuses it", async () => {
   await firefox.sendToCore({ type: "setExperimental", on: true });
+  // ARC-109 diagnostics, removed once the cause is found. Set up before the
+  // tabs open, so the key press keeps the test's own timing.
+  await sidebar.evaluate(`browser.runtime.getBackgroundPage().then((bg) => {
+    bg.__diag = [];
+    const note = (what) => bg.__diag.push(Date.now() + " bg " + what);
+    const original = bg.browser.action.openPopup.bind(bg.browser.action);
+    bg.browser.action.openPopup = (...args) => {
+      note("openPopup called");
+      const result = original(...args);
+      result.then(() => note("openPopup resolved"), (error) => note("openPopup rejected: " + error));
+      return result;
+    };
+    bg.browser.commands.onCommand.addListener((name, tab) => note("onCommand " + name + " tab " + tab?.id));
+    bg.browser.runtime.onMessage.addListener((message, sender) => { if (message?.type === "commandKey") note("commandKey from tab " + sender.tab?.id); });
+    bg.browser.tabs.onActivated.addListener((info) => note("tab activated " + info.tabId));
+    bg.browser.tabs.onCreated.addListener((tab) => note("tab created " + tab.id));
+    bg.browser.tabs.onRemoved.addListener((id) => note("tab removed " + id));
+    bg.browser.tabs.onUpdated.addListener((id, change) => note("tab updated " + id + " " + JSON.stringify(change)));
+    bg.browser.windows.onFocusChanged.addListener((id) => note("window focus " + id));
+    return true;
+  })`);
+  await firefox.runPrivileged(`(() => {
+    const win = Services.wm.getMostRecentWindow("navigator:browser");
+    const log = (win.__arc109 = []);
+    const note = (what) => log.push(Date.now() + " chrome " + what);
+    for (const type of ["popupshowing", "popupshown", "popuphiding", "popuphidden"]) {
+      win.addEventListener(type, (event) => note(type + " " + event.target.localName + "#" + event.target.id), true);
+    }
+    win.addEventListener("keydown", (event) => note("keydown " + event.key + " target " + event.target.localName + "#" + event.target.id), true);
+    win.addEventListener("TabSelect", (event) => note("TabSelect " + event.target.linkedBrowser.currentURI.spec), true);
+    Services.obs.addObserver((subject, topic) => note(topic), "browser-window-focus-changed");
+    win.addEventListener("focus", (event) => note("focus " + event.target.localName + "#" + (event.target.id ?? "")), true);
+    return true;
+  })()`);
   const space = (await firefox.sendToCore({ type: "createSpace", name: "Work", color: "blue" })) as {
     id: string;
     containerId: string;
@@ -78,47 +112,16 @@ it("with the command bar on, Ctrl+Shift+L opens the popup, typing finds a pinned
   );
   await expect.poll(activeTab).toBe(other.id);
 
-  // ARC-109 diagnostics, removed once the cause is found.
-  await sidebar.evaluate(`browser.runtime.getBackgroundPage().then((bg) => {
-    bg.__diag = [];
-    const t0 = performance.now();
-    const note = (what) => bg.__diag.push(Math.round(performance.now() - t0) + "ms " + what);
-    const original = bg.browser.action.openPopup.bind(bg.browser.action);
-    bg.browser.action.openPopup = (...args) => {
-      note("openPopup called");
-      const result = original(...args);
-      result.then(() => note("openPopup resolved"), (error) => note("openPopup rejected: " + error));
-      return result;
-    };
-    bg.browser.commands.onCommand.addListener((name, tab) => note("onCommand " + name + " tab " + tab?.id + " " + tab?.url));
-    bg.browser.runtime.onMessage.addListener((message, sender) => { if (message?.type === "commandKey") note("commandKey from tab " + sender.tab?.id); });
-    return true;
-  })`);
-  const focusInfo = () =>
-    firefox.runPrivileged(`(() => {
-      const win = Services.wm.getMostRecentWindow("navigator:browser");
-      const el = Services.focus.focusedElement;
-      return {
-        element: el ? el.localName + (el.id ? "#" + el.id : "") + (el.isRemoteBrowser ? " remote" : "") : null,
-        focusedWindow: String(Services.focus.focusedWindow?.location?.href),
-        activeWindowIsBrowser: Services.focus.activeWindow === win,
-        windowHasFocus: win.document.hasFocus(),
-        selected: win.gBrowser.selectedBrowser.currentURI.spec,
-        selectedBusy: win.gBrowser.selectedTab.hasAttribute("busy"),
-      };
-    })()`);
-  process.stderr.write("\nARC-109 before key: " + JSON.stringify(await focusInfo()));
+  const keyAt = Date.now();
   await firefox.pressKey("Ctrl+Shift+L");
-  const report = async () => {
-    process.stderr.write("\nARC-109 after key: " + JSON.stringify(await focusInfo()));
-    process.stderr.write("\nARC-109 background: " + JSON.stringify(await sidebar.evaluate(`browser.runtime.getBackgroundPage().then((bg) => bg.__diag)`)));
-    process.stderr.write("\nARC-109 popup: " + JSON.stringify(await popup()) + "\n");
-  };
   try {
     // A popup can take over a second to load and show on a busy machine.
     await expect.poll(popup, { timeout: 5000 }).toEqual({ url: expect.stringMatching(/\/popup\.html$/), state: "open" });
   } finally {
-    await report();
+    const background = await sidebar.evaluate<string[]>(`browser.runtime.getBackgroundPage().then((bg) => bg.__diag)`);
+    const chrome = await firefox.runPrivileged<string[]>(`Services.wm.getMostRecentWindow("navigator:browser").__arc109`);
+    const lines = [...background, ...chrome, keyAt + " test key pressed"].sort();
+    process.stderr.write("\nARC-109 events:\n" + lines.map((line) => "ARC-109 " + line).join("\n") + "\nARC-109 popup: " + JSON.stringify(await popup()) + "\n");
   }
   await focusPopup();
   await expect.poll(bar, { timeout: 5000 }).toMatchObject({ fieldFocused: true });
