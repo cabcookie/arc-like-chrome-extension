@@ -17,7 +17,7 @@ const browser = vi.hoisted(() => ({
     onAttached: { addListener: vi.fn() },
     onRemoved: { addListener: vi.fn() },
   },
-  windows: { update: vi.fn() },
+  windows: { update: vi.fn(), getLastFocused: vi.fn() },
 }));
 
 vi.mock("wxt/browser", () => ({ browser }));
@@ -194,5 +194,28 @@ describe("the Firefox adapter's open tabs", () => {
     await tabList.activate(7);
 
     expect(browser.tabs.update).toHaveBeenCalledWith(7, { active: true });
+  });
+
+  it("gives the active tab of the last focused window as the current tab", async () => {
+    browser.windows.getLastFocused.mockResolvedValue({
+      focused: true,
+      incognito: false,
+      tabs: [{ ...firefoxTab, id: 6, active: false }, firefoxTab],
+    });
+
+    await expect(tabList.current()).resolves.toEqual(openTab);
+    expect(browser.windows.getLastFocused).toHaveBeenCalledWith({ populate: true });
+  });
+
+  it("gives no current tab in a private window, where no Space's tab opens", async () => {
+    browser.windows.getLastFocused.mockResolvedValue({ focused: true, incognito: true, tabs: [firefoxTab] });
+
+    await expect(tabList.current()).resolves.toBeUndefined();
+  });
+
+  it("gives no current tab when Firefox has no window", async () => {
+    browser.windows.getLastFocused.mockRejectedValue(new Error("No window"));
+
+    await expect(tabList.current()).resolves.toBeUndefined();
   });
 });
