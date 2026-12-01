@@ -33,7 +33,7 @@ CI runs the Firefox tests twice: in the `gates` job against a pinned Firefox rel
 
 Put the test in `tests/firefox/`, in a file whose name ends in `.firefox.test.ts`. A file with any other name runs with the unit tests, where no Firefox is started.
 
-The harness is `tests/firefox/harness.ts`. `startFirefox()` returns a `Firefox` with these calls:
+The harness is `tests/firefox/harness.ts`. `startFirefox()` returns a `Firefox` with these calls. `startFirefox({ preferences })` starts the profile with a test's own preferences besides the harness's, such as `{ "extensions.background.idle.timeout": 1000 }`.
 
 | Call | What it does |
 | --- | --- |
@@ -49,6 +49,9 @@ The harness is `tests/firefox/harness.ts`. `startFirefox()` returns a `Firefox` 
 | `runPrivileged(expression)` | Runs a JavaScript expression with the browser's own privileges (Firefox's `Services`, `ChromeUtils`) and returns its value, for set-up the extension cannot do itself, such as a local search engine as the default one (`search.firefox.test.ts`). |
 | `reloadExtension()` | Reloads the extension, as an update does while Firefox runs on, and resolves once the new core answers. It compares the background script's `performance.timeOrigin` before and after, and fails when the background script did not start again, so a test of what the core does after a restart cannot pass without one. Firefox closes the extension's pages, so open the sidebar page again afterwards. |
 | `suspendBackground()` | Suspends the background script as Firefox does once it has been idle (an event page), and resolves once a new core answers. `storage.session` and the extension's pages stay, as after a real suspend. It fails, as `reloadExtension()` does, when the background script did not start again. |
+| `waitForSuspend({ timeoutMs })` | Closes the extension page the harness opened for `sendToCore()`, and resolves once Firefox itself has suspended the idle background script, as it does after the idle timeout. Start Firefox with `extensions.background.idle.timeout` set low (`startFirefox({ preferences })`), and close the extension pages the test opened, since an open sidebar page keeps the background script awake. Fails when the background script still runs after `timeoutMs` (10 s unless given) (`idle-wake.firefox.test.ts`). |
+| `backgroundState()` | The state Firefox gives the background script: `"starting"`, `"running"`, `"suspending"` or `"stopped"`. |
+| `log` | What Firefox has written to its error output so far, such as the errors its own scripts report (`JavaScript error: …`). It stays readable after `quit()`. |
 | `quit({ shortcut, timeoutMs })` | Quits Firefox as the user does: with `Services.startup.quit`, or with Ctrl+Q when `shortcut` is `true`. Resolves once the process has exited, with its exit `code`, the `signal` that ended it, and the `crashReports` Firefox's crash reporter left in the profile. A Firefox that has not exited within `timeoutMs` (30 s unless given) hangs on quit: the harness stops it with SIGABRT, so the crash reporter records where it hung, and reports `hungFor`. `checkCleanExit()` in `tests/firefox/quit.ts` fails unless Firefox exited in time with code 0, no signal and no report (`quit.firefox.test.ts`). The harness starts Firefox with the crash reporter on, sending nothing. Call `close()` afterwards, which deletes the profile. |
 | `close()` | Stops Firefox and deletes the profile. |
 
