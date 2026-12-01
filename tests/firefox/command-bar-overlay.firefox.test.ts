@@ -24,7 +24,8 @@ beforeAll(async () => {
     response.setHeader("Content-Type", "text/html");
     response.end(
       `<!doctype html><html><head><title>${request.url}</title></head><body>` +
-        `<input id="field"><button id="button" style="width: 100%; height: 400px">Button</button>` +
+        // The button lies left of the bar's iframe, under the dimmed page only.
+        `<input id="field"><button id="button" style="position: fixed; left: 0; top: 200px; width: 120px; height: 120px">Button</button>` +
         `<script>window.clicks = 0; document.getElementById("button").addEventListener("click", () => window.clicks++);</script>` +
         `</body></html>`,
     );
@@ -50,14 +51,15 @@ afterAll(async () => {
 const addressBarFocused = () =>
   firefox.runPrivileged<boolean>(`Services.wm.getMostRecentWindow("navigator:browser").gURLBar.focused`);
 
-/** The overlay's bar page, read from the extension's own sidebar page in its tab. */
-const overlayBar = () =>
-  sidebar.evaluate<{ typed: string; fieldFocused: boolean } | null>(`(() => {
-    const view = browser.extension.getViews().find((v) => v.location.pathname === "/overlay.html");
-    if (!view) return null;
-    const field = view.document.querySelector("input");
-    return { typed: field?.value ?? "", fieldFocused: field !== null && view.document.hasFocus() && view.document.activeElement === field };
+/** What the overlay's bar page in the page shows, or null with no overlay. */
+async function overlayBar(page: Page): Promise<{ typed: string; fieldFocused: boolean } | null> {
+  const frame = await page.frame("/overlay.html");
+  if (!frame) return null;
+  return frame.evaluate(`(() => {
+    const field = document.querySelector("input");
+    return { typed: field?.value ?? "", fieldFocused: field !== null && document.hasFocus() && document.activeElement === field };
   })()`);
+}
 
 /** Opens the page in the Space and gives its field the keyboard, as a click into it does. */
 async function pageWithField(path: string): Promise<Page> {
@@ -86,23 +88,23 @@ it("with the command bar on, Ctrl+L in a web page shows the bar over it, and Esc
   await firefox.pressKey("Ctrl+L");
 
   await expect.poll(() => shown(page), { timeout: 5000 }).toBe(true);
-  await expect.poll(overlayBar, { timeout: 5000 }).toMatchObject({ fieldFocused: true });
+  await expect.poll(() => overlayBar(page), { timeout: 5000 }).toMatchObject({ fieldFocused: true });
   expect(await addressBarFocused()).toBe(false);
   for (const letter of "ZEB") await firefox.pressKey(letter);
-  await expect.poll(overlayBar).toEqual({ typed: "ZEB", fieldFocused: true });
+  await expect.poll(() => overlayBar(page)).toEqual({ typed: "ZEB", fieldFocused: true });
   expect(await page.evaluate(`document.getElementById("field").value`)).toBe("");
 
   await firefox.pressKey("Escape");
 
   await expect.poll(() => shown(page)).toBe(false);
-  expect(await overlayBar()).toBeNull();
+  expect(await overlayBar(page)).toBeNull();
   expect(await page.evaluate(`document.hasFocus() && document.activeElement.id`)).toBe("field");
   await firefox.pressKey("A");
-  await expect.poll(() => page.evaluate(`document.getElementById("field").value`)).toBe("a");
+  await expect.poll(() => page.evaluate(`document.getElementById("field").value`)).toBe("A");
 
   // The bar forgets what was typed.
   await firefox.pressKey("Ctrl+L");
-  await expect.poll(overlayBar, { timeout: 5000 }).toEqual({ typed: "", fieldFocused: true });
+  await expect.poll(() => overlayBar(page), { timeout: 5000 }).toEqual({ typed: "", fieldFocused: true });
   await firefox.pressKey("Escape");
   await expect.poll(() => shown(page)).toBe(false);
   await page.close();
@@ -111,7 +113,7 @@ it("with the command bar on, Ctrl+L in a web page shows the bar over it, and Esc
 it("closes the bar on a click on the dimmed page, and the click does not reach the page", async () => {
   const page = await pageWithField("/click");
   await firefox.pressKey("Ctrl+L");
-  await expect.poll(overlayBar, { timeout: 5000 }).toMatchObject({ fieldFocused: true });
+  await expect.poll(() => overlayBar(page), { timeout: 5000 }).toMatchObject({ fieldFocused: true });
 
   await page.click("#button");
 
