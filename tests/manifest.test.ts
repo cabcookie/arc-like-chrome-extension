@@ -99,6 +99,24 @@ describe("the Firefox build", () => {
     });
   });
 
+  it("declares the command that opens the command bar, on ⌘⇧L (Ctrl+Shift+L on Windows and Linux) (ARC-91, choice 28)", () => {
+    const commands = manifest.commands as Record<string, unknown> | undefined;
+    // In a manifest, Ctrl is the Command key on macOS.
+    expect(commands?.["open-command-bar"]).toEqual({
+      description: "Open the command bar",
+      suggested_key: { default: "Ctrl+Shift+L" },
+    });
+  });
+
+  it("shows the command bar as the popup of its toolbar button, which sits in the navbar (ARC-91, choice 30)", () => {
+    const action = manifest.action as { default_popup?: string; default_area?: string; default_title?: string };
+    expect(action).toMatchObject({ default_area: "navbar", default_title: "Command bar" });
+    expect(action.default_popup).toBeTruthy();
+    const page = readFileSync(join(outputDir, action.default_popup as string), "utf8");
+    expect(page).toContain("<title>Command bar</title>");
+    expect(page).toMatch(/<script[^>]+type="module"/);
+  });
+
   it("runs a background script", () => {
     expect(manifest.background).toMatchObject({
       scripts: [expect.stringMatching(/background\.js$/)],
