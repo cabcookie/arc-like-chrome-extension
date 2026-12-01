@@ -72,3 +72,20 @@ it("opens an Option+clicked link in a second window in the Space's container whi
   expect(await windows()).toHaveLength(before + 1);
   expect(await page.evaluate("location.pathname")).toBe("/on");
 });
+
+it("keeps the pair when Firefox suspends the background script and starts it again", async () => {
+  await firefox.sendToCore({ type: "setExperimental", on: true });
+  const page = await firefox.openTabIn(`${origin}/suspend`, containerId);
+  const linked = async () => (await windows()).flatMap((w) => w.tabs).filter((t) => t.url === `${origin}/linked`).length;
+  const before = await linked();
+  await page.click("#link", { alt: true });
+  await expect.poll(linked).toBe(before + 1);
+  const paired = (await windows()).map((w) => w.id);
+
+  await firefox.suspendBackground();
+  await page.click("#link", { alt: true });
+
+  // The link opens in the pair's other window: no new window.
+  await expect.poll(linked).toBe(before + 2);
+  expect((await windows()).map((w) => w.id)).toEqual(paired);
+});

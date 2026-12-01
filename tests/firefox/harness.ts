@@ -181,6 +181,13 @@ export interface Firefox {
    * not start again. Firefox closes the extension's pages.
    */
   reloadExtension(): Promise<void>;
+  /**
+   * Suspends the background script the way Firefox does once it has been
+   * idle, and resolves once a new core answers. storage.session stays, and
+   * the extension's pages stay open. Fails when the background script did not
+   * start again.
+   */
+  suspendBackground(): Promise<void>;
   /** Ends the session, stops Firefox and removes the profile. */
   close(): Promise<void>;
 }
@@ -385,6 +392,19 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
         }
       }
       checkRestarted(before, await (await messenger!).evaluate<number>(BACKGROUND_START));
+    },
+    async suspendBackground() {
+      messenger ??= openPage(extensionUrl("sidepanel.html"));
+      const before = await (await messenger).evaluate<number>(BACKGROUND_START);
+      // What Firefox's idle timer calls, without the checks that keep a busy page running.
+      await privileged(`(async () => {
+        const { ExtensionParent } = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs");
+        const extension = ExtensionParent.GlobalManager.getExtension(${JSON.stringify(EXTENSION_ID)});
+        await extension.terminateBackground({ ignoreDevToolsAttached: true, disableResetIdleForTest: true });
+        return extension.backgroundState;
+      })()`);
+      await sendToCore({ type: "getState" });
+      checkRestarted(before, await (await messenger).evaluate<number>(BACKGROUND_START));
     },
     close,
   };
