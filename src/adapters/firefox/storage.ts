@@ -15,4 +15,8 @@ export class FirefoxStorage implements StorageAdapter {
   async set(key: string, value: unknown): Promise<void> {
     await firefox.storage[this.area].set({ [key]: value });
   }
+
+  async remove(key: string): Promise<void> {
+    await firefox.storage[this.area].remove(key);
+  }
 }
