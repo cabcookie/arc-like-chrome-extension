@@ -96,7 +96,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     ownTitle: (tabId) => pinned.ownTitle(tabId),
     recording: () => experimental.isOn(COMMAND_BAR_FEATURE),
   });
-  const commandBar = { spaces, pinned, temporaryTabs, visited, search: adapter.search };
+  const commandBar = { spaces, pinned, temporaryTabs, visited, favicons, search: adapter.search };
   const pairsShown = () => experimental.isOn(SPLIT_PAIRS_FEATURE);
   const parts = { spaces, pinned, temporaryTabs, folders, favicons, pairsShown };
   const ready = spaces
