@@ -1,0 +1,30 @@
+{
+  "file": "browse-like-with-arc-settings",
+  "format": 1,
+  "version": "0.2.0",
+  "channel": "stable",
+  "settings": { "adoptTabs": false },
+  "cleanUp": "24h",
+  "experimental": true,
+  "activeSpaceId": "space-work",
+  "spaces": [
+    {
+      "id": "space-home",
+      "name": "Home",
+      "color": "green",
+      "order": 1,
+      "containerId": "firefox-container-7",
+      "folderId": "folder-home"
+    },
+    {
+      "id": "space-work",
+      "name": "Work",
+      "color": "purple",
+      "order": 0,
+      "containerId": "firefox-container-3",
+      "folderId": "folder-work"
+    }
+  ],
+  "collapsedFolders": ["folder-archive"],
+  "shortcuts": { "switch-space-1": "Alt+1", "copy-url": "" }
+}

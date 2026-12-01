@@ -3,6 +3,7 @@
 // Every browser call goes through the adapter.
 
 import type { BookmarkNode, BrowserAdapter, SpaceColor } from "../adapter";
+import { firstFreeColor } from "./colors";
 import { readLayout, writeLayout, type Space, type StoredSpaces } from "./stored";
 
 export const ROOT_FOLDER_TITLE = "Spaces";
@@ -18,7 +19,7 @@ export interface SpaceObserver {
   deleting(space: Space): Promise<void>;
 }
 
-/** The Space the core creates when there is none, as the owner chose in ARC-24. */
+/** The Space the core creates when there is none and "Spaces" holds no folder, as the owner chose in ARC-24. */
 export const FIRST_SPACE = { name: "Personal", color: "blue" } as const;
 
 export class Spaces {
@@ -43,9 +44,19 @@ export class Spaces {
     await this.save();
   }
 
-  /** Creates the first Space when there is none, so the sidebar always has one to show. */
+  /**
+   * When no Space is stored, as after an install, makes a Space of each folder
+   * directly in "Spaces", in their order, with the folder's name, the first
+   * colour no other Space uses and a new container; it changes no bookmark
+   * (choice 56, ARC-112). When "Spaces" holds no folder, it creates "Personal",
+   * so the sidebar always has a Space to show.
+   */
   async ensureOne(): Promise<void> {
-    if (this.state().spaces.length === 0) await this.create({ ...FIRST_SPACE });
+    if (this.state().spaces.length > 0) return;
+    const root = await this.adapter.bookmarks.subTree(this.rootId());
+    const folders = (root?.children ?? []).filter((node) => node.kind === "folder");
+    for (const folder of folders) await this.adoptFolder(folder);
+    if (folders.length === 0) await this.create({ ...FIRST_SPACE });
   }
 
   /** Registers an observer, which every switch and deletion awaits. */
@@ -89,6 +100,19 @@ export class Spaces {
     layout.activeSpaceId ??= space.id;
     await this.save();
     return { ...space };
+  }
+
+  /** Makes a Space of a folder that already exists, with a new container. */
+  private async adoptFolder(folder: BookmarkNode): Promise<void> {
+    const layout = this.state();
+    const { title: name, id: folderId } = folder;
+    const color = firstFreeColor(layout.spaces.map((s) => s.color));
+    const containerId = await this.adapter.containers.create(name, color, SPACE_CONTAINER_ICON);
+    const order = layout.spaces.length;
+    const space: Space = { id: crypto.randomUUID(), name, color, order, containerId, folderId };
+    layout.spaces.push(space);
+    layout.activeSpaceId ??= space.id;
+    await this.save();
   }
 
   /** Renames the Space, its container and its folder together. */
@@ -167,6 +191,21 @@ export class Spaces {
     }
     layout.spaces = layout.spaces.filter((s) => s.id !== id);
     await this.save();
+  }
+
+  /**
+   * Replaces every Space with these, in their order, and makes one of them
+   * active, as an import of a settings file does (ARC-114). Their folders and
+   * containers must exist; the observers then show the active Space's tabs.
+   */
+  replaceLayout(spaces: Space[], activeSpaceId: string): Promise<void> {
+    return this.changing(async () => {
+      const layout = this.state();
+      layout.spaces = spaces.map((space) => ({ ...space }));
+      layout.activeSpaceId = activeSpaceId;
+      await this.save();
+      await this.activated({ ...this.find(activeSpaceId) });
+    });
   }
 
   /** How many pinned entries the Space's folder holds, counting its folders. */

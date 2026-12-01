@@ -68,6 +68,16 @@ export class Page {
       const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
       return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
     })()`);
+    await this.clickAt(at.x, at.y, { alt });
+  }
+
+  /**
+   * Clicks at a point of the tab's viewport, in CSS pixels, as click() does,
+   * for a target no selector in this page reaches, such as the page that
+   * about:addons shows inside its own (tests/firefox/addons.ts).
+   */
+  async clickAt(x: number, y: number, { alt = false } = {}): Promise<void> {
+    const at = { x: Math.round(x), y: Math.round(y) };
     const ALT = "\uE00A";
     await this.bidi.send("input.performActions", {
       context: this.context,
@@ -209,6 +219,13 @@ export interface Firefox {
    * not start again. Firefox closes the extension's pages.
    */
   reloadExtension(): Promise<void>;
+  /**
+   * Removes the extension, as the user does in Extensions and Themes, so
+   * Firefox deletes its storage.local; runs `meanwhile`, such as a change to
+   * the bookmarks with no extension to see it; installs the same build again,
+   * and resolves once its core answers.
+   */
+  reinstallExtension(meanwhile?: () => Promise<void>): Promise<void>;
   /**
    * Suspends the background script the way Firefox does once it has been
    * idle, and resolves once a new core answers. storage.session stays, and
@@ -375,6 +392,20 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     return page.evaluate(`browser.runtime.sendMessage(${JSON.stringify(message)})`);
   };
 
+  /** Resolves once a core answers, after the extension started again. */
+  const untilCoreAnswers = async () => {
+    for (let tries = 0; ; tries++) {
+      try {
+        await sendToCore({ type: "getState" });
+        return;
+      } catch (error) {
+        messenger = undefined;
+        if (tries >= 50) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
+  };
+
   const api: Firefox = {
     profile,
     get running() {
@@ -457,17 +488,17 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
       // The page goes away with the extension, so the call never answers.
       await page.evaluate("(setTimeout(() => browser.runtime.reload()), true)");
       await page.closed();
-      for (let tries = 0; ; tries++) {
-        try {
-          await sendToCore({ type: "getState" });
-          break;
-        } catch (error) {
-          messenger = undefined;
-          if (tries >= 50) throw error;
-          await new Promise((resolve) => setTimeout(resolve, 100));
-        }
-      }
+      await untilCoreAnswers();
       checkRestarted(before, await (await messenger!).evaluate<number>(BACKGROUND_START));
+    },
+    async reinstallExtension(meanwhile) {
+      const page = await messenger;
+      messenger = undefined;
+      await session.send("webExtension.uninstall", { extension: EXTENSION_ID });
+      await page?.closed();
+      await meanwhile?.();
+      await session.send("webExtension.install", { extensionData: { type: "path", path: extension } });
+      await untilCoreAnswers();
     },
     async suspendBackground() {
       messenger ??= openPage(extensionUrl("sidepanel.html"));

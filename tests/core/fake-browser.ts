@@ -6,6 +6,7 @@ import type {
   BookmarkNode,
   BrowserAdapter,
   CommandAdapter,
+  CommandShortcut,
   ContainerAdapter,
   LifecycleAdapter,
   MessageHandler,
@@ -98,6 +99,17 @@ export class FakeBrowser {
   /** Every image the extension asked to scale down, oldest first. */
   scaledDown: { url: string; size: number }[] = [];
   separators = new Set<string>();
+  /** The version and channel of this build of the extension. */
+  build = { version: "0.2.0", channel: "development" };
+  /**
+   * Each command's key as the user set it in Manage Extension Shortcuts, and
+   * the key the manifest suggests for this platform; an empty key is none.
+   */
+  shortcuts = new Map<string, { shortcut: string; suggested: string }>([
+    ...Array.from({ length: 9 }, (_, i) => [`switch-space-${i + 1}`, { shortcut: `Ctrl+${i + 1}`, suggested: `Ctrl+${i + 1}` }] as const),
+    ["copy-url", { shortcut: "Alt+Shift+C", suggested: "Alt+Shift+C" }],
+    ["open-command-bar", { shortcut: "Ctrl+Shift+L", suggested: "Ctrl+Shift+L" }],
+  ]);
   /** Each node's place among its siblings: they are listed by it. */
   private positions = new Map<string, number>();
   private nextId = 1;
@@ -364,6 +376,20 @@ class FakeCommands implements CommandAdapter {
   onCommand(listener: (name: string) => Promise<void> | void): void {
     this.browser.commandListeners.push(listener);
   }
+
+  async shortcuts(): Promise<CommandShortcut[]> {
+    return [...this.browser.shortcuts].map(([name, { shortcut, suggested }]) => ({
+      name,
+      shortcut,
+      changed: shortcut !== suggested,
+    }));
+  }
+
+  async setShortcut(name: string, shortcut: string): Promise<void> {
+    const command = this.browser.shortcuts.get(name);
+    if (!command) throw new Error(`No command ${name}`);
+    command.shortcut = shortcut;
+  }
 }
 
 class FakePages implements PageAdapter {
@@ -474,6 +500,9 @@ export class FakeAdapter implements BrowserAdapter {
   readonly splitPairs: FakeSplitPairs;
   readonly visits: VisitAdapter;
   readonly commandBar: FakeCommandBarAdapter;
+  get build() {
+    return { ...this.browser.build };
+  }
   readonly images = {
     scaleDown: async (url: string, size: number): Promise<string | undefined> => {
       this.browser.scaledDown.push({ url, size });
