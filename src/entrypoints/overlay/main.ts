@@ -6,7 +6,7 @@
 import { mount } from "svelte";
 import { closeOverlay, FirefoxCommandBarChannel } from "../../adapters/firefox/command-bar-page";
 import CommandBar from "../../command-bar/CommandBar.svelte";
-import { isCommandKey } from "../../core/command-bar/command-key";
+import { commandBarKeys } from "../../adapters/firefox/command-key";
 import "../../command-bar/command-bar.css";
 import "./overlay.css";
 
@@ -25,11 +25,13 @@ document.addEventListener("click", (event) => {
   if (event.target instanceof Element && !event.target.closest(".bar")) close();
 });
 
-// ⌘L in the bar keeps the keyboard in the bar, as in the page under it.
+// ⌘L and the command bar's own key in the bar keep the keyboard in the bar,
+// as in the page under it, and open no popup over it.
+const isBarKey = commandBarKeys();
 window.addEventListener(
   "keydown",
   (event) => {
-    if (isCommandKey(event, mac)) event.preventDefault();
+    if (isBarKey(event)) event.preventDefault();
   },
   true,
 );

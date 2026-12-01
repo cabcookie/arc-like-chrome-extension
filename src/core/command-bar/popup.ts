@@ -1,9 +1,12 @@
 // The command bar's key and the toolbar button in the core (ARC-91, choice
 // 30): the button's tooltip names the key the user set, as the design's words
 // say: "Command bar (⌘⇧L)" on a Mac, "Command bar (Ctrl+Shift+L)" elsewhere.
-// Where the key opens the bar is `open.ts`'s.
+// The key is also stored for the script in web pages, which takes it there
+// (ARC-94). Where the key opens the bar is `open.ts`'s.
 
+import type { StorageAdapter } from "../adapter";
 import type { CommandBarAdapter } from "./adapter";
+import { COMMAND_BAR_KEY, type StoredCommandBarKey } from "./command-key";
 
 /** The command's name in the manifest; Firefox's Manage Extension Shortcuts lists it. */
 export const COMMAND_BAR_COMMAND = "open-command-bar";
@@ -23,15 +26,22 @@ export function keyLabel(shortcut: string, mac: boolean): string {
     .join("");
 }
 
-/** Keeps the toolbar button's tooltip naming the key, now and whenever the user changes it. */
-export function nameKeyInTooltip(adapter: CommandBarAdapter): void {
+/**
+ * Keeps the toolbar button's tooltip naming the key, and the key stored for
+ * the script in pages, now and whenever the user changes it.
+ */
+export function followCommandBarKey(adapter: CommandBarAdapter, storage: StorageAdapter): void {
   const update = async () => {
     const [shortcut, mac] = await Promise.all([adapter.shortcut(), adapter.mac()]);
-    await adapter.setTooltip(shortcut ? `${TOOLTIP} (${keyLabel(shortcut, mac)})` : TOOLTIP);
+    const stored: StoredCommandBarKey = shortcut ? { version: 1, shortcut } : { version: 1 };
+    await Promise.all([
+      adapter.setTooltip(shortcut ? `${TOOLTIP} (${keyLabel(shortcut, mac)})` : TOOLTIP),
+      storage.set(COMMAND_BAR_KEY, stored),
+    ]);
   };
   const run = () =>
     void update().catch((error: unknown) => {
-      console.error("Browse-like-with-Arc: the toolbar button's tooltip could not name the key", error);
+      console.error("Browse-like-with-Arc: the command bar's key could not be followed", error);
     });
   adapter.onShortcutChange(run);
   run();

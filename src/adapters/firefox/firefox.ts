@@ -90,8 +90,7 @@ export interface Firefox {
     inIncognitoContext: boolean;
   };
   commands: {
-    /** Fires with the command's name and the active tab of the window its key was pressed in. */
-    onCommand: Event<(name: string, tab?: FirefoxTab) => void>;
+    onCommand: Event<(name: string) => void>;
     /** Every command with the key the user set; the shortcut is empty when the user removed it. */
     getAll(): Promise<{ name?: string; shortcut?: string }[]>;
     onChanged: Event<(change: { name: string; newShortcut: string; oldShortcut: string }) => void>;
@@ -177,6 +176,8 @@ export interface Firefox {
     getLastFocused(details: { populate: boolean }): Promise<FirefoxWindow>;
   };
   storage: {
+    /** Fires for every change of a stored value, with the area's name. */
+    onChanged: Event<(changes: Record<string, { newValue?: unknown }>, area: string) => void>;
     local: StorageArea;
     session: StorageArea;
   };

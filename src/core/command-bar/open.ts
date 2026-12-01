@@ -1,9 +1,9 @@
 // Where the command bar opens (ARC-94, choices 28 and 30): over the web page
-// the key was pressed in, as an overlay, and as the toolbar button's popup
-// where the overlay cannot run: on Firefox's own pages and the extension's,
-// where the page refuses it, and where its field does not get the keyboard,
-// as when Firefox's address bar has it. Nothing opens while the flag
-// "command-bar" is off.
+// whose script took the key, as an overlay, and as the toolbar button's popup
+// where the overlay cannot run: where no such page has the keyboard (Firefox's
+// address bar, its own pages, the sidebar), where the page refuses the
+// overlay, and where its field does not get the keyboard. Nothing opens while
+// the flag "command-bar" is off.
 
 import { COMMAND_BAR_FEATURE } from "../experimental/features";
 import type { ExperimentalFlags } from "../experimental/flags";
@@ -15,9 +15,10 @@ export function overlayMayRun(url: string | undefined): boolean {
 }
 
 /**
- * Opens the command bar for a key pressed in the tab, or where no tab is
- * active. Where no overlay can run, the popup opens before anything waits:
- * Firefox ESR 140 opens it only while it handles the key press.
+ * Opens the command bar for a key the script took in a page of the tab, or,
+ * with no tab, for the key's command. Where no overlay can run, the popup
+ * opens before anything waits: Firefox ESR 140 opens it only while it
+ * handles the key press.
  */
 export async function openCommandBar(
   adapter: CommandBarAdapter,
