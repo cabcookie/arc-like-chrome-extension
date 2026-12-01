@@ -10,4 +10,12 @@ export interface ExperimentalFeature {
   description: string;
 }
 
-export const EXPERIMENTAL_FEATURES: readonly ExperimentalFeature[] = [];
+/** The command bar's feature id (ARC-79): the core records visited pages only while it is on. */
+export const COMMAND_BAR_FEATURE = "command-bar";
+
+export const EXPERIMENTAL_FEATURES: readonly ExperimentalFeature[] = [
+  {
+    id: COMMAND_BAR_FEATURE,
+    description: "Search the active Space's pinned tabs, open tabs and visited pages from a command bar.",
+  },
+];

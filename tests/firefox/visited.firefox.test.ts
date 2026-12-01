@@ -6,7 +6,8 @@ import { startFirefox, type Firefox } from "./harness";
 // Requirement 10 (ARC-79): the core keeps each Space's list of visited pages
 // from the tabs it sees. A page a real tab in a Space's container loads is
 // found by the command bar's search once its tab is closed, and only in that
-// Space. The pages come from a local server, so the test makes no outside call.
+// Space. Pages are recorded only while the experimental command bar is on.
+// The pages come from a local server, so the test makes no outside call.
 let firefox: Firefox;
 let server: Server;
 
@@ -29,6 +30,7 @@ const origin = () => `http://127.0.0.1:${(server.address() as AddressInfo).port}
 type Space = { id: string; containerId: string };
 
 it("records a page a tab in the Space's container loaded, and finds it in that Space only", async () => {
+  await firefox.sendToCore({ type: "setExperimental", on: true });
   const work = (await firefox.sendToCore({ type: "createSpace", name: "Work", color: "blue" })) as Space;
   const home = (await firefox.sendToCore({ type: "createSpace", name: "Home", color: "green" })) as Space;
   await firefox.switchToEmptySpace(work);

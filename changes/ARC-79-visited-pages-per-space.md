@@ -2,4 +2,4 @@
 type: added
 ---
 
-Each Space keeps its own list of the web pages visited in it, for the command bar that comes next. The list stays on your device, is deleted with its Space, and Firefox's history is never read.
+The experimental features now list the coming command bar. While experimental features are on, each Space keeps its own list of the web pages visited in it, on your device only. Firefox's history is never read.

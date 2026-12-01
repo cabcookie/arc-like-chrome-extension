@@ -3,6 +3,7 @@
 
 import type { BrowserAdapter } from "./adapter";
 import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
+import { COMMAND_BAR_FEATURE } from "./experimental/features";
 import { ExperimentalFlags } from "./experimental/flags";
 import {
   isExperimentalFeaturesRequest,
@@ -70,12 +71,13 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
+  const experimental = new ExperimentalFlags(adapter.storage);
   const visited = new VisitedPages(adapter, spaces, {
     shownName: (tabId) => pinned.shownName(tabId),
     ownTitle: (tabId) => pinned.ownTitle(tabId),
+    recording: () => experimental.isOn(COMMAND_BAR_FEATURE),
   });
   const commandBar = { spaces, pinned, temporaryTabs, visited, search: adapter.search };
-  const experimental = new ExperimentalFlags(adapter.storage);
   const parts = { spaces, pinned, temporaryTabs, folders, favicons };
   const ready = spaces
     .start()
@@ -88,8 +90,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         folders.start(),
         tabVisibility.start(),
         favicons.start(),
-        visited.start(),
-        experimental.start(),
+        // Visits that came before the start are recorded once the switch is read.
+        experimental.start().then(() => visited.start()),
       ]),
     );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));

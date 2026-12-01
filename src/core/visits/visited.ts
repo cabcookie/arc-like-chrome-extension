@@ -3,7 +3,9 @@
 // URL, newest last. The extension keeps the list itself from the tabs it sees
 // and never reads the browser's history. Each Space has its own key in
 // storage.local, "visited:<Space id>", written whole after a change; a burst
-// of visits is written once.
+// of visits is written once. Visits are recorded only while the experimental
+// command bar is on, until the bar and its "Forget visited pages" ship; a list
+// stays stored while it is off.
 
 import type { BrowserAdapter } from "../adapter";
 import type { Spaces } from "../spaces/spaces";
@@ -119,6 +121,7 @@ export class VisitedPages {
   }
 
   private record(visit: PageVisit, time: number): void {
+    if (this.options.recording?.() === false) return;
     if (visit.private || !WEB.test(visit.url) || visit.containerId === undefined) return;
     const space = this.spaces.list().find((s) => s.containerId === visit.containerId);
     if (!space) return;
