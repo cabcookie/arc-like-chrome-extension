@@ -57,6 +57,35 @@ describe("the Firefox adapter's visits", () => {
   });
 });
 
+describe("the Firefox adapter's favicon changes (ARC-101)", () => {
+  it("reports a tab's new favicon with the address and container it shows, and listens for favicon changes only", () => {
+    const { visits } = new FirefoxAdapter();
+    const heard = vi.fn();
+    visits.onFavicon(heard);
+    const [listener, filter] = browser.tabs.onUpdated.addListener.mock.calls[0]! as [
+      (...args: unknown[]) => void,
+      unknown,
+    ];
+    expect(filter).toEqual({ properties: ["favIconUrl"] });
+
+    listener(7, { favIconUrl: "data:image/png;base64,SUNPTg==" }, { ...tab, favIconUrl: "data:image/png;base64,SUNPTg==" });
+    listener(8, { favIconUrl: undefined }, { ...tab, id: 8 });
+    listener(9, { favIconUrl: "data:image/png;base64,SUNPTg==" }, { ...tab, id: 9, url: undefined });
+
+    expect(heard.mock.calls).toEqual([
+      [
+        {
+          tabId: 7,
+          containerId: "firefox-container-4",
+          url: "https://example.com/",
+          private: false,
+          favIconUrl: "data:image/png;base64,SUNPTg==",
+        },
+      ],
+    ]);
+  });
+});
+
 describe("the Firefox adapter's storage", () => {
   it("removes a key from storage.local", async () => {
     const { storage } = new FirefoxAdapter();
