@@ -2,6 +2,7 @@
 // Each browser gets one implementation in src/adapters/; the core sees only
 // this interface, so a Chrome port swaps the adapter and keeps the core.
 
+import type { CommandBarAdapter } from "./command-bar/adapter";
 import type { CopyUrlAdapter } from "./copy-url/adapter";
 import type { SplitPairAdapter } from "./split-pair/adapter";
 import type { TabListAdapter, TabVisibilityAdapter } from "./tabs/adapter";
@@ -217,6 +218,8 @@ export interface SearchAdapter {
    * runs the search; the extension neither picks nor changes the engine.
    */
   query(tabId: number, text: string): Promise<void>;
+  /** The name of the default search engine, which the command bar's last line names; undefined when there is none. */
+  defaultEngine(): Promise<string | undefined>;
 }
 
 /**
@@ -274,4 +277,5 @@ export interface BrowserAdapter {
   readonly tabTitles: TabTitleAdapter;
   readonly splitPairs: SplitPairAdapter;
   readonly visits: VisitAdapter;
+  readonly commandBar: CommandBarAdapter;
 }

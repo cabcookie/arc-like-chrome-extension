@@ -2,6 +2,8 @@
 // script and reaches the browser only through a BrowserAdapter.
 
 import type { BrowserAdapter } from "./adapter";
+import { isCommandBarStateRequest, type CommandBarState } from "./command-bar/messages";
+import { COMMAND_BAR_COMMAND, nameKeyInTooltip, openCommandBar } from "./command-bar/popup";
 import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
 import { COMMAND_BAR_FEATURE } from "./experimental/features";
 import { ExperimentalFlags } from "./experimental/flags";
@@ -151,10 +153,12 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   adapter.splitPairs.onLinkClick((click) => ready.then(() => splitPairs.open(click)));
   adapter.onSidebarConnect((port) => broadcast.connect(port));
 
+  nameKeyInTooltip(adapter.commandBar);
   adapter.commands.onCommand((name) => {
     // The copy waits for nothing: Firefox allows the clipboard write only
     // shortly after the key press (spikes/copy-url/).
     if (name === COPY_URL_COMMAND) return copyUrl(adapter, report).then(() => undefined);
+    if (name === COMMAND_BAR_COMMAND) return ready.then(() => openCommandBar(adapter.commandBar, experimental));
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
     return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());
@@ -175,6 +179,15 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
     if (isSearchSpaceRequest(message)) {
       return ready.then(() => searchActiveSpace(commandBar, message.query, message.limit));
+    }
+    if (isCommandBarStateRequest(message)) {
+      return ready.then(
+        async (): Promise<CommandBarState> => ({
+          on: experimental.isOn(COMMAND_BAR_FEATURE),
+          space: spaces.active()?.name,
+          engine: await adapter.search.defaultEngine(),
+        }),
+      );
     }
     if (isForgetVisitedPagesRequest(message)) return ready.then(() => visited.forgetAll());
     if (isOpenSearchResultRequest(message)) return ready.then(() => openSearchTarget(commandBar, message.result));
