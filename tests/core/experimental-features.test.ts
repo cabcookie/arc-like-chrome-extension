@@ -11,4 +11,8 @@ describe("the registry of experimental features", () => {
       expect(feature.description).toMatch(/^\S[^\n]*$/);
     }
   });
+
+  it("lists the clean-up of temporary tabs (ARC-81)", () => {
+    expect(EXPERIMENTAL_FEATURES.map((feature) => feature.id)).toContain("temporary-tab-clean-up");
+  });
 });
