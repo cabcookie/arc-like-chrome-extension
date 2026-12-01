@@ -37,6 +37,7 @@ describe("the sidebar's state", () => {
       collapsed: [],
       temporary: [{ id: tab.id, title: "Example", url: "https://example.com/", favIconUrl: undefined }],
       activeTabs: [],
+      pairWindows: [],
     });
   });
 

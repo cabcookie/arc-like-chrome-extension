@@ -69,7 +69,7 @@ export class FakeBrowser {
   tabs = new FakeTabs(this);
   tabVisibility = new FakeTabVisibility(this);
   tabTitles = new FakeTabTitles(this);
-  splitPairs = new FakeSplitPairs();
+  splitPairs = new FakeSplitPairs(this);
   /** Pages tabs finished loading (ARC-79). */
   visits = new FakeVisits();
   bookmarkListeners: BookmarkListener[] = [];
@@ -431,9 +431,31 @@ export interface FakeSidebar {
 export const reportsTo = (sidebar: FakeSidebar): unknown[] =>
   sidebar.posted.filter((message) => (message as { type?: unknown }).type !== "sidebarState");
 
+/** Connects a page to the core's listener, and records what the core posts to it. */
+function fakePort(listener: (port: SidebarPort) => void): FakeSidebar {
+  const posted: unknown[] = [];
+  const disconnected: (() => void)[] = [];
+  let open = true;
+  listener({
+    post: (message) => {
+      if (!open) throw new Error("The page is closed");
+      posted.push(structuredClone(message));
+    },
+    onDisconnect: (onDisconnect) => disconnected.push(onDisconnect),
+  });
+  return {
+    posted,
+    disconnect: () => {
+      open = false;
+      for (const onDisconnect of disconnected) onDisconnect();
+    },
+  };
+}
+
 export class FakeAdapter implements BrowserAdapter {
   private handler: MessageHandler | undefined;
   private connectListener: ((port: SidebarPort) => void) | undefined;
+  private optionsListener: ((port: SidebarPort) => void) | undefined;
   readonly containers: ContainerAdapter;
   readonly bookmarks: BookmarkAdapter;
   readonly tabs: TabAdapter;
@@ -490,23 +512,17 @@ export class FakeAdapter implements BrowserAdapter {
   /** A sidebar panel opens and connects to the core. */
   connectSidebar(): FakeSidebar {
     if (!this.connectListener) throw new Error("The core listens for no sidebar");
-    const posted: unknown[] = [];
-    const disconnected: (() => void)[] = [];
-    let open = true;
-    this.connectListener({
-      post: (message) => {
-        if (!open) throw new Error("The sidebar is closed");
-        posted.push(structuredClone(message));
-      },
-      onDisconnect: (listener) => disconnected.push(listener),
-    });
-    return {
-      posted,
-      disconnect: () => {
-        open = false;
-        for (const listener of disconnected) listener();
-      },
-    };
+    return fakePort(this.connectListener);
+  }
+
+  onOptionsConnect(listener: (port: SidebarPort) => void): void {
+    this.optionsListener = listener;
+  }
+
+  /** An options page opens and connects to the core: what the core posts to it, in order (ARC-97). */
+  connectOptions(): FakeSidebar {
+    if (!this.optionsListener) throw new Error("The core listens for no options page");
+    return fakePort(this.optionsListener);
   }
 
   send(message: unknown): ReturnType<MessageHandler> {

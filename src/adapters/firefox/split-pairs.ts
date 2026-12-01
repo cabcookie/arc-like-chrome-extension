@@ -78,6 +78,20 @@ export class FirefoxSplitPairs implements SplitPairAdapter {
     await settled(firefox.windows.update(windowId, bounds));
   }
 
+  async activeTab(windowId: number): Promise<number | undefined> {
+    const [tab] = await firefox.tabs.query({ windowId, active: true }).catch(() => []);
+    return tab?.id;
+  }
+
+  async moveToNewWindow(tabId: number, bounds: ScreenArea): Promise<number> {
+    // windows.create with a tab moves it, without a reload, as a drag out of the tab strip does.
+    const window = await firefox.windows
+      .create({ tabId, ...bounds })
+      .catch(() => firefox.windows.create({ tabId }));
+    if (window.id === undefined) throw new Error("Firefox opened a window with no id");
+    return window.id;
+  }
+
   onWindowRemoved(listener: (windowId: number) => void): void {
     firefox.windows.onRemoved.addListener(listener);
   }

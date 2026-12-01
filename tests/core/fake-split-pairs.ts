@@ -1,5 +1,6 @@
 import type { LinkClick, SplitPairAdapter } from "../../src/core/split-pair/adapter";
 import type { Placement, ScreenArea } from "../../src/core/split-pair/tiling";
+import type { FakeBrowser } from "./fake-browser";
 
 /**
  * The browser's side of split pairs (ARC-85), as the fake browser plays it:
@@ -13,6 +14,8 @@ export class FakeSplitPairs implements SplitPairAdapter {
   windows: { id: number; url: string; containerId: string; bounds: ScreenArea }[] = [];
   /** Every tab the extension opened in a window it did not just create, oldest first. */
   tabs: { windowId: number; url: string; containerId: string }[] = [];
+  /** Every tab the extension moved into a new window, oldest first. */
+  moved: { tabId: number; windowId: number; bounds: ScreenArea }[] = [];
   /** Every placement the extension asked for, oldest first. */
   placed: Placement[] = [];
   /** Whether the browser refuses to place windows, as Firefox on Wayland may. */
@@ -22,6 +25,8 @@ export class FakeSplitPairs implements SplitPairAdapter {
   private nextWindowId = 100;
   private clickListeners: ((click: LinkClick) => Promise<void> | void)[] = [];
   private removedListeners: ((windowId: number) => void)[] = [];
+
+  constructor(private readonly browser: FakeBrowser) {}
 
   async watchClicks(on: boolean): Promise<void> {
     this.watching = on;
@@ -34,6 +39,24 @@ export class FakeSplitPairs implements SplitPairAdapter {
   async openWindow(url: string, containerId: string, bounds: ScreenArea): Promise<number> {
     const id = this.nextWindowId++;
     this.windows.push({ id, url, containerId, bounds });
+    // The new window's one tab, which Firefox lists with every other tab.
+    this.browser.tabs.add(url, containerId, { windowId: id });
+    return id;
+  }
+
+  async activeTab(windowId: number): Promise<number | undefined> {
+    if (this.closed.has(windowId)) return undefined;
+    const inWindow = [...this.browser.tabList.open.values()].filter((tab) => tab.windowId === windowId);
+    return (inWindow.find((tab) => tab.active) ?? inWindow.at(-1))?.id;
+  }
+
+  async moveToNewWindow(tabId: number, bounds: ScreenArea): Promise<number> {
+    const tab = this.browser.tabs.open.get(tabId);
+    if (!tab) throw new Error(`No tab ${tabId}`);
+    const id = this.nextWindowId++;
+    this.moved.push({ tabId, windowId: id, bounds });
+    this.browser.tabs.open.set(tabId, { ...tab, windowId: id });
+    Object.assign(this.browser.tabList.open.get(tabId)!, { windowId: id, index: 0, active: true });
     return id;
   }
 

@@ -20,13 +20,21 @@ export class FakeTabs {
     browser.tabList.removed.push((id) => this.forget(id));
   }
 
-  /** Opens a tab, as the user or the extension would; in a private window with `private`. */
-  add(url: string, containerId: string, { private: inPrivate = false }: { private?: boolean } = {}): Tab {
+  /**
+   * Opens a tab, as the user or the extension would; in a private window with
+   * `private`, and in the window `windowId` (1 without one).
+   */
+  add(
+    url: string,
+    containerId: string,
+    { private: inPrivate = false, windowId = 1 }: { private?: boolean; windowId?: number } = {},
+  ): Tab {
     if (containerId !== "firefox-default" && !this.browser.containers.has(containerId)) {
       throw new Error(`No container ${containerId}`);
     }
-    const listed = this.browser.tabList.add(url, containerId === "firefox-default" ? undefined : containerId);
-    const tab: Tab = { id: listed.id, windowId: 1, containerId, url };
+    const container = containerId === "firefox-default" ? undefined : containerId;
+    const listed = this.browser.tabList.add(url, container, url, windowId, windowId !== 1);
+    const tab: Tab = { id: listed.id, windowId, containerId, url };
     this.open.set(tab.id, tab);
     if (inPrivate) this.privateTabs.add(tab.id);
     return { ...tab };

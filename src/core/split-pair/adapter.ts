@@ -33,6 +33,14 @@ export interface SplitPairAdapter {
    * window stays where it is.
    */
   place(windowId: number, bounds: ScreenArea): Promise<void>;
+  /** The id of the tab the window shows, or undefined when the window is gone. */
+  activeTab(windowId: number): Promise<number | undefined>;
+  /**
+   * Moves the tab, without reloading it, into a new window at the bounds, and
+   * returns the window's id. Where the browser cannot place windows, the new
+   * window opens where the browser puts it.
+   */
+  moveToNewWindow(tabId: number, bounds: ScreenArea): Promise<number>;
   /** Registers a listener for every window that closes. */
   onWindowRemoved(listener: (windowId: number) => void): void;
   /** Whether a window with the id is open. */

@@ -150,7 +150,7 @@ export interface Firefox {
     /** Hides the tabs and resolves with the ids it hid; needs tabHide. */
     hide(tabIds: number[]): Promise<number[]>;
     show(tabIds: number[]): Promise<void>;
-    query(filter: { active?: boolean; lastFocusedWindow?: boolean }): Promise<FirefoxTab[]>;
+    query(filter: { active?: boolean; lastFocusedWindow?: boolean; windowId?: number }): Promise<FirefoxTab[]>;
     onRemoved: Event<(tabId: number, removeInfo: { windowId: number; isWindowClosing: boolean }) => void>;
     onUpdated: Event<
       (tabId: number, changeInfo: { url?: string; title?: string }, tab: FirefoxTab) => void,
@@ -158,7 +158,10 @@ export interface Firefox {
     >;
   };
   windows: {
-    create(details: { url: string; cookieStoreId: string } & Partial<WindowBounds>): Promise<{ id?: number }>;
+    /** Opens a window on a new tab of the URL, or, with `tabId`, on that tab, moved without a reload. */
+    create(
+      details: ({ url: string; cookieStoreId: string } | { tabId: number }) & Partial<WindowBounds>,
+    ): Promise<{ id?: number }>;
     update(windowId: number, changes: { focused: boolean } | { state: "normal" } | WindowBounds): Promise<unknown>;
     onRemoved: Event<(windowId: number) => void>;
     getCurrent(): Promise<{ id?: number }>;

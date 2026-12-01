@@ -7,6 +7,7 @@
 // sidebar's address field does (ARC-50).
 
 import type { SearchAdapter } from "../adapter";
+import type { Favicons } from "../pinned/favicons";
 import type { Pinned } from "../pinned/pinned";
 import type { PinnedFolder } from "../pinned/tree";
 import { addressTarget } from "../sidebar/address";
@@ -21,6 +22,7 @@ export interface CommandBarParts {
   pinned: Pinned;
   temporaryTabs: TemporaryTabs;
   visited: VisitedPages;
+  favicons: Favicons;
   search: SearchAdapter;
 }
 
@@ -29,13 +31,20 @@ const WEB = /^https?:\/\//i;
 /** A page the bar opens goes next to the tab the user is looking at (choice 33). */
 const BESIDE = { nextToCurrent: true };
 
-/** Every pinned entry below the folder, at any depth. */
-function entriesOf(folder: PinnedFolder | undefined): SearchSources["entries"] {
+/**
+ * Every pinned entry below the folder, at any depth, with the favicon the
+ * sidebar shows for it (ARC-68): its bound tab's, or the one the core kept.
+ */
+function entriesOf(folder: PinnedFolder | undefined, parts: CommandBarParts): SearchSources["entries"] {
   const entries: SearchSources["entries"] = [];
   const walk = (node: PinnedFolder) => {
     for (const child of node.children) {
       if (child.kind === "folder") walk(child);
-      else entries.push(child);
+      else {
+        const favIconUrl =
+          child.tabId === undefined ? parts.favicons.get(child.id) : parts.temporaryTabs.favicon(child.tabId);
+        entries.push(favIconUrl === undefined ? child : { ...child, favIconUrl });
+      }
     }
   };
   if (folder) walk(folder);
@@ -51,7 +60,7 @@ export async function searchActiveSpace(
   const space = parts.spaces.active();
   if (!space) return [];
   const sources: SearchSources = {
-    entries: entriesOf(await parts.pinned.tree()),
+    entries: entriesOf(await parts.pinned.tree(), parts),
     tabs: parts.temporaryTabs.list(),
     pages: parts.visited.list(space.id),
   };
