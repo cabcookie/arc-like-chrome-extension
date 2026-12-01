@@ -27,6 +27,16 @@ const create = (parentId: string, title: string, url?: string) =>
   sidebar.evaluate<{ id: string }>(`browser.bookmarks.create(${JSON.stringify({ parentId, title, ...(url && { url }) })})`);
 
 /**
+ * The ids among `ids` in the order the sidebar shows their rows. The sidebar
+ * works out a drop from the tree it shows, so a test drags only once the
+ * rows show the order it expects.
+ */
+const shownOrder = (ids: string[]) =>
+  sidebar.evaluate<string[]>(
+    `[...document.querySelectorAll("[data-id]")].map((node) => node.dataset.id).filter((id) => ${JSON.stringify(ids)}.includes(id))`,
+  );
+
+/**
  * Drags the row of `from` onto the row of `to`, `share` of the way down that
  * row, with the events Firefox fires for a drag, carrying one DataTransfer.
  */
@@ -79,13 +89,13 @@ it("drags an open entry into a collapsed folder: the bookmark moves, the tab sta
 
 it("reorders the Space's folder: a row dragged down lands after the row it is dropped below", async () => {
   const mail = (await sidebar.evaluate<{ id: string }[]>(`browser.bookmarks.search({ title: "Mail" })`))[0]!.id;
-  await expect.poll(() => sidebar.evaluate(`document.querySelectorAll("[data-id='${mail}'] > .row").length`)).toBe(1);
+  await expect.poll(() => shownOrder([projects, mail])).toEqual([projects, mail]);
 
   await dragRow(projects, mail, 0.9);
 
   await expect.poll(() => titlesIn(space.folderId)).toEqual(["Mail", "Projects"]);
 
-  await expect.poll(() => sidebar.evaluate(`document.querySelectorAll("[data-id='${projects}'] > .row").length`)).toBe(1);
+  await expect.poll(() => shownOrder([projects, mail])).toEqual([mail, projects]);
   await dragRow(projects, mail, 0.1);
 
   await expect.poll(() => titlesIn(space.folderId)).toEqual(["Projects", "Mail"]);
