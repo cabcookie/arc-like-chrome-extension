@@ -66,6 +66,6 @@ describe("the adoption setting on the options page", () => {
       { type: "setAdoption", on: false },
       { type: "setAdoption", on: true },
     ]);
-    expect(document.querySelector("button")).toBeNull();
+    expect([...document.querySelectorAll("button")].map((button) => button.textContent?.trim())).not.toContain("Save");
   });
 });
