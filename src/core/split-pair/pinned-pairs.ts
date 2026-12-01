@@ -154,6 +154,20 @@ export class PinnedPairs {
     });
   }
 
+  /**
+   * Gives a pinned pair a new name: its folder's name after the sign. The two
+   * bookmarks keep their titles (choice 45).
+   */
+  rename(pairId: string, name: string): Promise<void> {
+    this.activeSpace();
+    const trimmed = name.trim();
+    if (trimmed === "") return Promise.reject(new Error("A split pair needs a name"));
+    return this.pinned.withBindings(async (access) => {
+      pairIn(await access.tree(), pairId);
+      await this.adapter.bookmarks.renameFolder(pairId, pairFolderTitle(trimmed));
+    });
+  }
+
   /** Whether an unpin of the pair with this id can still be undone. */
   canUndo(pairId: string): boolean {
     const undo = this.undos.get(pairId);
