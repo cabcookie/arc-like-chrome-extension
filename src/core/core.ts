@@ -31,6 +31,7 @@ import { sidebarState } from "./sidebar/state";
 import { Adoption } from "./tabs/adoption";
 import { TemporaryTabCleanUp } from "./tabs/clean-up";
 import { CleanUpPeriodSetting } from "./tabs/clean-up-period";
+import { triggerCleanUp } from "./tabs/clean-up-trigger";
 import {
   isAdoptionSettingRequest,
   isCleanUpPeriodRequest,
@@ -91,6 +92,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         cleanUpPeriod.start(),
       ]),
     );
+  triggerCleanUp(adapter.tabList, ready, () => cleanUp.run());
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
   // A closed entry keeps the favicon its bound tab last showed (ARC-68); a
   // burst of tab changes keeps them once.
