@@ -74,14 +74,6 @@ describe("the Experimental features section on the options page", () => {
     expect(section().querySelectorAll("[data-feature-list] li")).toHaveLength(0);
   });
 
-  it("links to the beta section of the website's install page, in a tab of its own", async () => {
-    await showExperimentalFeatures(document, fakeCore().send);
-
-    const link = [...section().querySelectorAll("a")].find((a) => text(a) === "Try new features earlier in the beta");
-    expect(link?.getAttribute("href")).toBe("https://cabcookie.github.io/browse-like-with-arc/install.html#beta");
-    expect(link?.target).toBe("_blank");
-  });
-
   it("turns every experimental feature on and off at once, with no Save button", async () => {
     const core = fakeCore({ features: FEATURES });
     await showExperimentalFeatures(document, core.send);

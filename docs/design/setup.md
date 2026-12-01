@@ -94,4 +94,9 @@ Every word the setup page and the options page show. Words in braces are filled 
 | Turn on experimental features | Options page: label of the section's checkbox | Off after install; applies at once, with no Save button |
 | Features that are not finished. They can change or go away with an update. None of them touches your bookmarks or lets one Space see another's logins. | Options page: the grey line under the checkbox | Under it, one line per feature: its name and what it does, from `src/core/experimental/features.ts` |
 | This version has no experimental features. | Options page: in place of the list, while there are none | |
-| Try new features earlier in the beta | Options page: the link to the beta section of the website's install page | |
+| Switch versions | Options page: heading of the last section, below a line (ARC-117, frame 41) | Choice 52 |
+| Try new features earlier in the beta | Options page, in the stable version: the link at the top of Switch versions, to the website's page on switching (frame 41) | Moved from Experimental features (choice 52); the beta, the alpha and a development build read “Switch to another version” instead (choice 51) |
+| Export settings… | Options page: the button that saves the settings in a file (frame 41) | A plain download (choice 58) |
+| Saves your settings and your Spaces in a file, to import in another version, such as the beta. Your pinned tabs are bookmarks and stay without it. | Options page: the grey line under Export settings… | |
+| Import settings… | Options page: the button that opens Firefox's file picker for a settings file (frame 41) | Choice 58 |
+| Takes the settings and the Spaces from a file that Export settings saved. A Space here that holds pinned tabs stays. | Options page: the grey line under Import settings… | The lines after an export or an import are in docs/design/sidebar.md's words table (frames 43 to 47) |

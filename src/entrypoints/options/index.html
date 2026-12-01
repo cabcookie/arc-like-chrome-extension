@@ -47,6 +47,14 @@
         padding: 0;
         max-width: 40em;
       }
+      /* What an export or an import did: in the text colour, under its button. */
+      .status p {
+        margin: 0.25em 0 0;
+        max-width: 40em;
+      }
+      .status .error {
+        color: red;
+      }
       .features p {
         color: GrayText;
         margin: 0.1em 0 0.75em;
@@ -104,11 +112,34 @@
       </p>
       <ul class="features" data-feature-list hidden></ul>
       <p class="note" data-no-features hidden>This version has no experimental features.</p>
+    </section>
+    <!-- ARC-117, frames 41 to 47, choices 51, 52 and 58: last on the page, below a line. -->
+    <hr />
+    <section data-switch-versions>
+      <h2>Switch versions</h2>
+      <!-- The link's words depend on the build's channel (choice 51). -->
       <p>
-        <a href="https://cabcookie.github.io/browse-like-with-arc/install.html#beta" target="_blank"
+        <a data-channel-link href="https://cabcookie.github.io/browse-like-with-arc/docs/switch.html" target="_blank"
           >Try new features earlier in the beta</a
         >
       </p>
+      <div class="setting">
+        <button type="button" data-export>Export settings…</button>
+        <div class="status" role="status" data-export-status></div>
+        <p class="note">
+          Saves your settings and your Spaces in a file, to import in another version, such as the
+          beta. Your pinned tabs are bookmarks and stay without it.
+        </p>
+      </div>
+      <div class="setting">
+        <button type="button" data-import>Import settings…</button>
+        <input type="file" accept=".json,application/json" data-import-file hidden />
+        <div class="status" role="status" data-import-status></div>
+        <p class="note">
+          Takes the settings and the Spaces from a file that Export settings saved. A Space here
+          that holds pinned tabs stays.
+        </p>
+      </div>
     </section>
     <script type="module" src="./main.ts"></script>
   </body>
