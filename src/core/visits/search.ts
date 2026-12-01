@@ -73,7 +73,8 @@ function startsWord(text: string, word: string): boolean {
 }
 
 const ACCENTS = /\p{M}/gu;
-const NON_ASCII = /[^\x00-\x7f]/;
+/** Any character outside printable ASCII: only such text can carry an accent. */
+const NON_ASCII = /[^ -~]/;
 
 /** Text in lower case without accents, as the search compares it. */
 function fold(text: string): string {
