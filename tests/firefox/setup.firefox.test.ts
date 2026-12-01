@@ -40,7 +40,7 @@ it("links the options page to the setup page", async () => {
 it("shows step 1 with a picture, Next and Skip setup", async () => {
   const setup = await firefox.openTab(extensionUrl("setup.html"));
   expect(await text(setup, "h2")).toBe("Turn on vertical tabs");
-  expect(await text(setup, "[data-step-count]")).toBe("Step 1 of 5");
+  expect(await text(setup, "[data-step-count]")).toBe("Step 1 of 6");
   expect(await setup.evaluate("document.querySelectorAll('figure svg').length")).toBe(1);
   expect(await buttons(setup)).toEqual(["Next", "Skip setup"]);
   await setup.close();
