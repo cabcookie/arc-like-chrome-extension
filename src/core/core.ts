@@ -31,6 +31,9 @@ import {
 } from "./tabs/messages";
 import { TemporaryTabs } from "./tabs/temporary";
 import { SpaceTabVisibility } from "./tabs/visibility";
+import { openSearchTarget, searchActiveSpace } from "./visits/command-bar";
+import { isOpenSearchResultRequest, isSearchSpaceRequest } from "./visits/messages";
+import { VisitedPages } from "./visits/visited";
 
 export interface Core {
   spaces: Spaces;
@@ -38,6 +41,7 @@ export interface Core {
   temporaryTabs: TemporaryTabs;
   adoption: Adoption;
   tabVisibility: SpaceTabVisibility;
+  visited: VisitedPages;
 }
 
 /**
@@ -59,6 +63,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
+  const visited = new VisitedPages(adapter, spaces, { shownName: (tabId) => pinned.shownName(tabId) });
+  const commandBar = { spaces, pinned, temporaryTabs, visited, search: adapter.search };
   const parts = { spaces, pinned, temporaryTabs, folders, favicons };
   const ready = spaces
     .start()
@@ -71,6 +77,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         folders.start(),
         tabVisibility.start(),
         favicons.start(),
+        visited.start(),
       ]),
     );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
@@ -123,6 +130,10 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     }
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
+    if (isSearchSpaceRequest(message)) {
+      return ready.then(() => searchActiveSpace(commandBar, message.query, message.limit));
+    }
+    if (isOpenSearchResultRequest(message)) return ready.then(() => openSearchTarget(commandBar, message.result));
     if (isAdoptionSettingRequest(message)) return ready.then(() => ({ on: adoption.enabled() }));
     if (isSetAdoptionRequest(message)) return ready.then(() => adoption.setEnabled(message.on));
     const action = sidebarAction(message, adapter, parts);
@@ -133,5 +144,5 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   });
 
   await ready;
-  return { spaces, pinned, temporaryTabs, adoption, tabVisibility };
+  return { spaces, pinned, temporaryTabs, adoption, tabVisibility, visited };
 }

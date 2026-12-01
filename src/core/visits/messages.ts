@@ -1,0 +1,48 @@
+// The messages the command bar sends to search the active Space and to open
+// what it found (requirement 10). The bar itself is built later (ARC-79 builds
+// only the core).
+
+/** Asks for the active Space's best matches for the query; the answer is a SearchResult[]. */
+export type SearchSpaceRequest = { type: "searchSpace"; query: string; limit?: number };
+
+/** What the command bar asks to open: a result it was given, or the text typed. */
+export type SearchTarget =
+  | { kind: "tab"; tabId: number }
+  | { kind: "entry"; entryId: string }
+  | { kind: "page"; url: string }
+  | { kind: "text"; text: string };
+
+/** Asks to open a search result or the typed text. */
+export type OpenSearchResultRequest = { type: "openSearchResult"; result: SearchTarget };
+
+const ofType = (message: unknown, type: string): message is Record<string, unknown> =>
+  typeof message === "object" && message !== null && (message as { type?: unknown }).type === type;
+
+export function isSearchSpaceRequest(message: unknown): message is SearchSpaceRequest {
+  return (
+    ofType(message, "searchSpace") &&
+    typeof message.query === "string" &&
+    (message.limit === undefined || Number.isInteger(message.limit))
+  );
+}
+
+function isSearchTarget(target: unknown): target is SearchTarget {
+  if (typeof target !== "object" || target === null) return false;
+  const t = target as Record<string, unknown>;
+  switch (t.kind) {
+    case "tab":
+      return Number.isInteger(t.tabId);
+    case "entry":
+      return typeof t.entryId === "string";
+    case "page":
+      return typeof t.url === "string";
+    case "text":
+      return typeof t.text === "string";
+    default:
+      return false;
+  }
+}
+
+export function isOpenSearchResultRequest(message: unknown): message is OpenSearchResultRequest {
+  return ofType(message, "openSearchResult") && isSearchTarget(message.result);
+}
