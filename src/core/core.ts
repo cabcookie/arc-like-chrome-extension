@@ -120,6 +120,12 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     ready,
     () => cleanUp.run(),
   );
+  /** Whether the parts have started, so a command can act without waiting. */
+  let started = false;
+  ready.then(
+    () => (started = true),
+    () => undefined,
+  );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
   // A closed entry keeps the favicon its bound tab last showed (ARC-68); a
   // burst of tab changes keeps them once.
@@ -158,7 +164,12 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     // The copy waits for nothing: Firefox allows the clipboard write only
     // shortly after the key press (spikes/copy-url/).
     if (name === COPY_URL_COMMAND) return copyUrl(adapter, report).then(() => undefined);
-    if (name === COMMAND_BAR_COMMAND) return ready.then(() => openCommandBar(adapter.commandBar, experimental));
+    // The popup opens before anything waits: Firefox ESR 140 opens it only
+    // while it handles the key press. Only a core the key woke waits for the flag.
+    if (name === COMMAND_BAR_COMMAND) {
+      const open = () => openCommandBar(adapter.commandBar, experimental);
+      return started ? open() : ready.then(open);
+    }
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
     return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());
