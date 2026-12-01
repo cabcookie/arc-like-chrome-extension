@@ -68,7 +68,7 @@ describe("the core's search of the active Space", () => {
     expect(adapter.send({ type: "searchSpace", query: "a", limit: "2" })).toBeUndefined();
   });
 
-  it("never records the name a pinned tab shows as the page's title (ARC-76)", async () => {
+  it("records a pinned tab's page with the page's own title, never the name it shows (ARC-76)", async () => {
     const { adapter, core, browser, work } = await withTwoSpaces();
     const entry = browser.add(work.folderId, "My name", "https://docs.example/");
     await adapter.send({ type: "openEntry", entryId: entry });
@@ -78,10 +78,19 @@ describe("the core's search of the active Space", () => {
 
     browser.visits.load({ tabId, containerId: work.containerId, url: "https://docs.example/", title: "My name" });
 
-    expect(core.visited.list(work.id)).toMatchObject([{ url: "https://docs.example/", title: "" }]);
-    browser.visits.load({ tabId, containerId: work.containerId, url: "https://docs.example/", title: "Docs page" });
-    browser.visits.load({ tabId, containerId: work.containerId, url: "https://docs.example/", title: "My name" });
     expect(core.visited.list(work.id)).toMatchObject([{ url: "https://docs.example/", title: "Docs page" }]);
+  });
+
+  it("forgets every Space's visited pages when asked", async () => {
+    const { adapter, core, browser, work, home } = await withTwoSpaces();
+    browser.visits.load({ containerId: work.containerId, url: "https://example.com/w" });
+    browser.visits.load({ containerId: home.containerId, url: "https://example.com/h" });
+
+    await adapter.send({ type: "forgetVisitedPages" });
+
+    expect(core.visited.list(work.id)).toEqual([]);
+    expect(core.visited.list(home.id)).toEqual([]);
+    expect([...browser.storage.keys()].filter((key) => key.startsWith("visited"))).toEqual([]);
   });
 
   it("deletes a Space's visited pages with the Space", async () => {

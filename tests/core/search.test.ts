@@ -41,6 +41,34 @@ describe("searching a Space", () => {
     expect(urls("budget photos", sources)).toEqual([]);
   });
 
+  it("ignores accents in the query, the title and the URL", () => {
+    const sources: SearchSources = {
+      ...none,
+      pages: [
+        { url: "https://example.com/cafe", title: "Café Müller", time: 1 },
+        { url: "https://example.com/r%C3%A9sum%C3%A9", title: "Resume", time: 2 },
+      ],
+    };
+
+    expect(urls("cafe muller", sources)).toEqual(["https://example.com/cafe"]);
+    expect(urls("CAFÉ", sources)).toEqual(["https://example.com/cafe"]);
+    expect(urls("resumé", sources)).toEqual(["https://example.com/r%C3%A9sum%C3%A9"]);
+  });
+
+  it("orders equal ranks by kind, open tab, then pinned entry, then visited page, before recency", () => {
+    const results = searchSpace("notes", {
+      entries: [{ id: "e1", title: "Notes pinned", url: "https://example.com/pinned", open: false }],
+      tabs: [{ id: 3, title: "Notes tab", url: "https://example.com/tab" }],
+      pages: [
+        { url: "https://example.com/page", title: "Notes visited", time: 50 },
+        { url: "https://example.com/pinned", title: "Notes pinned", time: 20 },
+        { url: "https://example.com/tab", title: "Notes tab", time: 10 },
+      ],
+    });
+
+    expect(results.map((r) => r.kind)).toEqual(["tab", "entry", "page"]);
+  });
+
   it("finds nothing for a blank query", () => {
     expect(searchSpace("   ", { ...none, pages: [{ url: "https://a.example/", title: "A", time: 1 }] })).toEqual([]);
   });

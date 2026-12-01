@@ -34,6 +34,8 @@ export interface VisitedOptions {
    * equal to it is not the page's own, and the list keeps the title it knew.
    */
   shownName?: (tabId: number) => string | undefined;
+  /** The page's own title the core kept for a tab that shows a pinned tab's name, if any (ARC-77). */
+  ownTitle?: (tabId: number) => string | undefined;
   /** The time now, in milliseconds since the epoch. */
   now?: () => number;
   /** The most rows a Space keeps. */
@@ -93,6 +95,9 @@ export class VisitedPages {
   list(spaceId: string): VisitedPage[] {
     return [...(this.pages.get(spaceId)?.values() ?? [])].reverse();
   }
+
+  /** Forgets every Space's visited pages. */
+  async forgetAll(): Promise<void> {}
 
   /** Resolves once every change so far is in storage. */
   async written(): Promise<void> {

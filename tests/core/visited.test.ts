@@ -60,6 +60,31 @@ describe("the visited pages of a Space", () => {
     expect(visited.list(work.id).map((p) => p.title)).toEqual(["", "Example"]);
   });
 
+  it("takes the page's own title the core knows for a tab that shows a pinned tab's name", async () => {
+    const { visits, visited, work } = await visitsStarted({
+      options: { shownName: () => "My pinned name", ownTitle: (tabId) => (tabId === 7 ? "Own title" : undefined) },
+    });
+
+    visits.load({ tabId: 7, containerId: work.containerId, url: "https://example.com/", title: "My pinned name" });
+
+    expect(visited.list(work.id).map((p) => p.title)).toEqual(["Own title"]);
+  });
+
+  it("forgets every Space's visited pages at once", async () => {
+    const { adapter, visits, visited, work, home } = await visitsStarted();
+    visits.load({ containerId: work.containerId, url: "https://example.com/a" });
+    visits.load({ containerId: home.containerId, url: "https://example.com/h" });
+    await visited.written();
+
+    await visited.forgetAll();
+
+    expect(visited.list(work.id)).toEqual([]);
+    expect(visited.list(home.id)).toEqual([]);
+    expect([...adapter.browser.storage.keys()].filter((key) => key.startsWith("visited"))).toEqual([]);
+    visits.load({ containerId: work.containerId, url: "https://example.com/b" });
+    expect(visited.list(work.id).map((p) => p.url)).toEqual(["https://example.com/b"]);
+  });
+
   it("keeps at most the cap of rows per Space and drops the oldest first", async () => {
     const { visits, visited, work, home, clock } = await visitsStarted({ options: { cap: 3 } });
     for (const n of [1, 2, 3, 4]) {
