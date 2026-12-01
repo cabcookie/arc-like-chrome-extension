@@ -4,7 +4,7 @@ import { FakeBrowser, FakeAdapter } from "./fake-browser";
 
 // ARC-80: features behind flags, off by default, and one switch that turns
 // every experimental feature on at once (GENESIS.md, requirement 13).
-const registry = [{ id: "trial", description: "A feature on trial." }];
+const registry = [{ id: "trial", name: "Trial", description: "A feature on trial." }];
 
 async function started(browser = new FakeBrowser()) {
   const flags = new ExperimentalFlags(new FakeAdapter(browser).storage, registry);
