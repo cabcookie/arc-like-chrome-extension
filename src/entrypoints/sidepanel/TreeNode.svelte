@@ -5,6 +5,8 @@
     closeTab(entryId: string): void;
     takeBack(entryId: string): void;
     setFolderOpen(folderId: string, open: boolean): void;
+    /** Shows a pinned split pair's two pages side by side (ARC-96). */
+    openPair(pairId: string): void;
   }
 </script>
 
@@ -17,6 +19,7 @@
   import type { FolderEditing } from "./folder-editing.svelte";
   import NameField from "./NameField.svelte";
   import NewFolderRow from "./NewFolderRow.svelte";
+  import PairRow from "./PairRow.svelte";
   import type { TreeKeys } from "./tree-keys.svelte";
   import TreeNode from "./TreeNode.svelte";
 
@@ -97,7 +100,9 @@
   };
 </script>
 
-{#if node.kind === "folder"}
+{#if node.kind === "folder" && node.pair}
+  <PairRow pair={{ ...node, pair: node.pair }} {activeTabId} {actions} {dragging} {keys} />
+{:else if node.kind === "folder"}
   {@const toggle = () => renaming === undefined && actions.setFolderOpen(node.id, !expanded)}
   {@const folder = node}
   <li

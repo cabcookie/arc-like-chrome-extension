@@ -16,6 +16,7 @@
   import Menu from "./Menu.svelte";
   import NewFolderRow from "./NewFolderRow.svelte";
   import { reuseUnchanged } from "./reuse";
+  import { screenArea } from "./screen-area";
   import SpaceCard from "./SpaceCard.svelte";
   import { SpaceDragging } from "./space-dragging.svelte";
   import { TabMenu } from "./tab-menu.svelte";
@@ -92,6 +93,7 @@
     closeTab: (entryId) => void send({ type: "closeEntryTab", entryId }),
     takeBack: (entryId) => void send({ type: "takeBackEntry", entryId }),
     setFolderOpen: (folderId, open) => void send({ type: "setFolderOpen", folderId, open }),
+    openPair: (pairId) => void send({ type: "openSplitPair", pairId, area: screenArea() }),
   };
 
   // A drop sends the move or the pin to the core; the tree the core sends back
