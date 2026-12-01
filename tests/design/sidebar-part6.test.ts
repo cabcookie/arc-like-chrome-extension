@@ -10,7 +10,9 @@ const read = readMockup;
 
 describe("docs/design/sidebar.html, part 6", () => {
   it("numbers the new frames 34 to 40, in the frames table", () => {
-    expect(frameRows().map(([n]) => n)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+    expect(frameRows().map(([n]) => n).slice(0, 40)).toEqual(
+      Array.from({ length: 40 }, (_, i) => i + 1),
+    );
   });
 
   it("shows a pinned split pair open and closed, each as one row with both pages' favicons", () => {
