@@ -37,6 +37,8 @@ export interface FirefoxTab {
   lastAccessed?: number;
   /** Whether the tab plays sound. */
   audible?: boolean;
+  /** Whether the tab is pinned with Firefox's own pinning. */
+  pinned?: boolean;
 }
 
 export interface FirefoxWindow {
