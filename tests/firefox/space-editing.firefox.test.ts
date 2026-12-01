@@ -87,7 +87,8 @@ it("creates a Space from the plus with its name and colour, and switches to it",
     expect.objectContaining({ name: "Family", color: "red" }),
   ]);
   family = (await containers()).find((c) => c.name === "Family")!;
-  expect((await spaceFolders()).map((f) => f.title)).toContain("Family");
+  // The core creates the Space's container first and its folder after it.
+  await expect.poll(async () => (await spaceFolders()).map((f) => f.title)).toContain("Family");
   await expect.poll(() => sidebar.evaluate(`document.querySelector(".space-name").textContent`)).toBe("Family");
 });
 
