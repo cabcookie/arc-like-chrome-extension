@@ -2,6 +2,7 @@
 
 import { browser } from "wxt/browser";
 import type { NewTab, OpenTab, TabListAdapter } from "../../core/tabs/adapter";
+import { firefox } from "./firefox";
 
 /** Firefox's default cookie store: a tab outside every container. */
 const DEFAULT_CONTAINER = "firefox-default";
@@ -39,8 +40,8 @@ interface FirefoxTabsApi {
   onActivated: Event<(activeInfo: { tabId: number; windowId: number }) => void>;
   onCreated: Event<(tab: FirefoxTab) => void>;
   onUpdated: Event<
-    (tabId: number, changes: object, tab: FirefoxTab) => void,
-    { properties: ("url" | "title" | "favIconUrl")[] }
+    (tabId: number, changes: { status?: string }, tab: FirefoxTab) => void,
+    { properties: ("url" | "title" | "favIconUrl" | "status")[] }
   >;
   onMoved: Event<(tabId: number) => Promise<void>>;
   onAttached: Event<(tabId: number) => Promise<void>>;
@@ -80,6 +81,10 @@ export class FirefoxTabList implements TabListAdapter {
     await tabs.update(tabId, { active: true });
   }
 
+  async focusWindow(windowId: number): Promise<void> {
+    await firefox.windows.update(windowId, { focused: true });
+  }
+
   async reload(tabId: number): Promise<void> {
     await tabs.reload(tabId);
   }
@@ -96,6 +101,15 @@ export class FirefoxTabList implements TabListAdapter {
     tabs.onUpdated.addListener((_tabId, _changes, tab) => listener(toOpenTab(tab)), {
       properties: ["url", "title", "favIconUrl"],
     });
+  }
+
+  onLoaded(listener: (tabId: number) => void): void {
+    tabs.onUpdated.addListener(
+      (tabId, changes) => {
+        if (changes.status === "complete") listener(tabId);
+      },
+      { properties: ["status"] },
+    );
   }
 
   onMoved(listener: (tab: OpenTab) => void): void {

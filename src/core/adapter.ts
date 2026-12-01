@@ -5,6 +5,7 @@
 import type { CopyUrlAdapter } from "./copy-url/adapter";
 import type { SplitPairAdapter } from "./split-pair/adapter";
 import type { TabListAdapter, TabVisibilityAdapter } from "./tabs/adapter";
+import type { VisitAdapter } from "./visits/adapter";
 
 /**
  * Handles a message from the sidebar. Returns a promise of the answer, or
@@ -159,6 +160,8 @@ export interface TabAdapter {
 export interface StorageAdapter {
   get(key: string): Promise<unknown>;
   set(key: string, value: unknown): Promise<void>;
+  /** Removes the key and its value. */
+  remove(key: string): Promise<void>;
 }
 
 /** Images the browser decodes and draws itself, without any network call. */
@@ -270,4 +273,5 @@ export interface BrowserAdapter {
   readonly images: ImageAdapter;
   readonly tabTitles: TabTitleAdapter;
   readonly splitPairs: SplitPairAdapter;
+  readonly visits: VisitAdapter;
 }

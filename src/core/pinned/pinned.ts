@@ -126,6 +126,14 @@ export class Pinned {
     return this.names.shownIn(tabId);
   }
 
+  /**
+   * The page's own title the core kept for a bound tab (ARC-77), if any: what
+   * a list takes instead of the entry's name the tab shows.
+   */
+  ownTitle(tabId: number): string | undefined {
+    return this.bindingOfTab(tabId)?.title;
+  }
+
   /** Whether the tab is the bound tab of an entry: temporary tabs leave it out. */
   isBoundTab(tabId: number): boolean {
     return this.bindingOfTab(tabId) !== undefined;

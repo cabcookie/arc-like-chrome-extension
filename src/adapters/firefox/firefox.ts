@@ -35,6 +35,10 @@ export interface FirefoxTab {
   hidden?: boolean;
   /** When the tab was last active, in milliseconds since the epoch. */
   lastAccessed?: number;
+  /** Whether the tab plays sound. */
+  audible?: boolean;
+  /** Whether the tab is pinned with Firefox's own pinning. */
+  pinned?: boolean;
 }
 
 export interface FirefoxWindow {
@@ -53,6 +57,7 @@ export interface WindowBounds {
 export interface StorageArea {
   get(key: string): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
+  remove(key: string): Promise<void>;
 }
 
 interface Event<Listener, Filter = never> {

@@ -10,6 +10,9 @@ export class FakeTabList {
   moved: Listener<OpenTab>[] = [];
   removed: Listener<number>[] = [];
   activated: ((tabId: number, windowId: number) => void)[] = [];
+  loaded: Listener<number>[] = [];
+  /** The window the extension last focused, if any. */
+  focusedWindow: number | undefined;
   /** The tabs reloaded, in order. */
   reloaded: number[] = [];
   /** When set, the next create() fails, as Firefox does for a page it refuses. */
@@ -43,6 +46,12 @@ export class FakeTabList {
     const tab = this.get(id);
     Object.assign(tab, changes);
     for (const listener of this.updated) listener({ ...tab });
+  }
+
+  /** The tab's page has finished loading. */
+  finishLoading(id: number): void {
+    this.get(id);
+    for (const listener of this.loaded) listener(id);
   }
 
   /** Makes a tab the one its window shows, as a click on it would. */
@@ -113,6 +122,10 @@ export class FakeTabListAdapter implements TabListAdapter {
     this.tabs.activate(tabId);
   }
 
+  async focusWindow(windowId: number): Promise<void> {
+    this.tabs.focusedWindow = windowId;
+  }
+
   async reload(tabId: number): Promise<void> {
     this.tabs.reloaded.push(tabId);
   }
@@ -135,5 +148,9 @@ export class FakeTabListAdapter implements TabListAdapter {
 
   onActivated(listener: (tabId: number, windowId: number) => void): void {
     this.tabs.activated.push(listener);
+  }
+
+  onLoaded(listener: (tabId: number) => void): void {
+    this.tabs.loaded.push(listener);
   }
 }

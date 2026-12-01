@@ -1,0 +1,166 @@
+// Each Space's list of visited pages, for the command bar (requirement 10,
+// ARC-52): the http and https pages its tabs finished loading, one row per
+// URL, newest last. The extension keeps the list itself from the tabs it sees
+// and never reads the browser's history. Each Space has its own key in
+// storage.local, "visited:<Space id>", written whole after a change; a burst
+// of visits is written once. Visits are recorded only while the experimental
+// command bar is on, until the bar and its "Forget visited pages" ship; a list
+// stays stored while it is off.
+
+import type { BrowserAdapter } from "../adapter";
+import type { Spaces } from "../spaces/spaces";
+import type { PageVisit } from "./adapter";
+
+export const VISITED_KEY_PREFIX = "visited:";
+export const VISITED_VERSION = 1;
+/** The most rows a Space keeps; the oldest go first. */
+export const VISITED_CAP = 5_000;
+
+/** A page visited in a Space, with the title and time of its latest visit. */
+export interface VisitedPage {
+  readonly url: string;
+  readonly title: string;
+  /** In milliseconds since the epoch. */
+  readonly time: number;
+}
+
+interface StoredVisited {
+  version: typeof VISITED_VERSION;
+  /** [url, title, time], oldest first. */
+  pages: [string, string, number][];
+}
+
+export interface VisitedOptions {
+  /**
+   * The entry's name a bound tab shows as its title (ARC-76), if any: a title
+   * equal to it is not the page's own, and the list keeps the title it knew.
+   */
+  shownName?: (tabId: number) => string | undefined;
+  /** The page's own title the core kept for a tab that shows a pinned tab's name, if any (ARC-77). */
+  ownTitle?: (tabId: number) => string | undefined;
+  /** Whether visits are recorded now; always, without it. */
+  recording?: () => boolean;
+  /** The time now, in milliseconds since the epoch. */
+  now?: () => number;
+  /** The most rows a Space keeps. */
+  cap?: number;
+}
+
+const WEB = /^https?:\/\//i;
+
+export const visitedKey = (spaceId: string): string => `${VISITED_KEY_PREFIX}${spaceId}`;
+
+export class VisitedPages {
+  /** Each Space's pages by URL, oldest first: Map keeps the order rows were last set. */
+  private readonly pages = new Map<string, Map<string, VisitedPage>>();
+  private readonly dirty = new Set<string>();
+  private writing: Promise<void> = Promise.resolve();
+  private readonly started: Promise<void>;
+  private markStarted!: () => void;
+  private isStarted = false;
+  private readonly now: () => number;
+  private readonly cap: number;
+
+  /** Registers the visit listener at once; visits that come before start() are recorded after it. */
+  constructor(
+    private readonly adapter: Pick<BrowserAdapter, "storage" | "visits">,
+    private readonly spaces: Spaces,
+    private readonly options: VisitedOptions = {},
+  ) {
+    this.now = options.now ?? Date.now;
+    this.cap = options.cap ?? VISITED_CAP;
+    this.started = new Promise((resolve) => (this.markStarted = resolve));
+    adapter.visits.onVisited((visit) => {
+      // The time is the visit's, not the start's.
+      const time = this.now();
+      if (this.isStarted) this.record(visit, time);
+      else void this.started.then(() => this.record(visit, time));
+    });
+    spaces.observe({
+      activated: async () => {},
+      deleting: (space) => this.forget(space.id),
+    });
+  }
+
+  /** Reads every Space's list. Call once, after the Spaces have started. */
+  async start(): Promise<void> {
+    for (const space of this.spaces.list()) {
+      const stored = (await this.adapter.storage.get(visitedKey(space.id))) as Partial<StoredVisited> | undefined;
+      if (stored?.version !== VISITED_VERSION || !Array.isArray(stored.pages)) continue;
+      const pages = new Map<string, VisitedPage>();
+      for (const [url, title, time] of stored.pages) pages.set(url, { url, title, time });
+      this.pages.set(space.id, pages);
+    }
+    this.isStarted = true;
+    this.markStarted();
+  }
+
+  /** The Space's visited pages, newest first. A row is never changed in place, so the search keeps what it learnt of it. */
+  list(spaceId: string): VisitedPage[] {
+    return [...(this.pages.get(spaceId)?.values() ?? [])].reverse();
+  }
+
+  /** Forgets every Space's visited pages. */
+  async forgetAll(): Promise<void> {
+    await this.started;
+    const spaceIds = new Set([...this.pages.keys(), ...this.spaces.list().map((space) => space.id)]);
+    this.pages.clear();
+    for (const spaceId of spaceIds) this.save(spaceId);
+    await this.written();
+  }
+
+  /** Resolves once every change so far is in storage. */
+  async written(): Promise<void> {
+    await this.started;
+    // A write may queue another while it runs.
+    let last: Promise<void> | undefined;
+    while (last !== this.writing) {
+      last = this.writing;
+      await last;
+    }
+  }
+
+  private record(visit: PageVisit, time: number): void {
+    if (this.options.recording?.() === false) return;
+    if (visit.private || !WEB.test(visit.url) || visit.containerId === undefined) return;
+    const space = this.spaces.list().find((s) => s.containerId === visit.containerId);
+    if (!space) return;
+    let pages = this.pages.get(space.id);
+    if (!pages) this.pages.set(space.id, (pages = new Map()));
+    const known = pages.get(visit.url);
+    const ownTitle = visit.title !== this.options.shownName?.(visit.tabId);
+    const title = ownTitle ? visit.title : (this.options.ownTitle?.(visit.tabId) ?? known?.title ?? "");
+    pages.delete(visit.url);
+    pages.set(visit.url, { url: visit.url, title, time });
+    for (const url of pages.keys()) {
+      if (pages.size <= this.cap) break;
+      pages.delete(url);
+    }
+    this.save(space.id);
+  }
+
+  private async forget(spaceId: string): Promise<void> {
+    await this.started;
+    this.pages.delete(spaceId);
+    this.save(spaceId);
+    await this.written();
+  }
+
+  /** Writes the Space's list as it is when the write runs; a Space with none has its key removed. */
+  private save(spaceId: string): void {
+    if (this.dirty.has(spaceId)) return;
+    this.dirty.add(spaceId);
+    this.writing = this.writing
+      .catch(() => undefined)
+      .then(() => {
+        this.dirty.delete(spaceId);
+        const pages = this.pages.get(spaceId);
+        if (!pages) return this.adapter.storage.remove(visitedKey(spaceId));
+        const stored: StoredVisited = {
+          version: VISITED_VERSION,
+          pages: [...pages.values()].map(({ url, title, time }) => [url, title, time]),
+        };
+        return this.adapter.storage.set(visitedKey(spaceId), stored);
+      });
+  }
+}

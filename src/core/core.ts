@@ -3,6 +3,7 @@
 
 import type { BrowserAdapter } from "./adapter";
 import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
+import { COMMAND_BAR_FEATURE } from "./experimental/features";
 import { ExperimentalFlags } from "./experimental/flags";
 import {
   isExperimentalFeaturesRequest,
@@ -30,14 +31,22 @@ import { SidebarBroadcast } from "./sidebar/broadcast";
 import { isSidebarStateRequest } from "./sidebar/messages";
 import { sidebarState } from "./sidebar/state";
 import { Adoption } from "./tabs/adoption";
+import { TemporaryTabCleanUp } from "./tabs/clean-up";
+import { CleanUpPeriodSetting } from "./tabs/clean-up-period";
+import { triggerCleanUp } from "./tabs/clean-up-trigger";
 import {
   isAdoptionSettingRequest,
+  isCleanUpPeriodRequest,
+  isSetCleanUpPeriodRequest,
   isOpenTemporaryTabRequest,
   isSetAdoptionRequest,
   isTemporaryTabsRequest,
 } from "./tabs/messages";
 import { TemporaryTabs } from "./tabs/temporary";
 import { SpaceTabVisibility } from "./tabs/visibility";
+import { openSearchTarget, searchActiveSpace } from "./visits/command-bar";
+import { isForgetVisitedPagesRequest, isOpenSearchResultRequest, isSearchSpaceRequest } from "./visits/messages";
+import { VisitedPages } from "./visits/visited";
 
 export interface Core {
   spaces: Spaces;
@@ -45,7 +54,9 @@ export interface Core {
   temporaryTabs: TemporaryTabs;
   adoption: Adoption;
   tabVisibility: SpaceTabVisibility;
+  visited: VisitedPages;
   experimental: ExperimentalFlags;
+  cleanUp: TemporaryTabCleanUp;
 }
 
 /**
@@ -59,16 +70,25 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   openSetupGuideOnInstall(adapter);
   const spaces = new Spaces(adapter);
   const pinned = new Pinned(adapter, spaces);
-  const temporaryTabs = new TemporaryTabs(adapter, spaces, {
-    has: (tabId) => pinned.isBoundTab(tabId),
-    shownName: (tabId) => pinned.shownName(tabId),
-  });
+  const bound = {
+    has: (tabId: number) => pinned.isBoundTab(tabId),
+    shownName: (tabId: number) => pinned.shownName(tabId),
+  };
+  const temporaryTabs = new TemporaryTabs(adapter, spaces, bound);
   const adoption = new Adoption(adapter, spaces);
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
   const experimental = new ExperimentalFlags(adapter.storage);
   const splitPairs = new SplitPairs(adapter.splitPairs, spaces, experimental);
+  const cleanUpPeriod = new CleanUpPeriodSetting(adapter.storage);
+  const cleanUp = new TemporaryTabCleanUp(adapter, spaces, bound, experimental, cleanUpPeriod);
+  const visited = new VisitedPages(adapter, spaces, {
+    shownName: (tabId) => pinned.shownName(tabId),
+    ownTitle: (tabId) => pinned.ownTitle(tabId),
+    recording: () => experimental.isOn(COMMAND_BAR_FEATURE),
+  });
+  const commandBar = { spaces, pinned, temporaryTabs, visited, search: adapter.search };
   const parts = { spaces, pinned, temporaryTabs, folders, favicons };
   const ready = spaces
     .start()
@@ -81,9 +101,22 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         folders.start(),
         tabVisibility.start(),
         favicons.start(),
-        experimental.start().then(() => splitPairs.watch()),
+        // Visits that came before the start are recorded once the switch is read.
+        experimental.start().then(() => Promise.all([visited.start(), splitPairs.watch()])),
+        cleanUpPeriod.start(),
       ]),
     );
+  triggerCleanUp(
+    {
+      tabList: adapter.tabList,
+      onSettingChange: (listener) => {
+        cleanUpPeriod.onChange(listener);
+        experimental.onChange(listener);
+      },
+    },
+    ready,
+    () => cleanUp.run(),
+  );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
   // A closed entry keeps the favicon its bound tab last showed (ARC-68); a
   // burst of tab changes keeps them once.
@@ -139,10 +172,17 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     }
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
+    if (isSearchSpaceRequest(message)) {
+      return ready.then(() => searchActiveSpace(commandBar, message.query, message.limit));
+    }
+    if (isForgetVisitedPagesRequest(message)) return ready.then(() => visited.forgetAll());
+    if (isOpenSearchResultRequest(message)) return ready.then(() => openSearchTarget(commandBar, message.result));
     if (isAdoptionSettingRequest(message)) return ready.then(() => ({ on: adoption.enabled() }));
     if (isSetAdoptionRequest(message)) return ready.then(() => adoption.setEnabled(message.on));
     if (isExperimentalSettingRequest(message)) return ready.then(() => ({ on: experimental.switchedOn() }));
     if (isSetExperimentalRequest(message)) return ready.then(() => experimental.setSwitch(message.on));
+    if (isCleanUpPeriodRequest(message)) return ready.then(() => ({ period: cleanUpPeriod.period() }));
+    if (isSetCleanUpPeriodRequest(message)) return ready.then(() => cleanUpPeriod.setPeriod(message.period));
     if (isExperimentalFeaturesRequest(message)) return ready.then(() => experimental.features());
     const action = sidebarAction(message, adapter, parts);
     if (!action || isSidebarStateRequest(message)) return action && ready.then(action);
@@ -152,5 +192,5 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   });
 
   await ready;
-  return { spaces, pinned, temporaryTabs, adoption, tabVisibility, experimental };
+  return { spaces, pinned, temporaryTabs, adoption, tabVisibility, visited, experimental, cleanUp };
 }

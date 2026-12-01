@@ -7,6 +7,10 @@ import type { FakeBrowser } from "./fake-browser";
  */
 export class FakeTabVisibility {
   hidden = new Set<number>();
+  /** The tabs that play sound. */
+  audible = new Set<number>();
+  /** The tabs the user pinned with Firefox's own pinning. */
+  nativePinned = new Set<number>();
   private readonly lastUsed = new Map<number, number>();
   private clock = 0;
 
@@ -35,6 +39,11 @@ export class FakeTabVisibility {
     return [...this.hidden].sort((a, b) => a - b);
   }
 
+  /** Sets when the user last used the tab, in milliseconds since the epoch. */
+  setLastAccessed(id: number, time: number): void {
+    this.lastUsed.set(id, time);
+  }
+
   lastAccessed(id: number): number {
     return this.lastUsed.get(id) ?? 0;
   }
@@ -52,6 +61,9 @@ export class FakeTabVisibilityAdapter implements TabVisibilityAdapter {
       url: tab.url,
       hidden: tabVisibility.hidden.has(tab.id),
       lastAccessed: tabVisibility.lastAccessed(tab.id),
+      active: tab.active,
+      audible: tabVisibility.audible.has(tab.id),
+      pinned: tabVisibility.nativePinned.has(tab.id),
     }));
   }
 

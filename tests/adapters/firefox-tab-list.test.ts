@@ -17,6 +17,7 @@ const browser = vi.hoisted(() => ({
     onAttached: { addListener: vi.fn() },
     onRemoved: { addListener: vi.fn() },
   },
+  windows: { update: vi.fn() },
 }));
 
 vi.mock("wxt/browser", () => ({ browser }));
@@ -65,6 +66,14 @@ describe("the Firefox adapter's open tabs", () => {
       { ...openTab, id: 8, containerId: undefined, favIconUrl: undefined },
     ]);
     expect(browser.tabs.query).toHaveBeenCalledWith({});
+  });
+
+  it("focuses a window, and brings it to the front", async () => {
+    browser.windows.update.mockResolvedValue({});
+
+    await tabList.focusWindow(2);
+
+    expect(browser.windows.update).toHaveBeenCalledWith(2, { focused: true });
   });
 
   it("opens a tab in a container, at a place, and returns it", async () => {
@@ -121,6 +130,18 @@ describe("the Firefox adapter's open tabs", () => {
     registered(browser.tabs.onUpdated)(7, { title: "Example" }, firefoxTab);
 
     expect(listener).toHaveBeenCalledWith(openTab);
+  });
+
+  it("reports a tab whose page finished loading, and only then", () => {
+    const listener = vi.fn();
+    tabList.onLoaded(listener);
+
+    expect(browser.tabs.onUpdated.addListener).toHaveBeenCalledWith(expect.any(Function), { properties: ["status"] });
+    registered(browser.tabs.onUpdated)(7, { status: "loading" }, firefoxTab);
+    registered(browser.tabs.onUpdated)(7, { status: "complete" }, firefoxTab);
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(7);
   });
 
   it("reports a tab moved within a window or to another one, as it is after the move", async () => {

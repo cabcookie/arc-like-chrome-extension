@@ -10,7 +10,18 @@ export interface ExperimentalFeature {
   description: string;
 }
 
+/** The command bar's feature id (ARC-79): the core records visited pages only while it is on. */
+export const COMMAND_BAR_FEATURE = "command-bar";
+
 export const EXPERIMENTAL_FEATURES: readonly ExperimentalFeature[] = [
+  {
+    id: COMMAND_BAR_FEATURE,
+    description: "Search the active Space's pinned tabs, open tabs and visited pages from a command bar.",
+  },
+  {
+    id: "temporary-tab-clean-up",
+    description: "Closes temporary tabs you have not used for a set period, 7 days unless you choose another.",
+  },
   // Requirement 5, step 1 (ARC-85).
   { id: "split-pairs", description: "⌥-click opens a link next to the page, in a second window of the Space." },
 ];

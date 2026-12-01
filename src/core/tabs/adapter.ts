@@ -42,6 +42,8 @@ export interface TabListAdapter {
   remove(tabId: number): Promise<void>;
   /** Makes the tab the one its window shows. */
   activate(tabId: number): Promise<void>;
+  /** Focuses the window and brings it to the front. */
+  focusWindow(windowId: number): Promise<void>;
   /** Loads the tab's page again. */
   reload(tabId: number): Promise<void>;
   /** Registers a listener for every new tab. */
@@ -54,6 +56,8 @@ export interface TabListAdapter {
   onRemoved(listener: (tabId: number) => void): void;
   /** Registers a listener for every tab that becomes the one its window shows. */
   onActivated(listener: (tabId: number, windowId: number) => void): void;
+  /** Registers a listener for every tab whose page finishes loading. */
+  onLoaded(listener: (tabId: number) => void): void;
 }
 
 /** An open tab, as hiding the other Spaces' tabs sees it (requirement 8). */
@@ -62,6 +66,15 @@ export interface VisibleTab extends Tab {
   hidden: boolean;
   /** When the user last made the tab active, in milliseconds since the epoch. */
   lastAccessed: number;
+  /** Whether the tab is the active one in its window. */
+  active: boolean;
+  /** Whether the tab plays sound. */
+  audible: boolean;
+  /**
+   * Whether the user pinned the tab with the browser's own pinning; the
+   * extension never does (pinned entries are bookmarks), but a user can.
+   */
+  pinned: boolean;
 }
 
 /** Hides and shows tabs, so Ctrl+Tab skips the tabs of Spaces that are not active. */
