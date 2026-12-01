@@ -17,7 +17,7 @@ async function startedWith({ flag }: { flag: boolean }) {
   const click = (url: string, windowId: number, containerId = space.containerId): LinkClick => ({
     url,
     area: AREA,
-    tab: { id: 1, windowId, containerId },
+    tab: { id: 1, windowId, containerId, private: false },
   });
   return { adapter, core, space, split: adapter.browser.splitPairs, click };
 }
@@ -81,6 +81,17 @@ describe("Option+click on a link", () => {
     await split.click(click("https://example.com/b", 7, "firefox-default"));
 
     expect(split.windows[0]!.containerId).toBe(space.containerId);
+  });
+
+  it("opens nothing for a click in a private window", async () => {
+    const { split, click } = await startedWith({ flag: true });
+    const inPrivate = click("https://example.com/b", 7, "firefox-private");
+
+    await split.click({ ...inPrivate, tab: { ...inPrivate.tab, private: true } });
+
+    expect(split.windows).toEqual([]);
+    expect(split.tabs).toEqual([]);
+    expect(split.placed).toEqual([]);
   });
 
   it("opens nothing while the flag is off", async () => {
