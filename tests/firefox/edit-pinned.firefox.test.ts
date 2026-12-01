@@ -45,9 +45,7 @@ it("edits an open pinned tab's address, which leaves the tab on its page, drifte
   // Counts every load the tab starts from here on.
   await sidebar.evaluate(`(() => {
     window.loads = 0;
-    window.loadLog = [];
-    browser.tabs.onUpdated.addListener((id, change, tab) => {
-      window.loadLog.push([id, Date.now(), JSON.stringify(change), tab.url, tab.status]);
+    browser.tabs.onUpdated.addListener((id, change) => {
       if (id === ${bound!.id} && change.status === "loading") window.loads++;
     });
     return true;
@@ -83,7 +81,6 @@ it("edits an open pinned tab's address, which leaves the tab on its page, drifte
     current: { url: "about:blank" },
   });
   expect(await sidebar.evaluate<Tab>(`browser.tabs.get(${bound!.id})`)).toMatchObject({ url: "about:blank" });
-  console.log("DIAG", bound!.id, JSON.stringify(await sidebar.evaluate(`window.loadLog`)), JSON.stringify(await sidebar.evaluate(`browser.tabs.query({}).then((t) => t.map((x) => [x.id, x.url, x.cookieStoreId, x.status]))`)));
   expect(await sidebar.evaluate(`window.loads`)).toBe(0);
   await expect
     .poll(() => sidebar.evaluate(`document.querySelectorAll("[data-id='${entry.id}'] button[title='Back to the pinned page']").length`))
