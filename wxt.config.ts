@@ -91,6 +91,9 @@ export default defineConfig({
       // entry's name as the page's title; approved by the owner in ARC-75.
       permissions: ["bookmarks", "contextualIdentities", "cookies", "scripting", "search", "storage", "tabHide", "tabs"],
       host_permissions: ["<all_urls>"],
+      // The command bar over a web page (ARC-94): the page loads the bar's page
+      // in the overlay's iframe. No permission; each install's address is random.
+      web_accessible_resources: [{ resources: ["overlay.html"], matches: ["<all_urls>"] }],
       browser_specific_settings: {
         gecko: {
           // Each channel is its own add-on (scripts/release/channels.mjs).

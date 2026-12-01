@@ -95,6 +95,26 @@ export class Page {
     await this.bidi.send("input.releaseActions", { context: this.context });
   }
 
+  /**
+   * The frame in the page whose address ends with the path, such as an
+   * extension page in an iframe, as a Page to evaluate in; undefined when the
+   * page has none.
+   */
+  async frame(path: string): Promise<Page | undefined> {
+    type Context = { context: string; url: string; children?: Context[] | null };
+    const { contexts } = await this.bidi.send<{ contexts: Context[] }>("browsingContext.getTree", { root: this.context });
+    const find = (list: Context[]): Context | undefined => {
+      for (const c of list) {
+        if (c.context !== this.context && c.url.endsWith(path)) return c;
+        const inner = find(c.children ?? []);
+        if (inner) return inner;
+      }
+      return undefined;
+    };
+    const found = find(contexts);
+    return found && new Page(this.bidi, found.context);
+  }
+
   /** Selects the tab in its window, as a click on it does. */
   async activate(): Promise<void> {
     await this.bidi.send("browsingContext.activate", { context: this.context });
