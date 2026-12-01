@@ -77,3 +77,17 @@ describe("changing a Space that does not exist", () => {
     expect(adapter.browser.storage.get(STORAGE_KEY)).toEqual(before);
   });
 });
+
+describe("replacing the Spaces' layout", () => {
+  it("stores the given Spaces in their order and makes the given one active", async () => {
+    const { adapter, spaces } = await started();
+    const work = await spaces.create({ name: "Work", color: "blue" });
+    const home = await spaces.create({ name: "Home", color: "red" });
+
+    await spaces.replaceLayout([{ ...home, order: 0 }, { ...work, order: 1 }], home.id);
+
+    expect(spaces.list().map((s) => s.name)).toEqual(["Home", "Work"]);
+    expect(spaces.active()?.id).toBe(home.id);
+    expect(adapter.browser.storage.get(STORAGE_KEY)).toMatchObject({ activeSpaceId: home.id });
+  });
+});
