@@ -7,6 +7,8 @@ import type { FakeBrowser } from "./fake-browser";
  */
 export class FakeTabVisibility {
   hidden = new Set<number>();
+  /** The tabs that play sound. */
+  audible = new Set<number>();
   private readonly lastUsed = new Map<number, number>();
   private clock = 0;
 
@@ -33,6 +35,11 @@ export class FakeTabVisibility {
   /** The tabs that are hidden now, by id, in ascending order. */
   hiddenIds(): number[] {
     return [...this.hidden].sort((a, b) => a - b);
+  }
+
+  /** Sets when the user last used the tab, in milliseconds since the epoch. */
+  setLastAccessed(id: number, time: number): void {
+    this.lastUsed.set(id, time);
   }
 
   lastAccessed(id: number): number {
