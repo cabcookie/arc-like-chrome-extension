@@ -48,6 +48,35 @@ describe("adopting the extension's new tab page", () => {
   });
 });
 
+describe("adopting the extension's new tab page whose ⌘T woke the background script", () => {
+  it("reopens it with its address when the command bar was on, once the core has read the switch (ARC-108)", async () => {
+    const adapter = new FakeAdapter();
+    adapter.browser.storage.set("experimental", { version: 1, on: true });
+    // The switch's read answers after the settings' read, as storage may.
+    const get = adapter.storage.get.bind(adapter.storage);
+    adapter.storage.get = async (key) => {
+      if (key === "experimental") await new Promise((done) => setTimeout(done, 5));
+      return get(key);
+    };
+    const asked: NewTab[] = [];
+    const create = adapter.tabList.create.bind(adapter.tabList);
+    adapter.tabList.create = (details) => {
+      asked.push(details);
+      return create(details);
+    };
+    const page = adapter.browser.commandBar.newTabPage;
+    // The tab's event comes before the core has started, as the one that wakes it does.
+    const starting = startCore(adapter);
+    const original = adapter.browser.tabList.add(page, undefined, "New tab", 1, true);
+    const core = await starting;
+    await settled();
+
+    expect(asked).toEqual([
+      { containerId: core.spaces.active()!.containerId, url: page, windowId: original.windowId, index: original.index, active: true },
+    ]);
+  });
+});
+
 describe("the sidebar's New tab row", () => {
   it("opens the extension's new tab page with its address while the command bar is on", async () => {
     const { adapter, asked, page, work } = await started();
