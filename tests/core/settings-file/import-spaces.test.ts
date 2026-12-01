@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { startCore } from "../../../src/core/core";
 import type { Space } from "../../../src/core/spaces/stored";
 import { FakeAdapter, FakeBrowser } from "../fake-browser";
@@ -189,7 +189,11 @@ describe("importing into the profile that exported", () => {
     expect(bookmarks(adapter.browser)).toEqual(before);
   });
 
+  afterEach(() => vi.useRealTimers());
+
   it("changes nothing more when the same file is imported twice", async () => {
+    // The clean-up period starts again at each import (choice 53): the clock stands still.
+    vi.useFakeTimers({ toFake: ["Date"] });
     const adapter = new FakeAdapter();
     const core = await startCore(adapter);
     await adapter.send({ type: "createSpace", name: "Work", color: "purple" });

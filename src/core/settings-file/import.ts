@@ -18,12 +18,17 @@ export type ImportResult =
   | { outcome: "newer" };
 
 export async function importSettings(parts: SettingsFileParts, text: string): Promise<ImportResult> {
-  const { adapter, spaces } = parts;
+  const { adapter, spaces, adoption, cleanUpPeriod, experimental, folders } = parts;
   const commands = (await adapter.commands.shortcuts()).map((command) => command.name);
   const reading = readSettingsFile(text, commands);
   if (reading.outcome !== "read") return reading;
   const { data, leftOut } = reading;
   const plan = await planSpaces(adapter, spaces, data.spaces, data.activeSpaceId);
   await applySpaces(adapter, spaces, plan);
+  await adoption.setEnabled(data.adoptTabs);
+  await cleanUpPeriod.startAgain(data.cleanUp);
+  await experimental.setSwitch(data.experimental);
+  await folders.replace(data.collapsedFolders);
+  for (const [name, shortcut] of Object.entries(data.shortcuts)) await adapter.commands.setShortcut(name, shortcut);
   return { outcome: "imported", spaces: data.spaces.length, leftOut };
 }

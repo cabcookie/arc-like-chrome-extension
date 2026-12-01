@@ -94,6 +94,17 @@ export class CleanUpPeriodSetting {
     for (const listener of this.listeners) listener();
   }
 
+  /**
+   * Changes the period and makes it take effect now, whether it is longer or
+   * shorter, as an import of a settings file does (ARC-114, choice 53).
+   */
+  async startAgain(period: CleanUpPeriod): Promise<void> {
+    this.value = period;
+    this.since = Date.now();
+    await this.save();
+    for (const listener of this.listeners) listener();
+  }
+
   /** Makes the clean-up take effect now, as when the experimental switch turns on. */
   async takeEffectNow(): Promise<void> {
     this.since = Date.now();
