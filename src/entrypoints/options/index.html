@@ -32,6 +32,25 @@
       .setting .note {
         margin-left: 0;
       }
+      hr {
+        border: none;
+        border-top: 1px solid GrayText;
+        margin: 1.5em 0;
+      }
+      h2 {
+        font-size: 1.1em;
+        margin: 0 0 0.75em;
+      }
+      .features {
+        list-style: none;
+        margin: 0 0 1.25em calc(13px + 0.5em);
+        padding: 0;
+        max-width: 40em;
+      }
+      .features p {
+        color: GrayText;
+        margin: 0.1em 0 0.75em;
+      }
     </style>
   </head>
   <body>
@@ -71,6 +90,26 @@
     </div>
     <!-- The setup page (ARC-41), in a tab of its own: about:addons shows this page inside its own. -->
     <p><a href="setup.html" target="_blank">Open the setup guide</a></p>
+    <!-- ARC-92, frames 32 and 33, choice 39: a section of its own, below a line. -->
+    <hr />
+    <section data-experimental>
+      <h2>Experimental features</h2>
+      <label>
+        <input type="checkbox" data-experimental-switch disabled />
+        Turn on experimental features
+      </label>
+      <p class="note" data-experimental-note>
+        Features that are not finished. They can change or go away with an update. None of them
+        touches your bookmarks or lets one Space see another's logins.
+      </p>
+      <ul class="features" data-feature-list hidden></ul>
+      <p class="note" data-no-features hidden>This version has no experimental features.</p>
+      <p>
+        <a href="https://cabcookie.github.io/browse-like-with-arc/install.html#beta" target="_blank"
+          >Try new features earlier in the beta</a
+        >
+      </p>
+    </section>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
