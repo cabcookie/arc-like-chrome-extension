@@ -79,7 +79,7 @@ it("pins a split pair from the tab menu, renames it with F2, and unpins it with 
   `);
 
   await expect.poll(folders).toEqual([{ id: expect.any(String), title: "◫ /left + /right", urls: [left, right] }]);
-  const [{ id: pairId }] = await folders();
+  const pairId = (await folders())[0]!.id;
   await expect
     .poll(() => sidebar.evaluate(`document.querySelector("[data-id='${pairId}'] .title")?.textContent ?? null`))
     .toBe("/left + /right");
