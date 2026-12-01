@@ -63,6 +63,12 @@ const windows = () =>
 /** The window that shows the URL, if any. */
 const windowOf = async (url: string) => (await windows()).find((w) => w.tabs.some((t) => t.url === url));
 
+/** The titles of the tabs that show the URLs, in their order. */
+const tabTitles = (urls: string[]) =>
+  sidebar.evaluate<(string | undefined)[]>(
+    `browser.tabs.query({}).then((tabs) => ${JSON.stringify(urls)}.map((url) => tabs.find((t) => t.url === url)?.title))`,
+  );
+
 const children = (id: string) =>
   sidebar.evaluate<{ title: string; url?: string }[]>(
     `browser.bookmarks.getChildren(${JSON.stringify(id)}).then((nodes) => nodes.map(({ title, url }) => ({ title, url })))`,
@@ -91,6 +97,8 @@ it("pins a split pair, opens it tiled after both its windows closed, and unpins 
   await sidebar.evaluate(`browser.windows.create({ tabId: ${leftTab} }).then(() => true)`);
   await page.click("#link", { alt: true });
   await expect.poll(async () => (await windowOf(right))?.id).toBeDefined();
+  // The pair is named after its pages' titles, so it is pinned once both have one.
+  await expect.poll(() => tabTitles([left, right]), { timeout: 10_000 }).toEqual(["/left", "/right"]);
 
   const { pairId } = (await firefox.sendToCore({ type: "pinSplitPair", tabId: leftTab })) as { pairId: string };
 
