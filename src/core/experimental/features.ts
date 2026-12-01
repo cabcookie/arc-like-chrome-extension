@@ -18,4 +18,8 @@ export const EXPERIMENTAL_FEATURES: readonly ExperimentalFeature[] = [
     id: COMMAND_BAR_FEATURE,
     description: "Search the active Space's pinned tabs, open tabs and visited pages from a command bar.",
   },
+  {
+    id: "temporary-tab-clean-up",
+    description: "Closes temporary tabs you have not used for a set period, 7 days unless you choose another.",
+  },
 ];

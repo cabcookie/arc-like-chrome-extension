@@ -132,6 +132,18 @@ describe("the Firefox adapter's open tabs", () => {
     expect(listener).toHaveBeenCalledWith(openTab);
   });
 
+  it("reports a tab whose page finished loading, and only then", () => {
+    const listener = vi.fn();
+    tabList.onLoaded(listener);
+
+    expect(browser.tabs.onUpdated.addListener).toHaveBeenCalledWith(expect.any(Function), { properties: ["status"] });
+    registered(browser.tabs.onUpdated)(7, { status: "loading" }, firefoxTab);
+    registered(browser.tabs.onUpdated)(7, { status: "complete" }, firefoxTab);
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(7);
+  });
+
   it("reports a tab moved within a window or to another one, as it is after the move", async () => {
     browser.tabs.get.mockResolvedValue(firefoxTab);
     const listener = vi.fn();

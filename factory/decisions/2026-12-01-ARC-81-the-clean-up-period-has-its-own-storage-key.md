@@ -1,0 +1,6 @@
+# 2026-12-01 · ARC-81 · The clean-up period has its own storage.local key, "cleanUp", with the values 12h, 24h, 7d and off, 7d by default, and the moment the clean-up took effect
+
+- Decided by: the ARC-81 coding agent, for pm to review in the PR; the moment it took effect follows design proposal part 5 (ARC-78, choices 36–38), as pm asked
+- Why: for the same reason as the experimental switch (ARC-80), a second writer of the `settings` key would undo the adoption setting's writes. `cleanUp` holds `{ version: 1, period, effectiveSince }`. A missing or unreadable value reads as 7 days in effect from that start, and it is stored at once. A tab counts as used no earlier than `effectiveSince`, so nothing closes a heap of tabs at once. `effectiveSince` moves to now when the experimental switch turns on and when the period is turned on or shortened, not when it gets longer. The options page reads and sets the period with `cleanUpPeriod` and `setCleanUpPeriod`
+- Instead of: a field in the `settings` key, as ARC-21 foresaw, which needs every writer to read and merge first; counting from `lastAccessed` alone, which would close every old tab the moment the clean-up is turned on
+- Topics: settings, storage, tabs, experimental
