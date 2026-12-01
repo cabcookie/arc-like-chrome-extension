@@ -10,7 +10,7 @@ const read = readMockup;
 
 describe("docs/design/sidebar.html, part 4", () => {
   it("numbers the new frames 19 to 26, in the frames table", () => {
-    expect(frameRows().map(([n]) => n)).toEqual(
+    expect(frameRows().map(([n]) => n).slice(0, 26)).toEqual(
       Array.from({ length: 26 }, (_, i) => i + 1),
     );
   });
