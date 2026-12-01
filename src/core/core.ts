@@ -22,6 +22,7 @@ import {
 import { Favicons } from "./pinned/favicons";
 import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
+import { SplitPairs } from "./split-pair/split-pairs";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
 import { FolderState } from "./sidebar/folders";
@@ -79,6 +80,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
   const experimental = new ExperimentalFlags(adapter.storage);
+  const splitPairs = new SplitPairs(adapter.splitPairs, spaces, experimental);
   const cleanUpPeriod = new CleanUpPeriodSetting(adapter.storage);
   const cleanUp = new TemporaryTabCleanUp(adapter, spaces, bound, experimental, cleanUpPeriod);
   const visited = new VisitedPages(adapter, spaces, {
@@ -100,7 +102,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         tabVisibility.start(),
         favicons.start(),
         // Visits that came before the start are recorded once the switch is read.
-        experimental.start().then(() => visited.start()),
+        experimental.start().then(() => Promise.all([visited.start(), splitPairs.watch()])),
         cleanUpPeriod.start(),
       ]),
     );
@@ -141,7 +143,11 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   adapter.bookmarks.onRemoved((removed) => void favicons.drop(removed.removedIds));
   const report = broadcast.report.bind(broadcast);
   pinned.onReport(report);
-  experimental.onChange((on) => report({ type: "experimentalChanged", on }));
+  experimental.onChange((on) => {
+    report({ type: "experimentalChanged", on });
+    void splitPairs.watch();
+  });
+  adapter.splitPairs.onLinkClick((click) => ready.then(() => splitPairs.open(click)));
   adapter.onSidebarConnect((port) => broadcast.connect(port));
 
   adapter.commands.onCommand((name) => {
