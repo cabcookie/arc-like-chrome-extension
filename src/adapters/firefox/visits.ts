@@ -9,7 +9,7 @@ const DEFAULT_CONTAINER = "firefox-default";
 
 interface StatusEvent {
   addListener(
-    listener: (tabId: number, changes: { status?: string }, tab: FirefoxTab & { status?: string }) => void,
+    listener: (tabId: number, changes: { status?: string }, tab: FirefoxTab & { status?: string; favIconUrl?: string }) => void,
     filter: { properties: ["status"] },
   ): void;
 }
@@ -27,6 +27,7 @@ export class FirefoxVisits implements VisitAdapter {
           url: tab.url,
           title: tab.title ?? "",
           private: tab.incognito === true,
+          ...(tab.favIconUrl === undefined ? {} : { favIconUrl: tab.favIconUrl }),
         });
       },
       { properties: ["status"] },

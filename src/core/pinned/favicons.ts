@@ -21,11 +21,22 @@ interface StoredFavicons {
 }
 
 /** Whether a favicon is a data: image, which the tab already holds. */
-const isDataImage = (url: string | undefined): url is string => url !== undefined && url.startsWith("data:image/");
+export const isDataImage = (url: string | undefined): url is string => url !== undefined && url.startsWith("data:image/");
 
 /** Whether a tab's favicon may be kept as it is: a data: image no longer than the cap. */
 export function keepable(url: string | undefined): url is string {
   return isDataImage(url) && url.length <= FAVICON_MAX_LENGTH;
+}
+
+/**
+ * A tab's data: favicon as it is when it fits the cap, else scaled down by the
+ * browser if it then fits; undefined for any other favicon.
+ */
+export async function fitFavicon(images: ImageAdapter, source: string | undefined): Promise<string | undefined> {
+  if (!isDataImage(source)) return undefined;
+  if (keepable(source)) return source;
+  const scaled = await images.scaleDown(source, FAVICON_SIZE).catch(() => undefined);
+  return keepable(scaled) ? scaled : undefined;
 }
 
 export class Favicons {
@@ -80,7 +91,7 @@ export class Favicons {
     };
     walk(tree);
     const kept = await Promise.all(
-      found.map(async ([entryId, source]) => [entryId, source, await this.fitted(source)] as const),
+      found.map(async ([entryId, source]) => [entryId, source, await fitFavicon(this.images, source)] as const),
     );
     let changed = false;
     for (const [entryId, source, icon] of kept) {
@@ -90,13 +101,6 @@ export class Favicons {
       changed = true;
     }
     if (changed) await this.save();
-  }
-
-  /** The favicon as it is when it fits the cap, else scaled down if it then fits. */
-  private async fitted(source: string): Promise<string | undefined> {
-    if (keepable(source)) return source;
-    const scaled = await this.images.scaleDown(source, FAVICON_SIZE).catch(() => undefined);
-    return keepable(scaled) ? scaled : undefined;
   }
 
   /** Drops the icons of deleted entries. */

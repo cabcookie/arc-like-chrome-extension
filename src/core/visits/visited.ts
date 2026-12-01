@@ -5,9 +5,12 @@
 // storage.local, "visited:<Space id>", written whole after a change; a burst
 // of visits is written once. Visits are recorded only while the experimental
 // command bar is on, until the bar and its "Forget visited pages" ship; a list
-// stays stored while it is off.
+// stays stored while it is off. Each row keeps the favicon its tab showed
+// when the visit was recorded, only as a small data: image fitted as a pinned
+// tab's is (ARC-100), stored once per distinct icon in the Space's key.
 
 import type { BrowserAdapter } from "../adapter";
+import { fitFavicon, isDataImage, keepable } from "../pinned/favicons";
 import type { Spaces } from "../spaces/spaces";
 import type { PageVisit } from "./adapter";
 
@@ -22,13 +25,23 @@ export interface VisitedPage {
   readonly title: string;
   /** In milliseconds since the epoch. */
   readonly time: number;
+  /** The favicon the tab showed when the visit was recorded, if any (ARC-100). */
+  readonly favIconUrl?: string;
 }
+
+/** [url, title, time], and the index of its favicon in `icons` when it has one. */
+type StoredPage = [string, string, number] | [string, string, number, number];
 
 interface StoredVisited {
   version: typeof VISITED_VERSION;
-  /** [url, title, time], oldest first. */
-  pages: [string, string, number][];
+  /** Oldest first. */
+  pages: StoredPage[];
+  /** Each distinct favicon the pages show, once; a list written before ARC-100 has none. */
+  icons?: string[];
 }
+
+/** The most scaled-down favicons remembered by their source, so a site's large icon is scaled once. */
+const FITTED_CACHE = 64;
 
 export interface VisitedOptions {
   /**
@@ -48,7 +61,8 @@ export interface VisitedOptions {
 
 const WEB = /^https?:\/\//i;
 
-export const visitedKey = (spaceId: string): string => `${VISITED_KEY_PREFIX}${spaceId}`;
+export const visitedKey = (spaceId: string): string =>
+  `${VISITED_KEY_PREFIX}${spaceId}`;
 
 export class VisitedPages {
   /** Each Space's pages by URL, oldest first: Map keeps the order rows were last set. */
@@ -62,10 +76,15 @@ export class VisitedPages {
   private readonly cap: number;
   private readonly heldListeners: ((held: boolean) => void)[] = [];
   private wasHeld = false;
+  /** Over-cap favicons by source, with what fitting them gave. */
+  private readonly fitted = new Map<string, string | undefined>();
 
   /** Registers the visit listener at once; visits that come before start() are recorded after it. */
   constructor(
-    private readonly adapter: Pick<BrowserAdapter, "storage" | "visits">,
+    private readonly adapter: Pick<
+      BrowserAdapter,
+      "storage" | "visits" | "images"
+    >,
     private readonly spaces: Spaces,
     private readonly options: VisitedOptions = {},
   ) {
@@ -87,10 +106,22 @@ export class VisitedPages {
   /** Reads every Space's list. Call once, after the Spaces have started. */
   async start(): Promise<void> {
     for (const space of this.spaces.list()) {
-      const stored = (await this.adapter.storage.get(visitedKey(space.id))) as Partial<StoredVisited> | undefined;
-      if (stored?.version !== VISITED_VERSION || !Array.isArray(stored.pages)) continue;
+      const stored = (await this.adapter.storage.get(visitedKey(space.id))) as
+        | Partial<StoredVisited>
+        | undefined;
+      if (stored?.version !== VISITED_VERSION || !Array.isArray(stored.pages))
+        continue;
+      const icons = Array.isArray(stored.icons) ? stored.icons : [];
       const pages = new Map<string, VisitedPage>();
-      for (const [url, title, time] of stored.pages) pages.set(url, { url, title, time });
+      for (const [url, title, time, icon] of stored.pages) {
+        const favIconUrl = icon === undefined ? undefined : icons[icon];
+        pages.set(
+          url,
+          keepable(favIconUrl)
+            ? { url, title, time, favIconUrl }
+            : { url, title, time },
+        );
+      }
       this.pages.set(space.id, pages);
     }
     this.wasHeld = this.held();
@@ -117,7 +148,10 @@ export class VisitedPages {
   /** Forgets every Space's visited pages. */
   async forgetAll(): Promise<void> {
     await this.started;
-    const spaceIds = new Set([...this.pages.keys(), ...this.spaces.list().map((space) => space.id)]);
+    const spaceIds = new Set([
+      ...this.pages.keys(),
+      ...this.spaces.list().map((space) => space.id),
+    ]);
     this.pages.clear();
     this.heldMayChange();
     for (const spaceId of spaceIds) this.save(spaceId);
@@ -137,22 +171,67 @@ export class VisitedPages {
 
   private record(visit: PageVisit, time: number): void {
     if (this.options.recording?.() === false) return;
-    if (visit.private || !WEB.test(visit.url) || visit.containerId === undefined) return;
-    const space = this.spaces.list().find((s) => s.containerId === visit.containerId);
+    if (
+      visit.private ||
+      !WEB.test(visit.url) ||
+      visit.containerId === undefined
+    )
+      return;
+    const space = this.spaces
+      .list()
+      .find((s) => s.containerId === visit.containerId);
     if (!space) return;
     let pages = this.pages.get(space.id);
     if (!pages) this.pages.set(space.id, (pages = new Map()));
     const known = pages.get(visit.url);
     const ownTitle = visit.title !== this.options.shownName?.(visit.tabId);
-    const title = ownTitle ? visit.title : (this.options.ownTitle?.(visit.tabId) ?? known?.title ?? "");
+    const title = ownTitle
+      ? visit.title
+      : (this.options.ownTitle?.(visit.tabId) ?? known?.title ?? "");
+    const shown = this.shownIcon(visit.favIconUrl);
+    const favIconUrl = shown ?? known?.favIconUrl;
+    const page: VisitedPage =
+      favIconUrl === undefined
+        ? { url: visit.url, title, time }
+        : { url: visit.url, title, time, favIconUrl };
     pages.delete(visit.url);
-    pages.set(visit.url, { url: visit.url, title, time });
+    pages.set(visit.url, page);
     for (const url of pages.keys()) {
       if (pages.size <= this.cap) break;
       pages.delete(url);
     }
     this.heldMayChange();
     this.save(space.id);
+    if (
+      shown === undefined &&
+      isDataImage(visit.favIconUrl) &&
+      !this.fitted.has(visit.favIconUrl)
+    ) {
+      this.fitLater(space.id, page, visit.favIconUrl);
+    }
+  }
+
+  /** The favicon to keep for a tab's, when it fits the cap now or was fitted before. */
+  private shownIcon(source: string | undefined): string | undefined {
+    if (keepable(source)) return source;
+    return source === undefined ? undefined : this.fitted.get(source);
+  }
+
+  /** Scales an over-cap favicon down, then gives it to the page's row if the row is still the same. */
+  private fitLater(spaceId: string, page: VisitedPage, source: string): void {
+    this.writing = this.writing
+      .catch(() => undefined)
+      .then(async () => {
+        const icon = await fitFavicon(this.adapter.images, source);
+        this.fitted.set(source, icon);
+        if (this.fitted.size > FITTED_CACHE)
+          this.fitted.delete(this.fitted.keys().next().value!);
+        const pages = this.pages.get(spaceId);
+        if (icon === undefined || pages?.get(page.url) !== page) return;
+        // Setting a present key keeps the row's place in the list.
+        pages.set(page.url, { ...page, favIconUrl: icon });
+        this.save(spaceId);
+      });
   }
 
   private async forget(spaceId: string): Promise<void> {
@@ -180,10 +259,20 @@ export class VisitedPages {
         this.dirty.delete(spaceId);
         const pages = this.pages.get(spaceId);
         if (!pages) return this.adapter.storage.remove(visitedKey(spaceId));
+        const icons = new Map<string, number>();
         const stored: StoredVisited = {
           version: VISITED_VERSION,
-          pages: [...pages.values()].map(({ url, title, time }) => [url, title, time]),
+          pages: [...pages.values()].map(
+            ({ url, title, time, favIconUrl }): StoredPage => {
+              if (favIconUrl === undefined) return [url, title, time];
+              let icon = icons.get(favIconUrl);
+              if (icon === undefined)
+                icons.set(favIconUrl, (icon = icons.size));
+              return [url, title, time, icon];
+            },
+          ),
         };
+        if (icons.size > 0) stored.icons = [...icons.keys()];
         return this.adapter.storage.set(visitedKey(spaceId), stored);
       });
   }

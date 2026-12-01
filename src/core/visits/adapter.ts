@@ -14,6 +14,8 @@ export interface PageVisit {
   title: string;
   /** Whether the tab is in a private window. */
   private: boolean;
+  /** The favicon the tab showed when the page finished loading, if any (ARC-100). */
+  favIconUrl?: string;
 }
 
 export interface VisitAdapter {
