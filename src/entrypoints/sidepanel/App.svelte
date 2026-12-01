@@ -242,8 +242,8 @@
     {#if entries.card}
       <EntryCard
         name={entries.card.title}
-        url={entries.card.url}
-        onsave={(name, url) => entries.save(name, url)}
+        addresses={[{ label: "Address", url: entries.card.url }]}
+        onsave={(name, [url]) => entries.save(name, url)}
         oncancel={() => entries.cancelCard()}
       />
     {/if}
