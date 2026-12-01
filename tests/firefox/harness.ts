@@ -57,6 +57,43 @@ export class Page {
     await this.bidi.send("browsingContext.navigate", { context: this.context, url, wait: "complete" });
   }
 
+  /**
+   * Clicks the centre of the first element that matches the selector with the
+   * main mouse button, as the user does, holding Alt (Option on macOS) with
+   * `alt`. The page gets a trusted click with the key's modifier set.
+   */
+  async click(selector: string, { alt = false } = {}): Promise<void> {
+    const at = await this.evaluate<{ x: number; y: number }>(`(() => {
+      const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+      return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
+    })()`);
+    const ALT = "\uE00A";
+    await this.bidi.send("input.performActions", {
+      context: this.context,
+      actions: [
+        {
+          type: "key",
+          id: "keyboard",
+          actions: alt
+            ? [{ type: "keyDown", value: ALT }, { type: "pause" }, { type: "pause" }, { type: "keyUp", value: ALT }]
+            : [{ type: "pause" }, { type: "pause" }, { type: "pause" }, { type: "pause" }],
+        },
+        {
+          type: "pointer",
+          id: "mouse",
+          parameters: { pointerType: "mouse" },
+          actions: [
+            { type: "pointerMove", x: at.x, y: at.y },
+            { type: "pointerDown", button: 0 },
+            { type: "pointerUp", button: 0 },
+            { type: "pause" },
+          ],
+        },
+      ],
+    });
+    await this.bidi.send("input.releaseActions", { context: this.context });
+  }
+
   /** Selects the tab in its window, as a click on it does. */
   async activate(): Promise<void> {
     await this.bidi.send("browsingContext.activate", { context: this.context });
@@ -99,6 +136,12 @@ export interface Firefox {
   openSidebarPage(): Promise<Page>;
   /** Opens a URL in a new tab: http(s), data: or about:blank. */
   openTab(url: string): Promise<Page>;
+  /**
+   * Opens a URL in a new tab in a container (Firefox's `cookieStoreId`), as
+   * the extension does, and returns the tab once its page has loaded. The URL
+   * must be one no other tab shows.
+   */
+  openTabIn(url: string, containerId: string): Promise<Page>;
   /** Shows the extension's sidebar page in Firefox's own sidebar, the way the user opens it. */
   openSidebar(): Promise<SidebarPanel>;
   /** Gives the selected tab's page the keyboard focus, as a click into it does. */
@@ -239,6 +282,22 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     },
     openSidebarPage: () => openPage(extensionUrl("sidepanel.html")),
     openTab: openPage,
+    async openTabIn(url, containerId) {
+      messenger ??= openPage(extensionUrl("sidepanel.html"));
+      await (await messenger).evaluate(
+        `browser.tabs.create({ url: ${JSON.stringify(url)}, cookieStoreId: ${JSON.stringify(containerId)} }).then(() => true)`,
+      );
+      for (let tries = 0; tries < 50; tries++) {
+        const { contexts } = await session.send<{ contexts: { context: string; url: string }[] }>("browsingContext.getTree", {});
+        const found = contexts.find((c) => c.url === url);
+        if (found) {
+          const page = new Page(session, found.context);
+          if ((await page.evaluate<string>("document.readyState")) === "complete") return page;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      throw new Error(`No tab loaded ${url}`);
+    },
     async openSidebar() {
       await privileged(`(async () => {
         const win = Services.wm.getMostRecentWindow("navigator:browser");
