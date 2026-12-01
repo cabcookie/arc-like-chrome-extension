@@ -81,4 +81,11 @@ export class FirefoxSplitPairs implements SplitPairAdapter {
   onWindowRemoved(listener: (windowId: number) => void): void {
     firefox.windows.onRemoved.addListener(listener);
   }
+
+  async windowExists(windowId: number): Promise<boolean> {
+    return firefox.windows.get(windowId).then(
+      () => true,
+      () => false,
+    );
+  }
 }
