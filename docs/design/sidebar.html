@@ -414,14 +414,28 @@
   .library-list td { padding: 5px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
   .library-list td:first-child { display: flex; gap: 6px; align-items: center; }
   .library-list td:last-child { color: var(--text-muted); }
+  /* Part 7 (ARC-111): the options page's Switch versions section, its result
+     lines, and the website's page on switching, drawn simply. */
+  .options > h3:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .options .status { margin: 6px 0 0; color: var(--text); font-size: 13px; }
+  .options .status.error { color: var(--danger); }
+  .options .setting .button + p { margin-top: 6px; }
+  .site { padding: 18px 24px 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; line-height: 1.5; }
+  .site-nav { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); color: var(--text-muted); font-size: 13px; }
+  .site h1 { margin: 0 0 8px; font-size: 22px; }
+  .site h2 { margin: 18px 0 6px; font-size: 16px; }
+  .site p { margin: 0 0 8px; }
+  .site ol, .site ul { margin: 0 0 8px; padding-inline-start: 22px; }
+  .site li { margin: 0 0 4px; }
+  .site em { font-style: normal; color: var(--accent); text-decoration: underline; }
 </style>
 </head>
 <body>
 
 <header class="intro" data-annotation>
-  <h1>Sidebar proposal (ARC-22, ARC-26, ARC-53, ARC-67, ARC-78, ARC-86)</h1>
-  <p>Frames 1 to 26 are approved (ARC-24, ARC-25, ARC-35, ARC-55, ARC-70); frames 27 to 40 are new and wait for approval.</p>
-  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px, except frames 18, 32 and 33, the options page, at the width about:addons gives it; frame 26, two sidebars side by side; frames 27 to 31, the command bar in a browser window's page area, drawn at the options page's width; and frame 40, Firefox's Library window, drawn at the same width. Page titles, folder names, addresses, favicons and every Space name but the first Space's, “Personal”, are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
+  <h1>Sidebar proposal (ARC-22, ARC-26, ARC-53, ARC-67, ARC-78, ARC-86, ARC-111)</h1>
+  <p>Frames 1 to 40 are approved (ARC-24, ARC-25, ARC-35, ARC-55, ARC-70, ARC-82, ARC-88); frames 41 to 48 are new and wait for approval.</p>
+  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px, except frames 18, 32 and 33, the options page, at the width about:addons gives it; frame 26, two sidebars side by side; frames 27 to 31, the command bar in a browser window's page area, drawn at the options page's width; frame 40, Firefox's Library window, drawn at the same width; frames 41 to 47, the options page again; and frame 48, a page of the website, drawn at the same width. Page titles, folder names, addresses, favicons and every Space name but the first Space's, “Personal”, are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
   <p>The sidebar follows Firefox's theme, light or dark. To see the other one, pick it here:</p>
   <fieldset class="theme">
     <legend>Theme</legend>
@@ -1830,6 +1844,184 @@
   </div>
   <figcaption data-annotation>
     <b>What Firefox's bookmarks show,</b> drawn after Firefox's Library window (Bookmarks › Manage Bookmarks), at the options page's width. The pinned split pair of frame 34 is a folder in the Space's folder: its name after “◫ ”, the sign that makes it a pair, then the left page's bookmark and the right page's, in that order. Firefox Sync carries it to other devices like any folder, and Firefox for iOS shows it as a folder with two bookmarks. The extension writes the sign; only the folder's name after it is the user's.
+  </figcaption>
+</figure>
+
+
+<!-- 41. The options page: Switch versions, in the stable version -->
+<figure class="wide">
+  <div class="options" data-state="options-switch-stable">
+    <h3>Experimental features</h3>
+    <div class="setting">
+      <span class="checkbox off" role="checkbox" aria-checked="false" aria-labelledby="experimental-label-7"></span>
+      <div>
+        <span id="experimental-label-7">Turn on experimental features</span>
+        <p>Features that are not finished. They can change or go away with an update. None of them touches your bookmarks or lets one Space see another's logins.</p>
+      </div>
+    </div>
+    <ul class="feature-list">
+      <li><span data-sample>Split pairs</span><p data-sample>⌥-click opens a link next to the page, in a second window of the Space.</p></li>
+    </ul>
+    <h3>Switch versions</h3>
+    <p><span class="link" role="link">Try new features earlier in the beta</span></p>
+    <div class="setting">
+      <div>
+        <button class="button">Export settings…</button>
+        <p>Saves your settings and your Spaces in a file, to import in another version, such as the beta. Your pinned tabs are bookmarks and stay without it.</p>
+      </div>
+    </div>
+    <div class="setting">
+      <div>
+        <button class="button">Import settings…</button>
+        <p>Takes the settings and the Spaces from a file that Export settings saved. A Space here that holds pinned tabs stays.</p>
+      </div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>The options page, with Switch versions,</b> in the stable version, at the width of frame 18. The section of its own comes last, below Experimental features (choice 52); the link “Try new features earlier in the beta” moves into it from frame 32 and opens the website's page on switching (frame 48, choice 51). Export settings… saves a file through Firefox's own download; Import settings… opens Firefox's file picker (choice 58). The rest of the page is as in frame 32.
+  </figcaption>
+</figure>
+
+<!-- 42. Switch versions in the beta and the alpha -->
+<figure class="wide">
+  <div class="options" data-state="options-switch-beta">
+    <h3>Switch versions</h3>
+    <p><span class="link" role="link">Switch to another version</span></p>
+    <div class="setting">
+      <div>
+        <button class="button">Export settings…</button>
+      </div>
+    </div>
+    <div class="setting">
+      <div>
+        <button class="button">Import settings…</button>
+      </div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>Switch versions in the beta and the alpha.</b> The link names no channel to try, as there is none newer: it opens the same page of the website, which leads back to the stable version (choice 51). The two buttons and their grey lines are as in frame 41.
+  </figcaption>
+</figure>
+
+<!-- 43. Settings exported -->
+<figure class="wide">
+  <div class="options" data-state="options-exported">
+    <h3>Switch versions</h3>
+    <div class="setting">
+      <div>
+        <button class="button">Export settings…</button>
+        <p class="status" role="status">Saved as “<var data-name="file">browse-like-with-arc-settings-2026-12-01.json</var>”.</p>
+      </div>
+    </div>
+    <div class="setting">
+      <div>
+        <button class="button">Import settings…</button>
+      </div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>Settings exported.</b> Firefox saved the file where it saves every download, or where the user chose, if Firefox asks for each download; its own downloads button shows it too. The line under the button names the file and stays until the page closes (choice 53).
+  </figcaption>
+</figure>
+
+<!-- 44. Settings imported -->
+<figure class="wide">
+  <div class="options" data-state="options-imported">
+    <h3>Switch versions</h3>
+    <div class="setting">
+      <div>
+        <button class="button">Export settings…</button>
+      </div>
+    </div>
+    <div class="setting">
+      <div>
+        <button class="button">Import settings…</button>
+        <p class="status" role="status">Imported your settings and <var data-name="count">3</var> Spaces.</p>
+      </div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>Settings imported.</b> The settings on this page took the file's values at once, and the sidebar shows the file's Spaces, with their names, colours and order, each on its bookmark folder and, where Firefox kept it, its container (choice 54). No confirmation came first: nothing the import changes is lost for good.
+  </figcaption>
+</figure>
+
+<!-- 45. Imported, with settings from a newer version left out -->
+<figure class="wide">
+  <div class="options" data-state="options-imported-partly">
+    <h3>Switch versions</h3>
+    <div class="setting">
+      <div>
+        <button class="button">Import settings…</button>
+        <p class="status" role="status">Imported your settings and <var data-name="count">3</var> Spaces.</p>
+        <p class="status">Some settings in this file come from a newer version and were left out.</p>
+      </div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>A file from a newer version, imported in part.</b> Here a beta's file in the stable version: everything the stable version knows came in, and a setting only the beta has was left out, as the second line says (choice 55).
+  </figcaption>
+</figure>
+
+<!-- 46. A damaged file -->
+<figure class="wide">
+  <div class="options" data-state="options-import-damaged">
+    <h3>Switch versions</h3>
+    <div class="setting">
+      <div>
+        <button class="button">Import settings…</button>
+        <p class="status error" role="status">This is not a settings file, or it is damaged. Nothing was changed.</p>
+      </div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>A file that is not a settings file, or a damaged one.</b> The whole file is checked before anything is written, so nothing on this page or in the sidebar changed (choice 55).
+  </figcaption>
+</figure>
+
+<!-- 47. A file of a newer format -->
+<figure class="wide">
+  <div class="options" data-state="options-import-newer">
+    <h3>Switch versions</h3>
+    <div class="setting">
+      <div>
+        <button class="button">Import settings…</button>
+        <p class="status error" role="status">This file comes from a newer version and cannot be read here. Nothing was changed.</p>
+      </div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>A file this version cannot read.</b> Only when a newer version saved its file in a new format, one an older version would misread (choice 55). A file from an older version is always read.
+  </figcaption>
+</figure>
+
+<!-- 48. The website's page on switching -->
+<figure class="wide">
+  <div class="site" data-state="site-switch">
+    <p class="site-nav" data-sample>Browse-like-with-Arc · Install · Release notes · Documentation</p>
+    <h1>Switch versions</h1>
+    <p>Firefox runs one version of <var data-name="name">Browse-like-with-Arc</var> at a time: the stable version or the beta. To switch, save your settings in a file, remove the version you have, install the other and import the file there. Your pinned tabs are bookmarks in Firefox, so they stay.</p>
+    <h2>From the stable version to the beta</h2>
+    <ol>
+      <li>In Firefox's menu, choose <b>Extensions and Themes</b>, click <var data-name="name">Browse-like-with-Arc</var>, then <b>Preferences</b> (<b>Options</b> on Windows).</li>
+      <li>Under <b>Switch versions</b>, click <b>Export settings…</b>, and Firefox saves the file with your downloads.</li>
+      <li>Back in <b>Extensions and Themes</b>, click <b>⋯</b> next to <var data-name="name">Browse-like-with-Arc</var>, choose <b>Remove</b> and confirm.</li>
+      <li>Install the beta from the <em>install page</em>.</li>
+      <li>In the beta's <b>Preferences</b>, click <b>Import settings…</b> and choose the file.</li>
+    </ol>
+    <p>Your Spaces come back with their names, colours and order, and you stay logged in to the sites you used in them.</p>
+    <h2>Back to the stable version</h2>
+    <p>The same steps the other way round: export in the beta, remove it, install the stable version from <em>addons.mozilla.org</em> and import the file there. A setting only the beta has is left out.</p>
+    <h2>What moves, and what starts anew</h2>
+    <ul>
+      <li>Pinned tabs and their folders stay: they are bookmarks.</li>
+      <li>Spaces and settings move with the file, and Firefox keeps each Space's logins.</li>
+      <li>Open tabs stay open.</li>
+      <li>The command bar's visited pages start empty.</li>
+      <li>Forgot to export? The new version finds your Spaces in their bookmark folders, with new colours, and you log in to sites again in each.</li>
+    </ul>
+  </div>
+  <figcaption data-annotation>
+    <b>The website's page on switching,</b> a page of the documentation, drawn simply, at the options page's width (choice 57). <code>{name}</code> is the add-on's name, as about:addons shows it in that version. The steps name Firefox 161's menu items and buttons, read in its <code>aboutAddons.ftl</code> and <code>appmenu.ftl</code>; the website's ticket checks them on Firefox ESR 140. Until the first stable version is listed, “Back to the stable version” is left out.
   </figcaption>
 </figure>
 
