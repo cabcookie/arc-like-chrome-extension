@@ -2,6 +2,7 @@
 // implements it, so the panel, like the core, never calls browser APIs itself.
 
 import type { LinkCopiedReport } from "../copy-url/copy-url";
+import type { ExperimentalChangedReport } from "../experimental/messages";
 import type { OpenEntryRequest, PinnedReport, TakeBackEntryRequest, UndoUnpinRequest, UnpinnedReport } from "../messages";
 import type { OpenTemporaryTabRequest } from "../tabs/messages";
 import type {
@@ -46,7 +47,7 @@ export type SidebarRequest =
   | ImportRequest;
 
 /** Every report the core sends the sidebar panel, over the port that carries its state. */
-export type SidebarReport = PinnedReport | UnpinnedReport | LinkCopiedReport;
+export type SidebarReport = PinnedReport | UnpinnedReport | LinkCopiedReport | ExperimentalChangedReport;
 
 /** Hands a report from the core to the sidebar panels that are open. */
 export type Report = (report: SidebarReport) => void;
