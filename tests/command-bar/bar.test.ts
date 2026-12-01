@@ -179,6 +179,24 @@ describe("the command bar's keyboard", () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  it("calls the page's onopen after it opened a result, and not onclose, when the page gives one (ARC-95)", async () => {
+    const channel = new FakeBarChannel();
+    channel.answer = () => [pinned];
+    const close = vi.fn();
+    const opened = vi.fn();
+    const { $ } = mountAlone(CommandBar, { channel, mac: false, onclose: close, onopen: opened });
+    await settle();
+    type($<HTMLInputElement>("input"), "club");
+    await settle();
+
+    press($("input"), "Enter");
+    await settle();
+
+    expect(channel.opened).toEqual([{ kind: "entry", entryId: "b7" }]);
+    expect(opened).toHaveBeenCalledOnce();
+    expect(close).not.toHaveBeenCalled();
+  });
+
   it("opens an open tab and a visited page with Enter", async () => {
     const first = await withResults();
     press(first.field, "ArrowDown");

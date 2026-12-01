@@ -1,5 +1,5 @@
 import { flushSync, tick } from "svelte";
-import type { CommandBarChannel } from "../../src/command-bar/channel";
+import type { CommandBarChannel, NewTabChannel } from "../../src/command-bar/channel";
 import type { CommandBarState } from "../../src/core/command-bar/messages";
 import type { SearchTarget } from "../../src/core/visits/messages";
 import type { SearchResult } from "../../src/core/visits/search";
@@ -25,6 +25,19 @@ export class FakeBarChannel implements CommandBarChannel {
 
   async open(target: SearchTarget): Promise<void> {
     this.opened.push(target);
+  }
+}
+
+/** The new tab page's channel with no core behind it (ARC-95). */
+export class FakeNewTabChannel extends FakeBarChannel implements NewTabChannel {
+  /** How many times the page asked to close its tab. */
+  closeAsked = 0;
+  /** Whether the core closes the tab: not when it is the only one its window shows. */
+  closes = true;
+
+  async closeTab(): Promise<boolean> {
+    this.closeAsked++;
+    return this.closes;
   }
 }
 
