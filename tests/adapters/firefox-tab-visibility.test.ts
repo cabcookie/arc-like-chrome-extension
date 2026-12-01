@@ -15,17 +15,17 @@ beforeEach(() => vi.resetAllMocks());
 describe("the Firefox adapter's tab visibility", () => {
   const { tabVisibility } = new FirefoxAdapter();
 
-  it("lists every tab with its container, whether it is hidden, active or audible, and when it was last used", async () => {
+  it("lists every tab with its container, whether it is hidden, active, audible or pinned, and when it was last used", async () => {
     browser.tabs.query.mockResolvedValue([
-      { id: 7, windowId: 2, cookieStoreId: "firefox-container-4", url: "https://a.example/", hidden: true, lastAccessed: 1700, active: false, audible: true },
-      { id: 8, windowId: 2, cookieStoreId: "firefox-private", url: "https://b.example/", hidden: false, lastAccessed: 1800, active: true, audible: false },
+      { id: 7, windowId: 2, cookieStoreId: "firefox-container-4", url: "https://a.example/", hidden: true, lastAccessed: 1700, active: false, audible: true, pinned: true },
+      { id: 8, windowId: 2, cookieStoreId: "firefox-private", url: "https://b.example/", hidden: false, lastAccessed: 1800, active: true, audible: false, pinned: false },
       { id: 9, windowId: 3, cookieStoreId: "firefox-default", url: "https://c.example/" },
     ]);
 
     await expect(tabVisibility.all()).resolves.toEqual([
-      { id: 7, windowId: 2, containerId: "firefox-container-4", url: "https://a.example/", hidden: true, lastAccessed: 1700, active: false, audible: true },
-      { id: 8, windowId: 2, containerId: "firefox-private", url: "https://b.example/", hidden: false, lastAccessed: 1800, active: true, audible: false },
-      { id: 9, windowId: 3, containerId: "firefox-default", url: "https://c.example/", hidden: false, lastAccessed: 0, active: false, audible: false },
+      { id: 7, windowId: 2, containerId: "firefox-container-4", url: "https://a.example/", hidden: true, lastAccessed: 1700, active: false, audible: true, pinned: true },
+      { id: 8, windowId: 2, containerId: "firefox-private", url: "https://b.example/", hidden: false, lastAccessed: 1800, active: true, audible: false, pinned: false },
+      { id: 9, windowId: 3, containerId: "firefox-default", url: "https://c.example/", hidden: false, lastAccessed: 0, active: false, audible: false, pinned: false },
     ]);
     expect(browser.tabs.query).toHaveBeenCalledWith({});
   });
