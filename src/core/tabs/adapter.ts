@@ -62,6 +62,10 @@ export interface VisibleTab extends Tab {
   hidden: boolean;
   /** When the user last made the tab active, in milliseconds since the epoch. */
   lastAccessed: number;
+  /** Whether the tab is the active one in its window. */
+  active: boolean;
+  /** Whether the tab plays sound. */
+  audible: boolean;
 }
 
 /** Hides and shows tabs, so Ctrl+Tab skips the tabs of Spaces that are not active. */

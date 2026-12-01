@@ -59,6 +59,8 @@ export class FakeTabVisibilityAdapter implements TabVisibilityAdapter {
       url: tab.url,
       hidden: tabVisibility.hidden.has(tab.id),
       lastAccessed: tabVisibility.lastAccessed(tab.id),
+      active: tab.active,
+      audible: tabVisibility.audible.has(tab.id),
     }));
   }
 

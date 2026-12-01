@@ -15,6 +15,8 @@ const toVisibleTab = (tab: FirefoxTab): VisibleTab => ({
   url: tab.url,
   hidden: tab.hidden ?? false,
   lastAccessed: tab.lastAccessed ?? 0,
+  active: tab.active ?? false,
+  audible: tab.audible ?? false,
 });
 
 export class FirefoxTabVisibility implements TabVisibilityAdapter {

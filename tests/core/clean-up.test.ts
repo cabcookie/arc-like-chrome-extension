@@ -84,7 +84,9 @@ describe("the clean-up of temporary tabs", () => {
   });
 
   it("never closes a tab outside every Space", async () => {
-    const { core, tab, open } = await cleanUpCore();
+    const { adapter, core, tab, open } = await cleanUpCore();
+    // Adoption would move a page that opens outside every Space into the active one.
+    await adapter.send({ type: "setAdoption", on: false });
     const outside = tab(undefined, 30 * DAY);
     const otherContainer = tab("firefox-container-99", 30 * DAY);
 

@@ -29,6 +29,7 @@ import { SidebarBroadcast } from "./sidebar/broadcast";
 import { isSidebarStateRequest } from "./sidebar/messages";
 import { sidebarState } from "./sidebar/state";
 import { Adoption } from "./tabs/adoption";
+import { TemporaryTabCleanUp } from "./tabs/clean-up";
 import { CleanUpPeriodSetting } from "./tabs/clean-up-period";
 import {
   isAdoptionSettingRequest,
@@ -48,6 +49,7 @@ export interface Core {
   adoption: Adoption;
   tabVisibility: SpaceTabVisibility;
   experimental: ExperimentalFlags;
+  cleanUp: TemporaryTabCleanUp;
 }
 
 /**
@@ -61,16 +63,18 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   openSetupGuideOnInstall(adapter);
   const spaces = new Spaces(adapter);
   const pinned = new Pinned(adapter, spaces);
-  const temporaryTabs = new TemporaryTabs(adapter, spaces, {
-    has: (tabId) => pinned.isBoundTab(tabId),
-    shownName: (tabId) => pinned.shownName(tabId),
-  });
+  const bound = {
+    has: (tabId: number) => pinned.isBoundTab(tabId),
+    shownName: (tabId: number) => pinned.shownName(tabId),
+  };
+  const temporaryTabs = new TemporaryTabs(adapter, spaces, bound);
   const adoption = new Adoption(adapter, spaces);
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
   const experimental = new ExperimentalFlags(adapter.storage);
   const cleanUpPeriod = new CleanUpPeriodSetting(adapter.storage);
+  const cleanUp = new TemporaryTabCleanUp(adapter, spaces, bound, experimental, cleanUpPeriod);
   const parts = { spaces, pinned, temporaryTabs, folders, favicons };
   const ready = spaces
     .start()
@@ -153,5 +157,5 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   });
 
   await ready;
-  return { spaces, pinned, temporaryTabs, adoption, tabVisibility, experimental };
+  return { spaces, pinned, temporaryTabs, adoption, tabVisibility, experimental, cleanUp };
 }

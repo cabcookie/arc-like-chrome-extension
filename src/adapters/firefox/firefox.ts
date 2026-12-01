@@ -35,6 +35,8 @@ export interface FirefoxTab {
   hidden?: boolean;
   /** When the tab was last active, in milliseconds since the epoch. */
   lastAccessed?: number;
+  /** Whether the tab plays sound. */
+  audible?: boolean;
 }
 
 export interface FirefoxWindow {
