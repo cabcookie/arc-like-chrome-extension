@@ -50,6 +50,16 @@ describe("the empty command bar", () => {
     expect(document.activeElement).toBe(field);
   });
 
+  it("gives its field the keyboard again whenever its page gets the focus", async () => {
+    const { field } = await bar();
+    field.blur();
+    expect(document.activeElement).not.toBe(field);
+
+    window.dispatchEvent(new FocusEvent("focus"));
+
+    expect(document.activeElement).toBe(field);
+  });
+
   it("lists nothing, not even the last line (choice 32)", async () => {
     const { rows, $ } = await bar();
 
