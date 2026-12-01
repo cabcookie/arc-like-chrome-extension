@@ -16,10 +16,10 @@ export const VISITED_CAP = 5_000;
 
 /** A page visited in a Space, with the title and time of its latest visit. */
 export interface VisitedPage {
-  url: string;
-  title: string;
+  readonly url: string;
+  readonly title: string;
   /** In milliseconds since the epoch. */
-  time: number;
+  readonly time: number;
 }
 
 interface StoredVisited {
@@ -89,9 +89,9 @@ export class VisitedPages {
     this.markStarted();
   }
 
-  /** The Space's visited pages, newest first. */
+  /** The Space's visited pages, newest first. A row is never changed in place, so the search keeps what it learnt of it. */
   list(spaceId: string): VisitedPage[] {
-    return [...(this.pages.get(spaceId)?.values() ?? [])].reverse().map((page) => ({ ...page }));
+    return [...(this.pages.get(spaceId)?.values() ?? [])].reverse();
   }
 
   /** Resolves once every change so far is in storage. */
