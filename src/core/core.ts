@@ -21,6 +21,7 @@ import {
 import { Favicons } from "./pinned/favicons";
 import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
+import { SplitPairs } from "./split-pair/split-pairs";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
 import { FolderState } from "./sidebar/folders";
@@ -67,6 +68,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
   const experimental = new ExperimentalFlags(adapter.storage);
+  const splitPairs = new SplitPairs(adapter.splitPairs, spaces, experimental);
   const parts = { spaces, pinned, temporaryTabs, folders, favicons };
   const ready = spaces
     .start()
@@ -79,7 +81,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         folders.start(),
         tabVisibility.start(),
         favicons.start(),
-        experimental.start(),
+        experimental.start().then(() => splitPairs.watch()),
       ]),
     );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
@@ -108,7 +110,11 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   adapter.bookmarks.onRemoved((removed) => void favicons.drop(removed.removedIds));
   const report = broadcast.report.bind(broadcast);
   pinned.onReport(report);
-  experimental.onChange((on) => report({ type: "experimentalChanged", on }));
+  experimental.onChange((on) => {
+    report({ type: "experimentalChanged", on });
+    void splitPairs.watch().catch(() => undefined);
+  });
+  adapter.splitPairs.onLinkClick((click) => ready.then(() => splitPairs.open(click)));
   adapter.onSidebarConnect((port) => broadcast.connect(port));
 
   adapter.commands.onCommand((name) => {

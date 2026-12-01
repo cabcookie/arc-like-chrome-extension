@@ -1,0 +1,58 @@
+// Split pairs in the core (ARC-85, requirement 5, step 1): an Option+click on
+// a link opens it in a second window of the same Space, tiled beside the
+// first, while the experimental flag "split-pairs" is on. The pairs live in
+// memory only; a pair ends when one of its windows closes.
+
+import type { ExperimentalFlags } from "../experimental/flags";
+import type { Spaces } from "../spaces/spaces";
+import type { LinkClick, SplitPairAdapter } from "./adapter";
+import { planSplit, type Pair } from "./tiling";
+
+export const SPLIT_PAIRS_FEATURE = "split-pairs";
+
+export class SplitPairs {
+  private pairs: Pair[] = [];
+
+  constructor(
+    private readonly adapter: SplitPairAdapter,
+    private readonly spaces: Spaces,
+    private readonly flags: ExperimentalFlags,
+  ) {
+    adapter.onWindowRemoved((windowId) => {
+      this.pairs = this.pairs.filter((pair) => pair.left !== windowId && pair.right !== windowId);
+    });
+  }
+
+  /** Runs the click watch in pages while the flag is on, and stops it while it is off. */
+  async watch(): Promise<void> {
+    await this.adapter.watchClicks(this.flags.isOn(SPLIT_PAIRS_FEATURE));
+  }
+
+  /**
+   * Opens the clicked link beside its page: in the pair's other window when
+   * the clicked window belongs to a pair, else in a new window that makes a
+   * pair with it. Both windows take their halves of the clicked page's screen.
+   */
+  async open(click: LinkClick): Promise<void> {
+    if (!this.flags.isOn(SPLIT_PAIRS_FEATURE)) return;
+    const containerId = this.containerFor(click.tab.containerId);
+    if (!containerId) return;
+    const windowId = click.tab.windowId;
+    const plan = planSplit(this.pairs, windowId, click.area);
+    const opened =
+      plan.open === "window"
+        ? this.adapter.openWindow(click.url, containerId, plan.window).then((id) => {
+            this.pairs.push({ left: windowId, right: id });
+          })
+        : this.adapter.openTab(plan.windowId, click.url, containerId);
+    // Placing never stops the link from opening: Wayland lets no window be placed.
+    const placed = plan.place.map(({ windowId: id, bounds }) => this.adapter.place(id, bounds).catch(() => undefined));
+    await Promise.all([opened, ...placed]);
+  }
+
+  /** The container of the clicked tab's Space, or of the active Space when the tab is in none. */
+  private containerFor(tabContainerId: string): string | undefined {
+    const own = this.spaces.list().find((space) => space.containerId === tabContainerId);
+    return (own ?? this.spaces.active())?.containerId;
+  }
+}
