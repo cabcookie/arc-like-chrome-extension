@@ -356,14 +356,56 @@
   /* The same page pinned in two Spaces: two sidebars side by side. */
   figure.pair { width: calc(2 * var(--sidebar-width) + 16px); max-width: 100%; }
   .pair .sidebars { display: flex; flex-wrap: wrap; gap: 16px; }
+  /* Part 5 (ARC-78). The command bar: over a page, dimmed, in its upper third;
+     as the new tab page; and under the toolbar button where the page refuses it. */
+  .browser { position: relative; height: 400px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .page-sample { padding: 22px 26px; }
+  .page-sample h3 { margin: 0 0 14px; font-size: 18px; }
+  .page-sample .line { height: 10px; margin: 0 0 10px; border-radius: 5px; background: var(--field); }
+  .bar-scrim { position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-start; padding: 56px 16px 0; background: var(--scrim); }
+  .bar { width: 520px; max-width: 100%; border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+  .bar-field { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; font-size: 16px; color: var(--text); }
+  .bar-field svg { color: var(--text-muted); }
+  .bar-field .caret { width: 1px; height: 18px; background: var(--text); }
+  .bar-field .caret + .placeholder, .bar-field [data-sample] + .caret { margin-inline-start: -8px; }
+  .results { list-style: none; margin: 0; padding: 4px; border-top: 1px solid var(--line); }
+  .result { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 6px; white-space: nowrap; }
+  .result.selected { background: var(--selected); }
+  .result .title { flex: none; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+  .result .url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-closed); }
+  .result .kind { flex: none; color: var(--text-muted); font-size: 12px; }
+  .result .search-icon { display: grid; color: var(--text-muted); }
+  .result .search-icon + .title { flex: 1; max-width: none; }
+  .no-result { margin: 0; padding: 8px 14px 4px; color: var(--text-muted); border-top: 1px solid var(--line); }
+  .no-result + .results { border-top: 0; }
+  .new-tab-page { height: 400px; display: flex; justify-content: center; align-items: flex-start; padding: 104px 16px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .toolbar { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .toolbar .urlbar { flex: 1; height: 28px; display: flex; align-items: center; padding: 0 10px; border-radius: 6px; background: var(--field); color: var(--text-muted); }
+  .icon-button.pressed { background: var(--selected); color: var(--text); }
+  .popup { position: absolute; top: 38px; right: 6px; width: 400px; max-width: calc(100% - 12px); }
+  .popup .bar { width: 100%; }
+  /* The options page, part 5: a drop-down, a button, and a section of its own. */
+  .select { display: inline-flex; align-items: center; gap: 8px; height: 28px; margin: 6px 0 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); font-size: 13px; }
+  .select::after { content: ""; width: 5px; height: 5px; margin: -3px 2px 0 4px; border: solid var(--text-muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .setting.indented { padding-inline-start: 26px; }
+  .setting.indented .button { margin-top: 0; }
+  .select-anchor { position: relative; display: inline-block; }
+  .select-anchor .menu { top: 36px; left: 0; font-size: 13px; }
+  .options .button { display: inline-flex; align-items: center; margin: 6px 0 0; border: 1px solid var(--line); font-size: 13px; }
+  .checkbox.off { background: none; box-shadow: inset 0 0 0 1px var(--text-muted); }
+  .options h3 { margin: 22px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; }
+  .feature-list { list-style: none; margin: -6px 0 16px; padding: 0 0 0 26px; }
+  .feature-list li { margin: 0 0 8px; }
+  .feature-list p, .options .empty-list { margin: 2px 0 0; color: var(--text-muted); font-size: 13px; }
+  .options .empty-list { margin: -6px 0 16px 26px; }
 </style>
 </head>
 <body>
 
 <header class="intro" data-annotation>
-  <h1>Sidebar proposal (ARC-22, ARC-26, ARC-53, ARC-67)</h1>
-  <p>Frames 1 to 18 are approved (ARC-24, ARC-25, ARC-35, ARC-55); frames 19 to 26 are new and wait for approval.</p>
-  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px, except frame 18, the options page, at the width about:addons gives it. Page titles, folder names, addresses, favicons and every Space name but the first Space's, “Personal”, are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
+  <h1>Sidebar proposal (ARC-22, ARC-26, ARC-53, ARC-67, ARC-78)</h1>
+  <p>Frames 1 to 26 are approved (ARC-24, ARC-25, ARC-35, ARC-55, ARC-70); frames 27 to 33 are new and wait for approval.</p>
+  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px, except frames 18, 32 and 33, the options page, at the width about:addons gives it; frame 26, two sidebars side by side; and frames 27 to 31, the command bar in a browser window's page area, drawn at the options page's width. Page titles, folder names, addresses, favicons and every Space name but the first Space's, “Personal”, are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
   <p>The sidebar follows Firefox's theme, light or dark. To see the other one, pick it here:</p>
   <fieldset class="theme">
     <legend>Theme</legend>
@@ -1329,6 +1371,196 @@
   </div>
   <figcaption data-annotation>
     <b>The same page pinned in two Spaces.</b> “Club schedule” is pinned in “Club” (orange, left) and in “Family” (green, right), as two bookmarks of one address, one in each Space's folder. Each opens in its own Space's container, so each shows what that Space is logged in as: here “Family” has it open. Renaming or editing one leaves the other as it is. Firefox's ⌘D cannot make the second one (choice 26): it opens Edit bookmark on the first. Dragging the tab up (frame 23) or Pin tab (frame 25) can.
+  </figcaption>
+</figure>
+
+<!-- 27. The command bar over a page -->
+<figure class="wide">
+  <div class="browser" data-state="bar-empty">
+    <div class="page-sample" data-sample>
+      <h3>Club schedule</h3>
+      <div class="line" style="width: 78%"></div>
+      <div class="line" style="width: 64%"></div>
+      <div class="line" style="width: 71%"></div>
+      <div class="line" style="width: 40%"></div>
+    </div>
+    <div class="bar-scrim">
+      <div class="bar" role="dialog" aria-label="Command bar">
+        <div class="bar-field"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg><span class="caret"></span><span class="placeholder">Search “<var data-name="space">Work</var>” or enter an address</span></div>
+      </div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>The command bar over a page,</b> after ⌘L in a web page or ⌘⇧L anywhere (choice 28). The frame is the page area of a Firefox window; the bar is 640 px wide in Firefox, drawn here at 520 px, centred in the upper third, with the page dimmed under it. It is an extension page in an iframe, so the page cannot read what is typed (ARC-6). The field has the keyboard and starts empty; the grey text names the active Space, the only one it searches. Nothing is listed until the user types (choice 32). Esc or a click on the dimmed page closes it, and the page gets the keyboard back (choice 34).
+  </figcaption>
+</figure>
+
+<!-- 28. Typing in the command bar -->
+<figure class="wide">
+  <div class="browser" data-state="bar-results">
+    <div class="page-sample" data-sample>
+      <h3>Club schedule</h3>
+      <div class="line" style="width: 78%"></div>
+      <div class="line" style="width: 64%"></div>
+      <div class="line" style="width: 71%"></div>
+      <div class="line" style="width: 40%"></div>
+    </div>
+    <div class="bar-scrim">
+      <div class="bar" role="dialog" aria-label="Command bar">
+        <div class="bar-field"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg><span data-sample>club</span><span class="caret"></span></div>
+        <ul class="results" role="listbox">
+          <li class="result selected" role="option" aria-selected="true"><span class="favicon" data-sample style="--c:#c2410c">S</span><span class="title" data-sample>Club schedule</span><span class="url" data-sample>example.org/club/schedule</span><span class="kind">Pinned tab</span></li>
+          <li class="result" role="option"><span class="favicon" data-sample style="--c:#0f7b8a">N</span><span class="title" data-sample>Club news</span><span class="url" data-sample>example.org/club/news</span><span class="kind">Open tab</span></li>
+          <li class="result" role="option"><span class="favicon" data-sample style="--c:#6b4fbb">T</span><span class="title" data-sample>Training times for the club</span><span class="url" data-sample>example.org/club/training</span><span class="kind">Visited</span></li>
+          <li class="result" role="option"><span class="favicon" data-sample style="--c:#15803d">F</span><span class="title" data-sample>Membership form</span><span class="url" data-sample>forms.example.net/club-2027</span><span class="kind">Visited</span></li>
+          <li class="result" role="option"><span class="search-icon"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg></span><span class="title">Search “<var data-name="text">club</var>” with <var data-name="engine">DuckDuckGo</var></span><span class="kind">⌘↵</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>Typing in the command bar.</b> One list, best match first, at most 8 results (choice 31): a pinned tab, an open tab and two visited pages of the active Space, each with its title, its address in grey and its kind at the end. The first result is selected; ↑ and ↓ move the selection, Enter opens it (choice 33). The last line is always there: it searches the web for the text with Firefox's default engine, or opens it when it is an address (frame 31), in a new temporary tab. ⌘↵ runs it from anywhere in the list. ⌘↵ is Ctrl+Enter on Windows and Linux.
+  </figcaption>
+</figure>
+
+<!-- 29. Nothing matches -->
+<figure class="wide">
+  <div class="browser" data-state="bar-no-result">
+    <div class="page-sample" data-sample>
+      <h3>Club schedule</h3>
+      <div class="line" style="width: 78%"></div>
+      <div class="line" style="width: 64%"></div>
+      <div class="line" style="width: 71%"></div>
+      <div class="line" style="width: 40%"></div>
+    </div>
+    <div class="bar-scrim">
+      <div class="bar" role="dialog" aria-label="Command bar">
+        <div class="bar-field"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg><span data-sample>zebra crossing rules</span><span class="caret"></span></div>
+        <p class="no-result">Nothing in “<var data-name="space">Work</var>” matches.</p>
+        <ul class="results" role="listbox">
+          <li class="result selected" role="option" aria-selected="true"><span class="search-icon"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg></span><span class="title">Search “<var data-name="text">zebra crossing rules</var>” with <var data-name="engine">DuckDuckGo</var></span><span class="kind">⌘↵</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>Nothing matches.</b> A grey line says that nothing in the active Space matches, and the last line is selected, so Enter searches the web, as it would without the line. Other Spaces are never searched (principle 2).
+  </figcaption>
+</figure>
+
+<!-- 30. The command bar as the new tab page -->
+<figure class="wide">
+  <div class="new-tab-page" data-state="bar-new-tab">
+    <div class="bar" role="dialog" aria-label="Command bar">
+      <div class="bar-field"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg><span class="caret"></span><span class="placeholder">Search “<var data-name="space">Work</var>” or enter an address</span></div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>The command bar as the new tab page,</b> after ⌘T or the sidebar's New tab row (choice 29). The same bar, alone on an empty page in the sidebar's colours, a little lower than over a page. Enter opens the result in this tab, or focuses the open tab and closes this one; Esc closes this tab and Firefox shows the one before it. The tab title is “New tab”.
+  </figcaption>
+</figure>
+
+<!-- 31. The toolbar button's popup, where the overlay cannot run -->
+<figure class="wide">
+  <div class="browser" data-state="bar-popup">
+    <div class="toolbar">
+      <div class="urlbar" data-sample>about:preferences</div>
+      <button class="icon-button pressed" title="Command bar (⌘⇧L)"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg></button>
+    </div>
+    <div class="page-sample" data-sample>
+      <h3>Settings</h3>
+      <div class="line" style="width: 58%"></div>
+      <div class="line" style="width: 66%"></div>
+      <div class="line" style="width: 50%"></div>
+    </div>
+    <div class="popup">
+      <div class="bar" role="dialog" aria-label="Command bar">
+        <div class="bar-field"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg><span data-sample>news.example.com</span><span class="caret"></span></div>
+        <ul class="results" role="listbox">
+          <li class="result selected" role="option" aria-selected="true"><span class="favicon" data-sample style="--c:#3a7bd5">E</span><span class="title" data-sample>Example News</span><span class="url" data-sample>news.example.com</span><span class="kind">Visited</span></li>
+          <li class="result" role="option"><span class="search-icon"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c-2 2-2 9 0 11M8 2.5c2 2 2 9 0 11"/></svg></span><span class="title">Open <var data-name="address">news.example.com</var></span><span class="kind">⌘↵</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <figcaption data-annotation>
+    <b>Where the overlay cannot run,</b> the same bar opens as the popup of the extension's toolbar button, under the button (choice 30): on Firefox's own pages, such as Settings here, the PDF viewer and addons.mozilla.org, and when Firefox's address bar has the keyboard. A click on the button opens it too. Text that is an address makes the last line “Open {address}”. Esc or a click outside closes the popup, as with any toolbar popup.
+  </figcaption>
+</figure>
+
+<!-- 32. The options page, part 5 -->
+<figure class="wide">
+  <div class="options" data-state="options-part5">
+    <div class="setting">
+      <span class="checkbox" role="checkbox" aria-checked="true" aria-labelledby="adopt-label-5"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+      <div>
+        <span id="adopt-label-5">Move tabs from outside a Space into the active Space</span>
+        <p>Firefox opens links from other apps, and <kbd>⌘T</kbd>, outside every Space. With this on, such a tab moves to the active Space at once. With it off, it stays outside every Space, and the sidebar does not list it.</p>
+      </div>
+    </div>
+    <div class="setting indented">
+      <div>
+        <span id="cleanup-label">Close unused temporary tabs</span><br>
+        <span class="select" role="combobox" aria-labelledby="cleanup-label" aria-expanded="false">After 7 days</span>
+        <p>A temporary tab you have not looked at for that long closes on its own; the time runs on while Firefox is closed. Pinned tabs, the tab you are looking at and tabs playing sound stay open. Firefox lists closed tabs in History, under Recently Closed Tabs.</p>
+      </div>
+    </div>
+    <div class="setting indented">
+      <div>
+        <button class="button">Forget visited pages</button>
+        <p>The command bar keeps the pages you visit in each Space, on this device only, to find them again. This forgets them in every Space. Firefox's own history stays as it is.</p>
+      </div>
+    </div>
+    <p><span class="link" role="link">Open the setup guide</span></p>
+    <h3>Experimental features</h3>
+    <div class="setting">
+      <span class="checkbox" role="checkbox" aria-checked="true" aria-labelledby="experimental-label"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span>
+      <div>
+        <span id="experimental-label">Turn on experimental features</span>
+        <p>Features that are not finished. They can change or go away with an update. None of them touches your bookmarks or lets one Space see another's logins.</p>
+      </div>
+    </div>
+    <ul class="feature-list">
+      <li><span data-sample>Split pairs</span><p data-sample>⌥-click opens a link next to the page, in a second window of the Space.</p></li>
+    </ul>
+    <p><span class="link" role="link">Try new features earlier in the beta</span></p>
+  </div>
+  <figcaption data-annotation>
+    <b>The options page, with part 5's settings,</b> at the width of frame 18. Under the adoption setting: the clean-up period, a drop-down set to its default, after 7 days (choice 36); and the button that forgets the command bar's visited pages (choice 35). Below the setup guide link, a section of its own: the switch for experimental features, on here, and under it one line per feature, here one sample feature (choice 39). The link opens the beta section of the website's install page. Every setting takes effect at once, without a Save button, as in frame 18.
+  </figcaption>
+</figure>
+
+<!-- 33. The clean-up periods, and no experimental features -->
+<figure class="wide">
+  <div class="options" data-state="options-part5-empty">
+    <div class="setting indented">
+      <div>
+        <span id="cleanup-open-label">Close unused temporary tabs</span><br>
+        <span class="select-anchor">
+          <span class="select" role="combobox" aria-labelledby="cleanup-open-label" aria-expanded="true">After 7 days</span>
+          <span class="menu" role="listbox" data-state="cleanup-periods">
+            <button role="option">After 12 hours</button>
+            <button role="option">After 24 hours</button>
+            <button role="option" aria-selected="true" class="hovered">After 7 days</button>
+            <button role="option">Never</button>
+          </span>
+        </span>
+        <p>A temporary tab you have not looked at for that long closes on its own; the time runs on while Firefox is closed. Pinned tabs, the tab you are looking at and tabs playing sound stay open. Firefox lists closed tabs in History, under Recently Closed Tabs.</p>
+      </div>
+    </div>
+    <h3>Experimental features</h3>
+    <div class="setting">
+      <span class="checkbox off" role="checkbox" aria-checked="false" aria-labelledby="experimental-off-label"></span>
+      <div>
+        <span id="experimental-off-label">Turn on experimental features</span>
+        <p>Features that are not finished. They can change or go away with an update. None of them touches your bookmarks or lets one Space see another's logins.</p>
+      </div>
+    </div>
+    <p class="empty-list">This version has no experimental features.</p>
+    <p><span class="link" role="link">Try new features earlier in the beta</span></p>
+  </div>
+  <figcaption data-annotation>
+    <b>The clean-up periods, and no experimental features.</b> The drop-down open, with the three periods of requirement 11 and Never, which turns the clean-up off. Below, the experimental features switch off, as after install, and the line that shows while the version has none. The rest of the page is as in frame 32.
   </figcaption>
 </figure>
 
