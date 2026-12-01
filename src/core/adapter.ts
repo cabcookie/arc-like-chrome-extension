@@ -3,6 +3,7 @@
 // this interface, so a Chrome port swaps the adapter and keeps the core.
 
 import type { CopyUrlAdapter } from "./copy-url/adapter";
+import type { SplitPairAdapter } from "./split-pair/adapter";
 import type { TabListAdapter, TabVisibilityAdapter } from "./tabs/adapter";
 
 /**
@@ -268,4 +269,5 @@ export interface BrowserAdapter {
   readonly search: SearchAdapter;
   readonly images: ImageAdapter;
   readonly tabTitles: TabTitleAdapter;
+  readonly splitPairs: SplitPairAdapter;
 }
