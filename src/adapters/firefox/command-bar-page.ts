@@ -5,7 +5,18 @@ import type { CommandBarChannel, NewTabChannel } from "../../command-bar/channel
 import type { CloseNewTabRequest, CommandBarState, CommandBarStateRequest } from "../../core/command-bar/messages";
 import type { OpenSearchResultRequest, SearchSpaceRequest, SearchTarget } from "../../core/visits/messages";
 import type { SearchResult } from "../../core/visits/search";
+import type { CloseOverlayMessage } from "./command-bar-overlay-names";
 import { firefox } from "./firefox";
+
+/**
+ * Asks the overlay's script in the bar page's tab to close the overlay
+ * (ARC-94). Firefox gives an extension page in a web page's iframe no `tabs`,
+ * so the background script passes the request on to the page's tab.
+ */
+export async function closeOverlay(): Promise<void> {
+  const message: CloseOverlayMessage = { type: "closeCommandBarOverlay" };
+  await firefox.runtime.sendMessage(message);
+}
 
 export class FirefoxCommandBarChannel implements CommandBarChannel {
   async barState(): Promise<CommandBarState> {

@@ -9,7 +9,7 @@ import { join, resolve } from "node:path";
 import { BiDi } from "./bidi";
 import { openKeyboard, pressKey } from "./keys";
 import { EXTENSION_ID, EXTENSION_UUID, profilePreferences, withTestId } from "./profile";
-import { crashReports, type QuitResult } from "./quit";
+import { crashReports, waitForExit, type QuitResult } from "./quit";
 import { checkRestarted } from "./restart";
 
 /** The Firefox to test with: $FIREFOX, else the one factory/CONFIG.md names. */
@@ -95,6 +95,26 @@ export class Page {
     await this.bidi.send("input.releaseActions", { context: this.context });
   }
 
+  /**
+   * The frame in the page whose address ends with the path, such as an
+   * extension page in an iframe, as a Page to evaluate in; undefined when the
+   * page has none.
+   */
+  async frame(path: string): Promise<Page | undefined> {
+    type Context = { context: string; url: string; children?: Context[] | null };
+    const { contexts } = await this.bidi.send<{ contexts: Context[] }>("browsingContext.getTree", { root: this.context });
+    const find = (list: Context[]): Context | undefined => {
+      for (const c of list) {
+        if (c.context !== this.context && c.url.endsWith(path)) return c;
+        const inner = find(c.children ?? []);
+        if (inner) return inner;
+      }
+      return undefined;
+    };
+    const found = find(contexts);
+    return found && new Page(this.bidi, found.context);
+  }
+
   /** Selects the tab in its window, as a click on it does. */
   async activate(): Promise<void> {
     await this.bidi.send("browsingContext.activate", { context: this.context });
@@ -133,6 +153,8 @@ export interface Firefox {
   readonly profile: string;
   /** Whether the Firefox process is still running. */
   readonly running: boolean;
+  /** What Firefox has written to its error output so far, such as the errors of its own scripts; it stays readable after quit(). */
+  readonly log: string;
   /** Opens the extension's sidebar page in a new tab. */
   openSidebarPage(): Promise<Page>;
   /** Opens a URL in a new tab: http(s), data: or about:blank. */
@@ -195,12 +217,26 @@ export interface Firefox {
    */
   suspendBackground(): Promise<void>;
   /**
+   * Closes the extension page the harness opened for sendToCore(), and
+   * resolves once Firefox itself has suspended the idle background script,
+   * as it does after `extensions.background.idle.timeout`. Start Firefox with
+   * that preference set low, and close the extension pages the test opened:
+   * an open sidebar page keeps the background script awake. Fails when the
+   * background script still runs after `timeoutMs` (10 s unless given).
+   */
+  waitForSuspend(options?: { timeoutMs?: number }): Promise<void>;
+  /** The state Firefox gives the extension's background script: "starting", "running", "suspending" or "stopped". */
+  backgroundState(): Promise<string>;
+  /**
    * Quits Firefox as the user does, with Services.startup.quit, or with the
    * quit shortcut (Ctrl+Q) when `shortcut` is set. Resolves once the process
    * has exited, with its exit code, the signal that ended it, and the crash
-   * reports left in the profile. close() still removes the profile.
+   * reports left in the profile. A Firefox that has not exited within
+   * `timeoutMs` (30 s unless given) hangs: the harness stops it with SIGABRT,
+   * so the crash reporter records where it hung, and reports `hungFor`.
+   * close() still removes the profile.
    */
-  quit(options?: { shortcut?: boolean }): Promise<QuitResult>;
+  quit(options?: { shortcut?: boolean; timeoutMs?: number }): Promise<QuitResult>;
   /** Ends the session, stops Firefox and removes the profile. */
   close(): Promise<void>;
 }
@@ -237,11 +273,20 @@ function listeningUrl(process: ChildProcess): Promise<string> {
 export interface StartOptions {
   /** The build to install: `wxt build`'s Firefox output unless given. */
   build?: string;
+  /** Preferences the profile starts with, besides the harness's own, such as a short background idle timeout. */
+  preferences?: Record<string, unknown>;
+  /**
+   * What WebDriver does with a prompt nobody answers. Unless given, it
+   * accepts a page's leave-page (beforeunload) prompt on its own, as WebDriver
+   * BiDi does by default. "ignore" leaves every prompt open for the test to
+   * see and answer, as the user would.
+   */
+  unhandledPrompts?: "ignore";
 }
 
 export async function startFirefox(options: StartOptions = {}): Promise<Firefox> {
   const profile = mkdtempSync(join(tmpdir(), "arc-profile-"));
-  writeFileSync(join(profile, "user.js"), profilePreferences());
+  writeFileSync(join(profile, "user.js"), profilePreferences(options.preferences));
   const extension = prepareExtension(options.build ?? BUILD);
 
   const child = spawn(
@@ -266,6 +311,8 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
   );
   let running = true;
   void exited.then(() => (running = false));
+  let log = "";
+  child.stderr?.on("data", (chunk: Buffer) => (log += chunk.toString()));
 
   const close = async () => {
     bidi?.close();
@@ -277,7 +324,10 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
 
   let bidi: BiDi | undefined;
   try {
-    bidi = await BiDi.connect(await listeningUrl(child));
+    bidi = await BiDi.connect(
+      await listeningUrl(child),
+      options.unhandledPrompts ? { alwaysMatch: { unhandledPromptBehavior: { default: options.unhandledPrompts } } } : {},
+    );
     await bidi.send("webExtension.install", {
       extensionData: { type: "path", path: extension },
     });
@@ -329,6 +379,9 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     profile,
     get running() {
       return running;
+    },
+    get log() {
+      return log;
     },
     openSidebarPage: () => openPage(extensionUrl("sidepanel.html")),
     openTab: openPage,
@@ -429,7 +482,22 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
       await sendToCore({ type: "getState" });
       checkRestarted(before, await (await messenger).evaluate<number>(BACKGROUND_START));
     },
-    async quit({ shortcut = false } = {}) {
+    async waitForSuspend({ timeoutMs = 10_000 } = {}) {
+      const page = await messenger;
+      messenger = undefined;
+      await page?.close();
+      const until = Date.now() + timeoutMs;
+      while ((await api.backgroundState()) !== "stopped") {
+        if (Date.now() > until) throw new Error(`The background script was not suspended within ${timeoutMs / 1000} s`);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    },
+    backgroundState: () =>
+      privileged<string>(`(() => {
+        const { ExtensionParent } = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs");
+        return ExtensionParent.GlobalManager.getExtension(${JSON.stringify(EXTENSION_ID)}).backgroundState;
+      })()`),
+    async quit({ shortcut = false, timeoutMs = 30_000 } = {}) {
       if (shortcut) {
         // Firefox would ask before it quits with several tabs open.
         await privileged(`(Services.prefs.setBoolPref("browser.warnOnQuitShortcut", false), true)`);
@@ -438,7 +506,8 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
       } else {
         await privileged(`(setTimeout(() => Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit)), true)`);
       }
-      return { ...(await exited), crashReports: crashReports(profile) };
+      const exit = await waitForExit(exited, timeoutMs, () => child.kill("SIGABRT"));
+      return { ...exit, crashReports: crashReports(profile) };
     },
     close,
   };

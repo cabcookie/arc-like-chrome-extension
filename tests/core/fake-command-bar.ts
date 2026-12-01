@@ -1,4 +1,4 @@
-import type { CommandBarAdapter } from "../../src/core/command-bar/adapter";
+import type { CommandBarAdapter, CommandTab } from "../../src/core/command-bar/adapter";
 
 /** The fake browser's toolbar button and the command bar's key, as the user would see them. */
 export class FakeCommandBar {
@@ -13,6 +13,18 @@ export class FakeCommandBar {
   /** The toolbar button's tooltip, once the extension set one. */
   tooltip: string | undefined;
   listeners: (() => void)[] = [];
+  /** The tabs the extension showed the overlay in, oldest first. */
+  overlays: number[] = [];
+  /** Whether pages refuse the overlay, or it does not get the keyboard there. */
+  refuseOverlay = false;
+  /** Whether the script that takes ⌘L runs in new pages. */
+  keyWatched = false;
+  keyListeners: ((tab: CommandTab) => Promise<void> | void)[] = [];
+
+  /** The user presses ⌘L in a page of the tab, where the script took it; resolves once every listener is done. */
+  async pressKeyInPage(tab: CommandTab): Promise<void> {
+    await Promise.all(this.keyListeners.map((listener) => listener(tab)));
+  }
 
   /** The user sets another key in the browser's shortcut settings; listeners hear of it. */
   changeShortcut(shortcut: string | undefined): void {
@@ -46,5 +58,19 @@ export class FakeCommandBarAdapter implements CommandBarAdapter {
 
   newTabPage(): string {
     return this.bar.newTabPage;
+  }
+
+  async showOverlay(tabId: number): Promise<boolean> {
+    if (this.bar.refuseOverlay) return false;
+    this.bar.overlays.push(tabId);
+    return true;
+  }
+
+  async watchCommandKey(on: boolean): Promise<void> {
+    this.bar.keyWatched = on;
+  }
+
+  onCommandKey(listener: (tab: CommandTab) => Promise<void> | void): void {
+    this.bar.keyListeners.push(listener);
   }
 }

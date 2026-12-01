@@ -25,6 +25,8 @@ export class Spaces {
   private layout: StoredSpaces | undefined;
   private readonly observers: SpaceObserver[] = [];
   private recovering: Promise<boolean> | undefined;
+  /** How many switches and deletions are running; each selects tabs of its own. */
+  private changes = 0;
 
   constructor(private readonly adapter: BrowserAdapter) {}
 
@@ -141,7 +143,11 @@ export class Spaces {
    * the active one, the first other Space becomes active before its tabs
    * close, so a window never loses its last tab to the deletion.
    */
-  async delete(id: string, { deleteFolder = false }: { deleteFolder?: boolean } = {}): Promise<void> {
+  delete(id: string, { deleteFolder = false }: { deleteFolder?: boolean } = {}): Promise<void> {
+    return this.changing(() => this.deleteSpace(id, deleteFolder));
+  }
+
+  private async deleteSpace(id: string, deleteFolder: boolean): Promise<void> {
     const layout = this.state();
     const space = this.find(id);
     const { containers, bookmarks, tabList } = this.adapter;
@@ -172,11 +178,30 @@ export class Spaces {
   }
 
   /** Makes another Space the active one; the observers then show its tabs. */
-  async switchTo(id: string): Promise<void> {
-    const space = this.find(id);
-    this.state().activeSpaceId = id;
-    await this.save();
-    await this.activated({ ...space });
+  switchTo(id: string): Promise<void> {
+    return this.changing(async () => {
+      const space = this.find(id);
+      this.state().activeSpaceId = id;
+      await this.save();
+      await this.activated({ ...space });
+    });
+  }
+
+  /**
+   * Whether a switch or a deletion is running. Each selects tabs itself, and
+   * a tab it selects is no reason to switch again (ARC-107).
+   */
+  switching(): boolean {
+    return this.changes > 0;
+  }
+
+  private async changing(work: () => Promise<void>): Promise<void> {
+    this.changes++;
+    try {
+      await work();
+    } finally {
+      this.changes--;
+    }
   }
 
   /**

@@ -1,7 +1,7 @@
 // The command bar's one way to the core (ARC-91): the browser adapter
 // implements it, so the bar, wherever it is mounted (the toolbar button's
-// popup now, the overlay and the new tab page later), never calls browser
-// APIs itself.
+// popup, the overlay over a web page, and the new tab page), never calls
+// browser APIs itself.
 
 import type { CommandBarState } from "../core/command-bar/messages";
 import type { SearchTarget } from "../core/visits/messages";

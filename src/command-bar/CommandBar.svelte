@@ -184,7 +184,7 @@
             onclick={() => open(rowTarget(index))}
             onkeydown={onkeydown}
           >
-            <Favicon url={undefined} title={result.title} />
+            <Favicon url={result.favIconUrl} title={result.title} />
             <span class="title">{result.title}</span>
             <span class="url">{shownAddress(result.url)}</span>
             <span class="kind">{KIND[result.kind]}</span>

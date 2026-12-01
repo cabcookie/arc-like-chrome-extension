@@ -2,9 +2,11 @@
 // script and reaches the browser only through a BrowserAdapter.
 
 import type { BrowserAdapter } from "./adapter";
+import type { CommandTab } from "./command-bar/adapter";
 import { isCloseNewTabRequest, isCommandBarStateRequest, type CommandBarState } from "./command-bar/messages";
 import { closeNewTab, newTabAddress } from "./command-bar/new-tab";
-import { COMMAND_BAR_COMMAND, nameKeyInTooltip, openCommandBar } from "./command-bar/popup";
+import { openCommandBar, watchCommandKey } from "./command-bar/open";
+import { COMMAND_BAR_COMMAND, followCommandBarKey } from "./command-bar/popup";
 import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
 import { COMMAND_BAR_FEATURE } from "./experimental/features";
 import { ExperimentalFlags } from "./experimental/flags";
@@ -33,6 +35,7 @@ import {
 } from "./split-pair/pinned-messages";
 import { PinnedPairs } from "./split-pair/pinned-pairs";
 import { SPLIT_PAIRS_FEATURE, SplitPairs } from "./split-pair/split-pairs";
+import { followSelectedTabs } from "./spaces/follow-tab";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
 import { FolderState } from "./sidebar/folders";
@@ -121,7 +124,9 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         tabVisibility.start(),
         favicons.start(),
         // Visits that came before the start are recorded once the switch is read.
-        experimental.start().then(() => Promise.all([visited.start(), splitPairs.watch()])),
+        experimental
+          .start()
+          .then(() => Promise.all([visited.start(), splitPairs.watch(), watchCommandKey(adapter.commandBar, experimental)])),
         cleanUpPeriod.start(),
         splitPairs.start(),
       ]),
@@ -144,6 +149,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     () => undefined,
   );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
+  followSelectedTabs(adapter, spaces, ready, () => broadcast.changed());
   // A closed entry keeps the favicon its bound tab last showed (ARC-68); a
   // burst of tab changes keeps them once.
   let keeping = false;
@@ -176,6 +182,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     // The pinned split pairs show as pairs, or as ordinary folders.
     broadcast.changed();
     void splitPairs.watch();
+    void watchCommandKey(adapter.commandBar, experimental);
   });
   adapter.splitPairs.onLinkClick((click) => ready.then(() => splitPairs.open(click)));
   adapter.onSidebarConnect((port) => broadcast.connect(port));
@@ -183,17 +190,21 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   adapter.onOptionsConnect((port) => optionsReports.connect(port));
   visited.onHeldChange((held) => optionsReports.report({ type: "visitedPagesChanged", held }));
 
-  nameKeyInTooltip(adapter.commandBar);
+  followCommandBarKey(adapter.commandBar, adapter.storage);
+  /** Opens the bar for a key pressed in the tab; only a core the key woke waits for the flag. */
+  const openBar = (tab?: CommandTab) => {
+    const open = () => openCommandBar(adapter.commandBar, experimental, tab);
+    return started ? open() : ready.then(open);
+  };
+  adapter.commandBar.onCommandKey((tab) => openBar(tab));
   adapter.commands.onCommand((name) => {
     // The copy waits for nothing: Firefox allows the clipboard write only
     // shortly after the key press (spikes/copy-url/).
     if (name === COPY_URL_COMMAND) return copyUrl(adapter, report).then(() => undefined);
-    // The popup opens before anything waits: Firefox ESR 140 opens it only
-    // while it handles the key press. Only a core the key woke waits for the flag.
-    if (name === COMMAND_BAR_COMMAND) {
-      const open = () => openCommandBar(adapter.commandBar, experimental);
-      return started ? open() : ready.then(open);
-    }
+    // Firefox fires the command only where no web page with the script has
+    // the keyboard, so the popup opens, before anything waits: Firefox ESR 140
+    // opens it only while it handles the key press.
+    if (name === COMMAND_BAR_COMMAND) return openBar();
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
     return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());

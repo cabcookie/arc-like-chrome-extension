@@ -101,12 +101,16 @@ export interface Firefox {
     setTitle(details: { title: string }): Promise<void>;
   };
   scripting: {
-    /** Runs a function in a tab's top page, in the extension's isolated world; needs a host permission for the page. */
-    executeScript<Args extends unknown[]>(details: {
-      target: { tabId: number };
-      func: (...args: Args) => void;
-      args?: Args;
-    }): Promise<{ result?: unknown }[]>;
+    /**
+     * Runs a function, or a script from the build, in a tab's top page, in the
+     * extension's isolated world, and resolves with what it returned, once a
+     * promise it returned settled; needs a host permission for the page.
+     */
+    executeScript<Args extends unknown[]>(
+      details:
+        | { target: { tabId: number }; func: (...args: Args) => void; args?: Args }
+        | { target: { tabId: number }; files: string[] },
+    ): Promise<{ result?: unknown }[]>;
     /** Runs scripts from the build in every page that loads and matches, until they are unregistered. */
     registerContentScripts(
       scripts: { id: string; js: string[]; matches: string[]; runAt: "document_start"; persistAcrossSessions: boolean }[],
@@ -149,6 +153,8 @@ export interface Firefox {
     get(tabId: number): Promise<FirefoxTab>;
     /** The tab an extension page runs in; undefined in a popup or the sidebar. */
     getCurrent(): Promise<FirefoxTab | undefined>;
+    /** Sends a message to the extension's scripts in the tab's pages. */
+    sendMessage(tabId: number, message: unknown): Promise<unknown>;
     /** Hides the tabs and resolves with the ids it hid; needs tabHide. */
     hide(tabIds: number[]): Promise<number[]>;
     show(tabIds: number[]): Promise<void>;
@@ -172,6 +178,8 @@ export interface Firefox {
     getLastFocused(details: { populate: boolean }): Promise<FirefoxWindow>;
   };
   storage: {
+    /** Fires for every change of a stored value, with the area's name. */
+    onChanged: Event<(changes: Record<string, { newValue?: unknown }>, area: string) => void>;
     local: StorageArea;
     session: StorageArea;
   };
