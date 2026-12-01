@@ -42,6 +42,8 @@ export interface TabListAdapter {
   remove(tabId: number): Promise<void>;
   /** Makes the tab the one its window shows. */
   activate(tabId: number): Promise<void>;
+  /** Focuses the window and brings it to the front. */
+  focusWindow(windowId: number): Promise<void>;
   /** Loads the tab's page again. */
   reload(tabId: number): Promise<void>;
   /** Registers a listener for every new tab. */

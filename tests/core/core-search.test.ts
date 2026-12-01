@@ -132,6 +132,18 @@ describe("the core's opening of a search result", () => {
     expect(browser.tabList.open.size).toBe(2);
   });
 
+  it("focuses an open tab in its own window when that is another", async () => {
+    const { adapter, browser, work } = await withTwoSpaces();
+    browser.tabList.add("https://here.example/", work.containerId, "Here", 1, true);
+    const tab = browser.tabList.add("https://there.example/", work.containerId, "There", 2);
+    await settled();
+
+    await adapter.send({ type: "openSearchResult", result: { kind: "tab", tabId: tab.id } });
+
+    expect(browser.tabList.open.get(tab.id)?.active).toBe(true);
+    expect(browser.tabList.focusedWindow).toBe(2);
+  });
+
   it("opens a pinned entry as its bound tab", async () => {
     const { adapter, core, browser, work } = await withTwoSpaces();
     const entry = browser.add(work.folderId, "Docs", "https://docs.example/");

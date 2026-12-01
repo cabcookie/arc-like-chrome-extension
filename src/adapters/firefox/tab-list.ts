@@ -80,6 +80,8 @@ export class FirefoxTabList implements TabListAdapter {
     await tabs.update(tabId, { active: true });
   }
 
+  async focusWindow(_windowId: number): Promise<void> {}
+
   async reload(tabId: number): Promise<void> {
     await tabs.reload(tabId);
   }
