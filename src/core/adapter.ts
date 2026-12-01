@@ -199,10 +199,29 @@ export interface LifecycleAdapter {
   onStarted(listener: (report: StartReport) => void): void;
 }
 
+/** A command's key, as the user set it in the browser; an empty key is none. */
+export interface CommandShortcut {
+  name: string;
+  shortcut: string;
+  /** Whether the key differs from the one the manifest suggests on this platform. */
+  changed: boolean;
+}
+
 /** The extension's keyboard commands, whose keys the user can change in the browser. */
 export interface CommandAdapter {
   /** Registers a listener for every command whose key the user pressed, by the command's name. */
   onCommand(listener: (name: string) => Promise<void> | void): void;
+  /** Every command with its key now (ARC-114). */
+  shortcuts(): Promise<CommandShortcut[]>;
+  /** Sets a command's key; the empty key removes it. */
+  setShortcut(name: string, shortcut: string): Promise<void>;
+}
+
+/** The build of the extension that runs: its version and its release channel. */
+export interface BuildInfo {
+  version: string;
+  /** "alpha", "beta", "stable", or "development" for a build without a release. */
+  channel: string;
 }
 
 /** The extension's own pages. */
@@ -280,4 +299,5 @@ export interface BrowserAdapter {
   readonly splitPairs: SplitPairAdapter;
   readonly visits: VisitAdapter;
   readonly commandBar: CommandBarAdapter;
+  readonly build: BuildInfo;
 }

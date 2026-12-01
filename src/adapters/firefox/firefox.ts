@@ -84,6 +84,8 @@ export interface Firefox {
     onInstalled: Event<(details: { reason: "install" | "update" | "browser_update" | "shared_module_update" }) => void>;
     onStartup: Event<() => void>;
     getPlatformInfo(): Promise<{ os: string }>;
+    /** The extension's manifest: its version, and each command's suggested keys by platform. */
+    getManifest(): { version: string; commands?: Record<string, { suggested_key?: Record<string, string> }> };
   };
   extension: {
     /** In a content script: whether its page is in a private window. */
@@ -93,6 +95,8 @@ export interface Firefox {
     onCommand: Event<(name: string) => void>;
     /** Every command with the key the user set; the shortcut is empty when the user removed it. */
     getAll(): Promise<{ name?: string; shortcut?: string }[]>;
+    /** Sets a command's key; the empty shortcut removes it. */
+    update(details: { name: string; shortcut: string }): Promise<void>;
     onChanged: Event<(change: { name: string; newShortcut: string; oldShortcut: string }) => void>;
   };
   action: {

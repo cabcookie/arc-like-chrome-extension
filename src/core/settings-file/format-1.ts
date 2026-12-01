@@ -73,8 +73,8 @@ function readShortcuts(value: unknown, commands: readonly string[]): { shortcuts
   const shortcuts: Record<string, string> = {};
   let leftOut = false;
   for (const [name, shortcut] of Object.entries(check(value, isRecord))) {
-    check(shortcut, isShortcut);
-    if (commands.includes(name)) shortcuts[name] = shortcut;
+    const key = check(shortcut, isShortcut);
+    if (commands.includes(name)) shortcuts[name] = key;
     else leftOut = true;
   }
   return { shortcuts, leftOut };
