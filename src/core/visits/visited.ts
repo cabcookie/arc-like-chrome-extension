@@ -60,6 +60,8 @@ export class VisitedPages {
   private isStarted = false;
   private readonly now: () => number;
   private readonly cap: number;
+  private readonly heldListeners: ((held: boolean) => void)[] = [];
+  private wasHeld = false;
 
   /** Registers the visit listener at once; visits that come before start() are recorded after it. */
   constructor(
@@ -91,8 +93,20 @@ export class VisitedPages {
       for (const [url, title, time] of stored.pages) pages.set(url, { url, title, time });
       this.pages.set(space.id, pages);
     }
+    this.wasHeld = this.held();
     this.isStarted = true;
     this.markStarted();
+  }
+
+  /** Whether any Space's list holds a page. */
+  held(): boolean {
+    for (const pages of this.pages.values()) if (pages.size > 0) return true;
+    return false;
+  }
+
+  /** Registers a listener for held() changing, after start(). */
+  onHeldChange(listener: (held: boolean) => void): void {
+    this.heldListeners.push(listener);
   }
 
   /** The Space's visited pages, newest first. A row is never changed in place, so the search keeps what it learnt of it. */
@@ -105,6 +119,7 @@ export class VisitedPages {
     await this.started;
     const spaceIds = new Set([...this.pages.keys(), ...this.spaces.list().map((space) => space.id)]);
     this.pages.clear();
+    this.heldMayChange();
     for (const spaceId of spaceIds) this.save(spaceId);
     await this.written();
   }
@@ -136,14 +151,23 @@ export class VisitedPages {
       if (pages.size <= this.cap) break;
       pages.delete(url);
     }
+    this.heldMayChange();
     this.save(space.id);
   }
 
   private async forget(spaceId: string): Promise<void> {
     await this.started;
     this.pages.delete(spaceId);
+    this.heldMayChange();
     this.save(spaceId);
     await this.written();
+  }
+
+  private heldMayChange(): void {
+    const held = this.held();
+    if (held === this.wasHeld) return;
+    this.wasHeld = held;
+    for (const listener of this.heldListeners) listener(held);
   }
 
   /** Writes the Space's list as it is when the write runs; a Space with none has its key removed. */
