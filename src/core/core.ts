@@ -3,6 +3,12 @@
 
 import type { BrowserAdapter } from "./adapter";
 import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
+import { ExperimentalFlags } from "./experimental/flags";
+import {
+  isExperimentalFeaturesRequest,
+  isExperimentalSettingRequest,
+  isSetExperimentalRequest,
+} from "./experimental/messages";
 import {
   isCoreRequest,
   isCreateSpaceRequest,
@@ -38,6 +44,7 @@ export interface Core {
   temporaryTabs: TemporaryTabs;
   adoption: Adoption;
   tabVisibility: SpaceTabVisibility;
+  experimental: ExperimentalFlags;
 }
 
 /**
@@ -59,6 +66,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
+  const experimental = new ExperimentalFlags(adapter.storage);
   const parts = { spaces, pinned, temporaryTabs, folders, favicons };
   const ready = spaces
     .start()
@@ -71,6 +79,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         folders.start(),
         tabVisibility.start(),
         favicons.start(),
+        experimental.start(),
       ]),
     );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
@@ -99,6 +108,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   adapter.bookmarks.onRemoved((removed) => void favicons.drop(removed.removedIds));
   const report = broadcast.report.bind(broadcast);
   pinned.onReport(report);
+  experimental.onChange((on) => report({ type: "experimentalChanged", on }));
   adapter.onSidebarConnect((port) => broadcast.connect(port));
 
   adapter.commands.onCommand((name) => {
@@ -125,6 +135,9 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
     if (isAdoptionSettingRequest(message)) return ready.then(() => ({ on: adoption.enabled() }));
     if (isSetAdoptionRequest(message)) return ready.then(() => adoption.setEnabled(message.on));
+    if (isExperimentalSettingRequest(message)) return ready.then(() => ({ on: experimental.switchedOn() }));
+    if (isSetExperimentalRequest(message)) return ready.then(() => experimental.setSwitch(message.on));
+    if (isExperimentalFeaturesRequest(message)) return ready.then(() => experimental.features());
     const action = sidebarAction(message, adapter, parts);
     if (!action || isSidebarStateRequest(message)) return action && ready.then(action);
     // Switching Space or collapsing a folder changes what the sidebar shows
@@ -133,5 +146,5 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   });
 
   await ready;
-  return { spaces, pinned, temporaryTabs, adoption, tabVisibility };
+  return { spaces, pinned, temporaryTabs, adoption, tabVisibility, experimental };
 }

@@ -1,0 +1,14 @@
+import { describe, expect, it } from "vitest";
+import { EXPERIMENTAL_FEATURES } from "../../src/core/experimental/features";
+
+// ARC-80: one list in code of the features behind flags (GENESIS.md, requirement 13).
+describe("the registry of experimental features", () => {
+  it("gives each feature a unique id and a one-line description", () => {
+    const ids = EXPERIMENTAL_FEATURES.map((feature) => feature.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const feature of EXPERIMENTAL_FEATURES) {
+      expect(feature.id).toMatch(/^[a-z][a-z0-9-]*$/);
+      expect(feature.description).toMatch(/^\S[^\n]*$/);
+    }
+  });
+});
