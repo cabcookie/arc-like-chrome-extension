@@ -22,7 +22,12 @@ import {
 import { Favicons } from "./pinned/favicons";
 import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
-import { isOpenSplitPairRequest, isPinSplitPairRequest, isUnpinSplitPairRequest } from "./split-pair/pinned-messages";
+import {
+  isOpenSplitPairRequest,
+  isPinSplitPairRequest,
+  isRenameSplitPairRequest,
+  isUnpinSplitPairRequest,
+} from "./split-pair/pinned-messages";
 import { PinnedPairs } from "./split-pair/pinned-pairs";
 import { SPLIT_PAIRS_FEATURE, SplitPairs } from "./split-pair/split-pairs";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
@@ -98,7 +103,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   });
   const commandBar = { spaces, pinned, temporaryTabs, visited, favicons, search: adapter.search };
   const pairsShown = () => experimental.isOn(SPLIT_PAIRS_FEATURE);
-  const parts = { spaces, pinned, temporaryTabs, folders, favicons, pairsShown };
+  const pairWindows = () => splitPairs.windows();
+  const parts = { spaces, pinned, temporaryTabs, folders, favicons, pairsShown, pairWindows };
   const ready = spaces
     .start()
     .then(() => spaces.ensureOne())
@@ -150,6 +156,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     broadcast.changed();
     keepFavicons();
   });
+  splitPairs.onChange(() => broadcast.changed());
   adapter.bookmarks.onRemoved((removed) => void favicons.drop(removed.removedIds));
   const report = broadcast.report.bind(broadcast);
   const pinnedPairs = new PinnedPairs(adapter, spaces, pinned, splitPairs, experimental, report);
@@ -192,6 +199,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isPinSplitPairRequest(message)) return ready.then(() => pinnedPairs.pin(message.tabId));
     if (isOpenSplitPairRequest(message)) return ready.then(() => pinnedPairs.open(message.pairId, message.area));
     if (isUnpinSplitPairRequest(message)) return ready.then(() => pinnedPairs.unpin(message.pairId));
+    if (isRenameSplitPairRequest(message)) return ready.then(() => pinnedPairs.rename(message.pairId, message.name));
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
     if (isSearchSpaceRequest(message)) {

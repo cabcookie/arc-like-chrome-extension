@@ -27,6 +27,8 @@ export interface SidebarState {
   temporary: TemporaryTab[];
   /** The tab each window shows, with its address. */
   activeTabs: { windowId: number; tabId: number; url: string }[];
+  /** The windows of every split pair, while the flag "split-pairs" is on (ARC-96); else none. */
+  pairWindows: number[];
 }
 
 export interface SidebarSources {
@@ -37,10 +39,12 @@ export interface SidebarSources {
   favicons: Favicons;
   /** Whether the sidebar is told which folders are pinned split pairs: the flag "split-pairs" (ARC-93). */
   pairsShown: () => boolean;
+  /** The windows of every split pair (ARC-96). */
+  pairWindows: () => number[];
 }
 
 /** Reads the sidebar's state from the core's parts. */
-export async function sidebarState({ spaces, pinned, temporaryTabs, folders, favicons, pairsShown }: SidebarSources): Promise<SidebarState> {
+export async function sidebarState({ spaces, pinned, temporaryTabs, folders, favicons, pairsShown, pairWindows }: SidebarSources): Promise<SidebarState> {
   const tree = await pinned.tree();
   const active = spaces.active();
   if (!active || !tree) throw new Error("There is no active Space");
@@ -55,6 +59,7 @@ export async function sidebarState({ spaces, pinned, temporaryTabs, folders, fav
     collapsed: folders.list(),
     temporary: temporaryTabs.list(),
     activeTabs: temporaryTabs.activeTabs(),
+    pairWindows: pairsShown() ? pairWindows() : [],
   };
 }
 

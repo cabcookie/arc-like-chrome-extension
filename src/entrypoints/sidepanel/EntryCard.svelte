@@ -1,7 +1,8 @@
 <script lang="ts">
   // Editing a pinned tab (ARC-72, frames 21 and 22 and choice 22 of the
-  // mock-up approved in ARC-70): a card over the sidebar, like Edit Space,
-  // with the pinned tab's name and its address. The address must be http or
+  // mock-up approved in ARC-70), or a pinned split pair (ARC-96, frame 38 and
+  // choice 45 approved in ARC-88): a card over the sidebar, like Edit Space,
+  // with the name and one address per page. An address must be http or
   // https, and one without a scheme gets https://; anything else turns the
   // field red, with a line that says what is wanted, and Save stays grey. An
   // address the user did not touch, such as an about: page pinned with ⌘D,
@@ -11,27 +12,34 @@
   import { pinnedAddress } from "../../core/pinned/entry-address";
 
   let {
+    heading = "Edit pinned tab",
     name,
-    url,
+    addresses,
     onsave,
     oncancel,
   }: {
-    /** The bookmark's name. */
+    heading?: string;
+    /** The bookmark's or the pair's name. */
     name: string;
-    /** The bookmark's URL. */
-    url: string;
-    /** The new name, and the new address when the user changed it. */
-    onsave: (name: string, url: string | undefined) => void;
+    /** Each page's address field: its label and the bookmark's URL. */
+    addresses: { label: string; url: string }[];
+    /** The new name, and each new address, or undefined where the user changed none. */
+    onsave: (name: string, urls: (string | undefined)[]) => void;
     oncancel: () => void;
   } = $props();
 
   const id = $props.id();
   let input: HTMLInputElement | undefined = $state();
-  // The card's own passing state while the user types.
-  let typed: string | undefined = $state();
-  const address = $derived(typed ?? url);
-  const edited = $derived(address !== url);
-  const valid = $derived(!edited || pinnedAddress(address) !== undefined);
+  // The card's own passing state while the user types, by field.
+  let typed: (string | undefined)[] = $state([]);
+  const fields = $derived(
+    addresses.map(({ label, url }, i) => {
+      const address = typed[i] ?? url;
+      const edited = address !== url;
+      return { label, address, edited, valid: !edited || pinnedAddress(address) !== undefined };
+    }),
+  );
+  const valid = $derived(fields.every((field) => field.valid));
 
   onMount(() => {
     input?.focus();
@@ -41,7 +49,10 @@
   function save(): void {
     const title = input?.value.trim();
     if (!title || !valid) return;
-    onsave(title, edited ? pinnedAddress(address) : undefined);
+    onsave(
+      title,
+      fields.map((field) => (field.edited ? pinnedAddress(field.address) : undefined)),
+    );
   }
 
   function keydown(event: KeyboardEvent): void {
@@ -57,25 +68,27 @@
 
 <div class="scrim">
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="{id}-heading" tabindex="-1" onkeydown={keydown}>
-    <h2 id="{id}-heading">Edit pinned tab</h2>
+    <h2 id="{id}-heading">{heading}</h2>
     <label class="field-label" for="{id}-name">Name</label>
     <input class="field" id="{id}-name" type="text" aria-label="Name" value={name} bind:this={input} />
-    <label class="field-label" for="{id}-address">Address</label>
-    <input
-      class="field"
-      class:invalid={!valid}
-      id="{id}-address"
-      type="text"
-      aria-label="Address"
-      aria-invalid={valid ? undefined : "true"}
-      aria-describedby={valid ? undefined : `${id}-error`}
-      spellcheck="false"
-      value={address}
-      oninput={(event) => (typed = event.currentTarget.value)}
-    />
-    {#if !valid}
-      <p class="field-error" id="{id}-error">Enter a web address, starting with https:// or http://</p>
-    {/if}
+    {#each fields as field, i (i)}
+      <label class="field-label" for="{id}-address-{i}">{field.label}</label>
+      <input
+        class="field"
+        class:invalid={!field.valid}
+        id="{id}-address-{i}"
+        type="text"
+        aria-label={field.label}
+        aria-invalid={field.valid ? undefined : "true"}
+        aria-describedby={field.valid ? undefined : `${id}-error-${i}`}
+        spellcheck="false"
+        value={field.address}
+        oninput={(event) => (typed[i] = event.currentTarget.value)}
+      />
+      {#if !field.valid}
+        <p class="field-error" id="{id}-error-{i}">Enter a web address, starting with https:// or http://</p>
+      {/if}
+    {/each}
     <div class="buttons">
       <button class="button" onclick={oncancel}>Cancel</button>
       <button class="button primary" aria-disabled={valid ? undefined : "true"} onclick={save}>Save</button>

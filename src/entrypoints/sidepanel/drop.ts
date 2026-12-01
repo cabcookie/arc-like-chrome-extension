@@ -43,6 +43,12 @@ export function locate(folder: PinnedFolder, id: string): { parent: PinnedFolder
   return undefined;
 }
 
+/**
+ * Whether the node takes nodes into it: a folder, but not a pinned split
+ * pair's, which holds its two pages and nothing else (ARC-96, choice 40).
+ */
+export const takesNodes = (node: PinnedNode | undefined): node is PinnedFolder => node?.kind === "folder" && !node.pair;
+
 /** Whether `target` is `node` itself or below it. */
 const within = (node: PinnedNode, target: string): boolean =>
   node.id === target || (node.kind === "folder" && findBelow(node, target) !== undefined);
@@ -51,7 +57,7 @@ const within = (node: PinnedNode, target: string): boolean =>
 function dropGap(tree: PinnedFolder, targetId: string, place: DropPlace): { parent: PinnedFolder; gap: number } | undefined {
   if (place === "into") {
     const target = targetId === tree.id ? tree : findBelow(tree, targetId);
-    return target?.kind === "folder" ? { parent: target, gap: target.children.length } : undefined;
+    return takesNodes(target) ? { parent: target, gap: target.children.length } : undefined;
   }
   const at = locate(tree, targetId);
   return at && { parent: at.parent, gap: at.index + (place === "after" ? 1 : 0) };
