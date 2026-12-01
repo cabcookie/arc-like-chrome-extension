@@ -387,6 +387,10 @@ class FakeStorage implements StorageAdapter {
   async set(key: string, value: unknown): Promise<void> {
     this.items.set(key, structuredClone(value));
   }
+
+  async remove(key: string): Promise<void> {
+    this.items.delete(key);
+  }
 }
 
 /** Hands the browser's start report, if any, to the listeners of the one core that starts. */

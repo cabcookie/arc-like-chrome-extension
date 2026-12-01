@@ -159,6 +159,8 @@ export interface TabAdapter {
 export interface StorageAdapter {
   get(key: string): Promise<unknown>;
   set(key: string, value: unknown): Promise<void>;
+  /** Removes the key and its value. */
+  remove(key: string): Promise<void>;
 }
 
 /** Images the browser decodes and draws itself, without any network call. */
