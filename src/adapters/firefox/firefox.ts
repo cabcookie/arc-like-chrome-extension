@@ -83,6 +83,7 @@ export interface Firefox {
     getURL(path: string): string;
     onInstalled: Event<(details: { reason: "install" | "update" | "browser_update" | "shared_module_update" }) => void>;
     onStartup: Event<() => void>;
+    getPlatformInfo(): Promise<{ os: string }>;
   };
   extension: {
     /** In a content script: whether its page is in a private window. */
@@ -90,6 +91,14 @@ export interface Firefox {
   };
   commands: {
     onCommand: Event<(name: string) => void>;
+    /** Every command with the key the user set; the shortcut is empty when the user removed it. */
+    getAll(): Promise<{ name?: string; shortcut?: string }[]>;
+    onChanged: Event<(change: { name: string; newShortcut: string; oldShortcut: string }) => void>;
+  };
+  action: {
+    /** Opens the toolbar button's popup in the focused window. */
+    openPopup(): Promise<void>;
+    setTitle(details: { title: string }): Promise<void>;
   };
   scripting: {
     /** Runs a function in a tab's top page, in the extension's isolated world; needs a host permission for the page. */
@@ -108,6 +117,8 @@ export interface Firefox {
   search: {
     /** Searches with the default engine; without a disposition, in the tab given. */
     query(details: { text: string; tabId?: number }): Promise<void>;
+    /** The installed engines, the default one marked. */
+    get(): Promise<{ name: string; isDefault: boolean }[]>;
   };
   contextualIdentities: {
     create(details: { name: string; color: SpaceColor; icon: string }): Promise<ContextualIdentity>;

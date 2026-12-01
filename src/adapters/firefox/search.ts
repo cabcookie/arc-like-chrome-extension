@@ -10,4 +10,8 @@ export class FirefoxSearch implements SearchAdapter {
   async query(tabId: number, text: string): Promise<void> {
     await firefox.search.query({ text, tabId });
   }
+
+  async defaultEngine(): Promise<string | undefined> {
+    return (await firefox.search.get()).find((engine) => engine.isDefault)?.name;
+  }
 }
