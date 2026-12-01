@@ -1,5 +1,6 @@
 // The part of the browser adapter for the command bar's popup (ARC-91,
-// choice 30): the toolbar button that shows the bar, and the key that opens it.
+// choice 30): the toolbar button that shows the bar, and the key that opens
+// it; and the address of the extension's new tab page (ARC-95, choice 29).
 
 export interface CommandBarAdapter {
   /** Opens the command bar as the toolbar button's popup, in the focused window. */
@@ -15,4 +16,6 @@ export interface CommandBarAdapter {
   setTooltip(text: string): Promise<void>;
   /** Whether the browser runs on macOS, where keys are named with symbols. */
   mac(): Promise<boolean>;
+  /** The address of the extension's new tab page, which the manifest makes the browser's. */
+  newTabPage(): string;
 }

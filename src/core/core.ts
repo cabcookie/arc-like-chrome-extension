@@ -2,7 +2,8 @@
 // script and reaches the browser only through a BrowserAdapter.
 
 import type { BrowserAdapter } from "./adapter";
-import { isCommandBarStateRequest, type CommandBarState } from "./command-bar/messages";
+import { isCloseNewTabRequest, isCommandBarStateRequest, type CommandBarState } from "./command-bar/messages";
+import { closeNewTab, newTabAddress } from "./command-bar/new-tab";
 import { COMMAND_BAR_COMMAND, nameKeyInTooltip, openCommandBar } from "./command-bar/popup";
 import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
 import { COMMAND_BAR_FEATURE } from "./experimental/features";
@@ -90,11 +91,12 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     shownName: (tabId: number) => pinned.shownName(tabId),
   };
   const temporaryTabs = new TemporaryTabs(adapter, spaces, bound);
-  const adoption = new Adoption(adapter, spaces);
+  const experimental = new ExperimentalFlags(adapter.storage);
+  const newTabPage = newTabAddress(adapter.commandBar.newTabPage(), () => experimental.isOn(COMMAND_BAR_FEATURE));
+  const adoption = new Adoption(adapter, spaces, newTabPage);
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
-  const experimental = new ExperimentalFlags(adapter.storage);
   const splitPairs = new SplitPairs(adapter.splitPairs, spaces, experimental, adapter.session);
   const cleanUpPeriod = new CleanUpPeriodSetting(adapter.storage);
   const cleanUp = new TemporaryTabCleanUp(adapter, spaces, bound, experimental, cleanUpPeriod);
@@ -103,7 +105,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     ownTitle: (tabId) => pinned.ownTitle(tabId),
     recording: () => experimental.isOn(COMMAND_BAR_FEATURE),
   });
-  const commandBar = { spaces, pinned, temporaryTabs, visited, favicons, search: adapter.search };
+  const commandBar = { spaces, pinned, temporaryTabs, visited, favicons, search: adapter.search, tabList: adapter.tabList };
   const pairsShown = () => experimental.isOn(SPLIT_PAIRS_FEATURE);
   const pairWindows = () => splitPairs.windows();
   const parts = { spaces, pinned, temporaryTabs, folders, favicons, pairsShown, pairWindows };
@@ -216,7 +218,10 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isUnpinSplitPairRequest(message)) return ready.then(() => pinnedPairs.unpin(message.pairId));
     if (isRenameSplitPairRequest(message)) return ready.then(() => pinnedPairs.rename(message.pairId, message.name));
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
-    if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
+    if (isOpenTemporaryTabRequest(message)) {
+      // The sidebar's New tab row opens the same page as ⌘T (ARC-95, choice 29).
+      return ready.then(() => temporaryTabs.open(message.url ?? newTabPage.opening()));
+    }
     if (isSearchSpaceRequest(message)) {
       return ready.then(() => searchActiveSpace(commandBar, message.query, message.limit));
     }
@@ -231,7 +236,10 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     }
     if (isForgetVisitedPagesRequest(message)) return ready.then(() => visited.forgetAll());
     if (isVisitedPagesHeldRequest(message)) return ready.then(() => ({ held: visited.held() }));
-    if (isOpenSearchResultRequest(message)) return ready.then(() => openSearchTarget(commandBar, message.result));
+    if (isOpenSearchResultRequest(message)) {
+      return ready.then(() => openSearchTarget(commandBar, message.result, message.newTab));
+    }
+    if (isCloseNewTabRequest(message)) return ready.then(() => closeNewTab(adapter, message.tabId));
     if (isAdoptionSettingRequest(message)) return ready.then(() => ({ on: adoption.enabled() }));
     if (isSetAdoptionRequest(message)) return ready.then(() => adoption.setEnabled(message.on));
     if (isExperimentalSettingRequest(message)) return ready.then(() => ({ on: experimental.switchedOn() }));

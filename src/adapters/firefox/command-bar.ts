@@ -30,4 +30,9 @@ export class FirefoxCommandBar implements CommandBarAdapter {
   async mac(): Promise<boolean> {
     return (await firefox.runtime.getPlatformInfo()).os === "mac";
   }
+
+  newTabPage(): string {
+    // WXT writes the newtab entrypoint as newtab.html, named in chrome_url_overrides.
+    return firefox.runtime.getURL("/newtab.html");
+  }
 }
