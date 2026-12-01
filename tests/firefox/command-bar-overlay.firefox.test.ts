@@ -11,7 +11,6 @@ import { startFirefox, type Firefox, type Page } from "./harness";
 // Ctrl+L in a page is Firefox's. The keys are real key presses in the
 // browser window.
 let firefox: Firefox;
-let sidebar: Page;
 let server: Server;
 let origin: string;
 let containerId: string;
@@ -33,7 +32,6 @@ beforeAll(async () => {
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   firefox = await startFirefox();
-  sidebar = await firefox.openSidebarPage();
   const space = (await firefox.sendToCore({ type: "createSpace", name: "Overlay", color: "blue" })) as {
     id: string;
     containerId: string;

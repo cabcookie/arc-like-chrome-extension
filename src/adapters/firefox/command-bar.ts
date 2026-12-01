@@ -14,17 +14,6 @@ const KEY_SCRIPT_ID = "command-key";
 const KEY_SCRIPT_FILE = "content-scripts/command-key.js";
 
 export class FirefoxCommandBar implements CommandBarAdapter {
-  constructor() {
-    // The overlay's bar page has no `tabs` in its iframe: it asks here, and the
-    // request goes on to the overlay's script in the bar page's tab.
-    firefox.runtime.onMessage.addListener((message, sender) => {
-      if (!isCloseOverlayMessage(message)) return undefined;
-      const tabId = sender.tab?.id;
-      if (tabId === undefined) return Promise.resolve();
-      return firefox.tabs.sendMessage(tabId, message).then(() => undefined);
-    });
-  }
-
   async openPopup(): Promise<void> {
     await firefox.action.openPopup();
   }
@@ -52,11 +41,20 @@ export class FirefoxCommandBar implements CommandBarAdapter {
     }
   }
 
+  /**
+   * Hears the messages the command bar's scripts in a page send: ⌘L from the
+   * script that takes it, and the overlay's bar page asking to close the
+   * overlay, which it cannot do itself, since Firefox gives an extension page
+   * in a web page's iframe no `tabs`: the request goes on to the overlay's
+   * script in that tab.
+   */
   onCommandKey(listener: (tab: CommandTab) => Promise<void> | void): void {
     firefox.runtime.onMessage.addListener((message, sender) => {
-      if (!isCommandKeyMessage(message)) return undefined;
+      const isKey = isCommandKeyMessage(message);
+      if (!isKey && !isCloseOverlayMessage(message)) return undefined;
       const id = sender.tab?.id;
       if (id === undefined) return Promise.resolve();
+      if (!isKey) return firefox.tabs.sendMessage(id, message).then(() => undefined);
       return Promise.resolve(listener({ id, url: sender.tab?.url })).then(() => undefined);
     });
   }
