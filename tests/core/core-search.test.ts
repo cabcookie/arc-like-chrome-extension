@@ -4,10 +4,11 @@ import { FakeAdapter } from "./fake-browser";
 
 const settled = () => new Promise((done) => setTimeout(done, 0));
 
-/** A core with Work active and Home beside it. */
-async function withTwoSpaces() {
+/** A core with Work active and Home beside it, and the experimental features on unless `experimental` is false. */
+async function withTwoSpaces({ experimental = true } = {}) {
   const adapter = new FakeAdapter();
   const core = await startCore(adapter);
+  if (experimental) await adapter.send({ type: "setExperimental", on: true });
   const work = core.spaces.active()!;
   const home = await core.spaces.create({ name: "Home", color: "green" });
   return { adapter, core, work, home, browser: adapter.browser };
@@ -20,6 +21,19 @@ describe("the core's search of the active Space", () => {
     adapter.browser.visits.load({ containerId: work.containerId, url: "https://news.example/", title: "News" });
 
     expect(core.visited.list(work.id)).toMatchObject([{ url: "https://news.example/", title: "News" }]);
+  });
+
+  it("records nothing while the experimental command bar is off, and keeps the lists when it turns off", async () => {
+    const { adapter, core, browser, work } = await withTwoSpaces({ experimental: false });
+
+    browser.visits.load({ containerId: work.containerId, url: "https://example.com/off" });
+    expect(core.visited.list(work.id)).toEqual([]);
+    await adapter.send({ type: "setExperimental", on: true });
+    browser.visits.load({ containerId: work.containerId, url: "https://example.com/on" });
+    await adapter.send({ type: "setExperimental", on: false });
+    browser.visits.load({ containerId: work.containerId, url: "https://example.com/off-again" });
+
+    expect(core.visited.list(work.id).map((p) => p.url)).toEqual(["https://example.com/on"]);
   });
 
   it("answers a query with the active Space's pinned entries, open tabs and visited pages only", async () => {

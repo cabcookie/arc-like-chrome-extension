@@ -85,6 +85,20 @@ describe("the visited pages of a Space", () => {
     expect(visited.list(work.id).map((p) => p.url)).toEqual(["https://example.com/b"]);
   });
 
+  it("records only while recording is on, and keeps the stored list while it is off", async () => {
+    const flag = { on: false };
+    const { visits, visited, work } = await visitsStarted({ options: { recording: () => flag.on } });
+
+    visits.load({ containerId: work.containerId, url: "https://example.com/off" });
+    expect(visited.list(work.id)).toEqual([]);
+    flag.on = true;
+    visits.load({ containerId: work.containerId, url: "https://example.com/on" });
+    flag.on = false;
+    visits.load({ containerId: work.containerId, url: "https://example.com/off-again" });
+
+    expect(visited.list(work.id).map((p) => p.url)).toEqual(["https://example.com/on"]);
+  });
+
   it("keeps at most the cap of rows per Space and drops the oldest first", async () => {
     const { visits, visited, work, home, clock } = await visitsStarted({ options: { cap: 3 } });
     for (const n of [1, 2, 3, 4]) {

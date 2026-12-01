@@ -11,4 +11,11 @@ describe("the registry of experimental features", () => {
       expect(feature.description).toMatch(/^\S[^\n]*$/);
     }
   });
+
+  it("lists the command bar (ARC-79), whose visited pages are recorded only while it is on", () => {
+    expect(EXPERIMENTAL_FEATURES).toContainEqual({
+      id: "command-bar",
+      description: expect.stringMatching(/^Search the active Space/),
+    });
+  });
 });

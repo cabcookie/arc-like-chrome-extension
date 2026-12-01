@@ -36,6 +36,8 @@ export interface VisitedOptions {
   shownName?: (tabId: number) => string | undefined;
   /** The page's own title the core kept for a tab that shows a pinned tab's name, if any (ARC-77). */
   ownTitle?: (tabId: number) => string | undefined;
+  /** Whether visits are recorded now; always, without it. */
+  recording?: () => boolean;
   /** The time now, in milliseconds since the epoch. */
   now?: () => number;
   /** The most rows a Space keeps. */
