@@ -43,6 +43,13 @@ export interface FirefoxWindow {
   tabs?: FirefoxTab[];
 }
 
+export interface WindowBounds {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 export interface StorageArea {
   get(key: string): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
@@ -61,7 +68,9 @@ export interface RuntimePort {
 
 export interface Firefox {
   runtime: {
-    onMessage: { addListener(listener: (message: unknown) => Promise<unknown> | undefined): void };
+    onMessage: {
+      addListener(listener: (message: unknown, sender: { tab?: FirefoxTab }) => Promise<unknown> | undefined): void;
+    };
     onConnect: Event<(port: RuntimePort) => void>;
     connect(details: { name: string }): RuntimePort;
     sendMessage(message: unknown): Promise<unknown>;
@@ -80,6 +89,12 @@ export interface Firefox {
       func: (...args: Args) => void;
       args?: Args;
     }): Promise<{ result?: unknown }[]>;
+    /** Runs scripts from the build in every page that loads and matches, until they are unregistered. */
+    registerContentScripts(
+      scripts: { id: string; js: string[]; matches: string[]; runAt: "document_start"; persistAcrossSessions: boolean }[],
+    ): Promise<void>;
+    unregisterContentScripts(filter: { ids: string[] }): Promise<void>;
+    getRegisteredContentScripts(filter: { ids: string[] }): Promise<{ id: string }[]>;
   };
   search: {
     /** Searches with the default engine; without a disposition, in the tab given. */
@@ -109,7 +124,7 @@ export interface Firefox {
     onRemoved: Event<(id: string, removeInfo: { parentId: string; index: number; node: BookmarkTreeNode }) => void>;
   };
   tabs: {
-    create(details: { url: string; cookieStoreId?: string; active: boolean }): Promise<FirefoxTab>;
+    create(details: { url: string; cookieStoreId?: string; active: boolean; windowId?: number }): Promise<FirefoxTab>;
     update(tabId: number, changes: { active: boolean } | { url: string }): Promise<FirefoxTab>;
     get(tabId: number): Promise<FirefoxTab>;
     /** Hides the tabs and resolves with the ids it hid; needs tabHide. */
@@ -123,7 +138,9 @@ export interface Firefox {
     >;
   };
   windows: {
-    update(windowId: number, changes: { focused: boolean }): Promise<unknown>;
+    create(details: { url: string; cookieStoreId: string } & Partial<WindowBounds>): Promise<{ id?: number }>;
+    update(windowId: number, changes: { focused: boolean } | { state: "normal" } | WindowBounds): Promise<unknown>;
+    onRemoved: Event<(windowId: number) => void>;
     getCurrent(): Promise<{ id?: number }>;
     getLastFocused(details: { populate: boolean }): Promise<FirefoxWindow>;
   };
