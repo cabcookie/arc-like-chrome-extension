@@ -29,8 +29,11 @@ import { SidebarBroadcast } from "./sidebar/broadcast";
 import { isSidebarStateRequest } from "./sidebar/messages";
 import { sidebarState } from "./sidebar/state";
 import { Adoption } from "./tabs/adoption";
+import { CleanUpPeriodSetting } from "./tabs/clean-up-period";
 import {
   isAdoptionSettingRequest,
+  isCleanUpPeriodRequest,
+  isSetCleanUpPeriodRequest,
   isOpenTemporaryTabRequest,
   isSetAdoptionRequest,
   isTemporaryTabsRequest,
@@ -67,6 +70,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
   const experimental = new ExperimentalFlags(adapter.storage);
+  const cleanUpPeriod = new CleanUpPeriodSetting(adapter.storage);
   const parts = { spaces, pinned, temporaryTabs, folders, favicons };
   const ready = spaces
     .start()
@@ -80,6 +84,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         tabVisibility.start(),
         favicons.start(),
         experimental.start(),
+        cleanUpPeriod.start(),
       ]),
     );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
@@ -137,6 +142,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isSetAdoptionRequest(message)) return ready.then(() => adoption.setEnabled(message.on));
     if (isExperimentalSettingRequest(message)) return ready.then(() => ({ on: experimental.switchedOn() }));
     if (isSetExperimentalRequest(message)) return ready.then(() => experimental.setSwitch(message.on));
+    if (isCleanUpPeriodRequest(message)) return ready.then(() => ({ period: cleanUpPeriod.period() }));
+    if (isSetCleanUpPeriodRequest(message)) return ready.then(() => cleanUpPeriod.setPeriod(message.period));
     if (isExperimentalFeaturesRequest(message)) return ready.then(() => experimental.features());
     const action = sidebarAction(message, adapter, parts);
     if (!action || isSidebarStateRequest(message)) return action && ready.then(action);

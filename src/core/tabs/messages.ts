@@ -1,5 +1,7 @@
 // The messages the sidebar sends about temporary tabs, and the options page
-// about adoption.
+// about adoption and the clean-up period.
+
+import { isCleanUpPeriod, type CleanUpPeriod } from "./clean-up-period";
 
 /** Asks for the active Space's temporary tabs; the answer is the list. */
 export type TemporaryTabsRequest = { type: "temporaryTabs" };
@@ -12,6 +14,12 @@ export type AdoptionSettingRequest = { type: "adoptionSetting" };
 
 /** Turns adoption on or off at once, and stores the setting. */
 export type SetAdoptionRequest = { type: "setAdoption"; on: boolean };
+
+/** Asks for the clean-up period (ARC-81); the answer is `{ period }`. */
+export type CleanUpPeriodRequest = { type: "cleanUpPeriod" };
+
+/** Changes the clean-up period at once, and stores it. */
+export type SetCleanUpPeriodRequest = { type: "setCleanUpPeriod"; period: CleanUpPeriod };
 
 const ofType = (message: unknown, type: string): message is Record<string, unknown> =>
   typeof message === "object" &&
@@ -35,4 +43,12 @@ export function isAdoptionSettingRequest(message: unknown): message is AdoptionS
 
 export function isSetAdoptionRequest(message: unknown): message is SetAdoptionRequest {
   return ofType(message, "setAdoption") && typeof message.on === "boolean";
+}
+
+export function isCleanUpPeriodRequest(message: unknown): message is CleanUpPeriodRequest {
+  return ofType(message, "cleanUpPeriod");
+}
+
+export function isSetCleanUpPeriodRequest(message: unknown): message is SetCleanUpPeriodRequest {
+  return ofType(message, "setCleanUpPeriod") && isCleanUpPeriod(message.period);
 }
