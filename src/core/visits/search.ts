@@ -21,21 +21,29 @@ import type { VisitedPage } from "./visited";
 /** What the search looks through: the active Space's lists. */
 export interface SearchSources {
   /** The Space's pinned entries, at any depth of its folder. */
-  entries: { id: string; title: string; url: string; open: boolean; tabId?: number }[];
+  entries: { id: string; title: string; url: string; open: boolean; tabId?: number; favIconUrl?: string }[];
   /** The Space's open temporary tabs. */
-  tabs: { id: number; title: string; url: string }[];
+  tabs: { id: number; title: string; url: string; favIconUrl?: string }[];
   /** The Space's visited pages. */
   pages: VisitedPage[];
 }
+
+/** The favicon a result carries when its source has one (ARC-100). */
+type WithFavicon = { favIconUrl?: string };
 
 /**
  * A match, with what opening it does: focus its open tab, open the pinned
  * entry as its bound tab, or open the page in a new temporary tab.
  */
-export type SearchResult =
-  | { kind: "tab"; tabId: number; title: string; url: string; opens: "focusTab" }
-  | { kind: "entry"; entryId: string; title: string; url: string; opens: "focusTab" | "openEntry" }
-  | { kind: "page"; title: string; url: string; opens: "openPage" };
+export type SearchResult = WithFavicon &
+  (
+    | { kind: "tab"; tabId: number; title: string; url: string; opens: "focusTab" }
+    | { kind: "entry"; entryId: string; title: string; url: string; opens: "focusTab" | "openEntry" }
+    | { kind: "page"; title: string; url: string; opens: "openPage" }
+  );
+
+/** The source's favicon as a result's field, or nothing when it has none. */
+const faviconOf = ({ favIconUrl }: WithFavicon): WithFavicon => (favIconUrl === undefined ? {} : { favIconUrl });
 
 /** The results returned when the caller names no limit. */
 export const SEARCH_LIMIT = 10;
@@ -145,7 +153,7 @@ class Top {
 
   results(): SearchResult[] {
     return this.items.map(({ match }) =>
-      "kind" in match ? match : { kind: "page", title: match.title, url: match.url, opens: "openPage" },
+      "kind" in match ? match : { kind: "page", title: match.title, url: match.url, opens: "openPage", ...faviconOf(match) },
     );
   }
 }
@@ -166,11 +174,13 @@ export function searchSpace(query: string, sources: SearchSources, limit = SEARC
   for (const source of sources.entries) {
     const { id, title, url, open } = source;
     const opens = open ? "focusTab" : "openEntry";
-    offer({ result: { kind: "entry", entryId: id, title, url, opens }, source, precedence: open ? 0 : 2, kindOrder: 1 });
+    const result: SearchResult = { kind: "entry", entryId: id, title, url, opens, ...faviconOf(source) };
+    offer({ result, source, precedence: open ? 0 : 2, kindOrder: 1 });
   }
   for (const source of sources.tabs) {
     const { id, title, url } = source;
-    offer({ result: { kind: "tab", tabId: id, title, url, opens: "focusTab" }, source, precedence: 1, kindOrder: 0 });
+    const result: SearchResult = { kind: "tab", tabId: id, title, url, opens: "focusTab", ...faviconOf(source) };
+    offer({ result, source, precedence: 1, kindOrder: 0 });
   }
 
   const top = new Top(limit);

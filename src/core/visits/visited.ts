@@ -22,6 +22,8 @@ export interface VisitedPage {
   readonly title: string;
   /** In milliseconds since the epoch. */
   readonly time: number;
+  /** The favicon the tab showed when the visit was recorded, if any (ARC-100). */
+  readonly favIconUrl?: string;
 }
 
 interface StoredVisited {
