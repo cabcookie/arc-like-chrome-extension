@@ -54,6 +54,8 @@ export interface TabListAdapter {
   onRemoved(listener: (tabId: number) => void): void;
   /** Registers a listener for every tab that becomes the one its window shows. */
   onActivated(listener: (tabId: number, windowId: number) => void): void;
+  /** Registers a listener for every tab whose page finishes loading. */
+  onLoaded(listener: (tabId: number) => void): void;
 }
 
 /** An open tab, as hiding the other Spaces' tabs sees it (requirement 8). */
