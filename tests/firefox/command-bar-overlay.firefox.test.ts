@@ -134,3 +134,33 @@ it("leaves Ctrl+L in Firefox's address bar to Firefox", async () => {
   expect(await addressBarFocused()).toBe(true);
   await page.close();
 });
+
+/** Whether the toolbar button's popup shows. */
+const popupOpen = () =>
+  firefox.runPrivileged<boolean>(`(() => {
+    const win = Services.wm.getMostRecentWindow("navigator:browser");
+    return win.document.querySelector(".webextension-popup-browser")?.closest("panel")?.state === "open";
+  })()`);
+
+it("shows the bar over a web page on Ctrl+Shift+L too", async () => {
+  const page = await pageWithField("/shift");
+
+  await firefox.pressKey("Ctrl+Shift+L");
+
+  await expect.poll(() => overlayBar(page), { timeout: 5000 }).toMatchObject({ fieldFocused: true });
+  expect(await popupOpen()).toBe(false);
+  await firefox.pressKey("Escape");
+  await expect.poll(() => shown(page)).toBe(false);
+  await page.close();
+});
+
+it("opens the toolbar button's popup instead on Ctrl+Shift+L while Firefox's address bar has the keyboard", async () => {
+  const page = await pageWithField("/shift-address-bar");
+  await firefox.runPrivileged(`(Services.wm.getMostRecentWindow("navigator:browser").gURLBar.focus(), true)`);
+
+  await firefox.pressKey("Ctrl+Shift+L");
+
+  await expect.poll(popupOpen, { timeout: 5000 }).toBe(true);
+  expect(await shown(page)).toBe(false);
+  await page.close();
+});
