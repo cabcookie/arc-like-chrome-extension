@@ -23,9 +23,12 @@ export class SplitPairs {
     });
   }
 
-  /** Runs the click watch in pages while the flag is on, and stops it while it is off. */
+  /**
+   * Runs the click watch in pages while the flag is on, and stops it while it
+   * is off. A browser that refuses it leaves Option+click to Firefox.
+   */
   async watch(): Promise<void> {
-    await this.adapter.watchClicks(this.flags.isOn(SPLIT_PAIRS_FEATURE));
+    await this.adapter.watchClicks(this.flags.isOn(SPLIT_PAIRS_FEATURE)).catch(() => undefined);
   }
 
   /**

@@ -112,7 +112,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   pinned.onReport(report);
   experimental.onChange((on) => {
     report({ type: "experimentalChanged", on });
-    void splitPairs.watch().catch(() => undefined);
+    void splitPairs.watch();
   });
   adapter.splitPairs.onLinkClick((click) => ready.then(() => splitPairs.open(click)));
   adapter.onSidebarConnect((port) => broadcast.connect(port));
