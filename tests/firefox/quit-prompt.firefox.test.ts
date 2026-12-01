@@ -76,8 +76,6 @@ it("shows a hidden tab's leave-page prompt on quit, and quits once it is answere
   // A moment for the extension to react to Firefox selecting the tab.
   await new Promise((settled) => setTimeout(settled, 1000));
   expect((await tabs()).find((tab) => tab.url === url)).toMatchObject({ hidden: false, selected: true, prompts: 1 });
-  const { activeSpaceId } = (await firefox.sendToCore({ type: "sidebarState" })) as { activeSpaceId: string };
-  console.log(`ARC-90: the sidebar's active Space while the prompt shows: ${activeSpaceId === work.id ? "the tab's Space" : activeSpaceId === home.id ? "the Space the user was in" : activeSpaceId}`);
 
   // The user leaves the page.
   await firefox.runPrivileged(`(() => {

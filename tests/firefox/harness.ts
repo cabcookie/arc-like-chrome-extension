@@ -235,6 +235,13 @@ function listeningUrl(process: ChildProcess): Promise<string> {
 export interface StartOptions {
   /** The build to install: `wxt build`'s Firefox output unless given. */
   build?: string;
+  /**
+   * What WebDriver does with a prompt nobody answers. Unless given, it
+   * accepts a page's leave-page (beforeunload) prompt on its own, as WebDriver
+   * BiDi does by default. "ignore" leaves every prompt open for the test to
+   * see and answer, as the user would.
+   */
+  unhandledPrompts?: "ignore";
 }
 
 export async function startFirefox(options: StartOptions = {}): Promise<Firefox> {
@@ -275,7 +282,10 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
 
   let bidi: BiDi | undefined;
   try {
-    bidi = await BiDi.connect(await listeningUrl(child));
+    bidi = await BiDi.connect(
+      await listeningUrl(child),
+      options.unhandledPrompts ? { alwaysMatch: { unhandledPromptBehavior: { default: options.unhandledPrompts } } } : {},
+    );
     await bidi.send("webExtension.install", {
       extensionData: { type: "path", path: extension },
     });
