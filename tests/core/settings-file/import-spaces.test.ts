@@ -54,16 +54,17 @@ describe("importing the Spaces into a new install", () => {
     const result = await importing(adapter, settingsFile([{ id: "s-work", name: "Work", color: "purple", containerId: container, folderId: work }]));
 
     expect(result).toEqual({ outcome: "imported", spaces: 1, leftOut: false });
+    // The Space the first start found for the folder keeps its own id (ARC-118).
     expect(core.spaces.list()).toEqual([
-      { id: "s-work", name: "Work", color: "purple", order: 0, containerId: container, folderId: work },
+      { id: expect.any(String), name: "Work", color: "purple", order: 0, containerId: container, folderId: work },
     ]);
-    expect(core.spaces.active()?.id).toBe("s-work");
+    expect(core.spaces.active()).toMatchObject({ folderId: work, containerId: container });
     expect(browser.containers.get(container)).toEqual({ name: "Work", color: "purple", icon: "circle" });
   });
 
-  it("finds a folder of the Space's name directly in \"Spaces\" that no Space uses, when its id is gone", async () => {
+  it("finds the folder of the Space's name directly in \"Spaces\", when its id is gone, and makes no second one", async () => {
     let home = "";
-    const { adapter, core } = await startedAfterRemoval((browser, rootId) => {
+    const { adapter, browser, core, rootId } = await startedAfterRemoval((browser, rootId) => {
       browser.add(rootId, "Notes");
       home = browser.add(rootId, "Home");
       browser.add(home, "News", "https://news.example/");
@@ -71,7 +72,9 @@ describe("importing the Spaces into a new install", () => {
 
     await importing(adapter, settingsFile([{ id: "s-home", name: "Home", color: "green", containerId: "firefox-container-gone", folderId: "gone" }]));
 
-    expect(core.spaces.list()).toEqual([expect.objectContaining({ id: "s-home", name: "Home", folderId: home })]);
+    // The Space the first start found for "Home" keeps its own id (ARC-118).
+    expect(core.spaces.list()).toEqual([expect.objectContaining({ name: "Home", folderId: home })]);
+    expect(browser.children(rootId).filter((node) => node.title === "Home").map((node) => node.id)).toEqual([home]);
   });
 
   it("makes a new empty folder and a new container, with the Space's name and colour, when neither is there", async () => {
@@ -249,19 +252,6 @@ describe("a file that is refused", () => {
 // ARC-118: after a reinstall, the first start (ARC-115) has already made a
 // Space of each folder in "Spaces", with a new, empty container.
 describe("importing after a first start found the folders", () => {
-  it("matches a Space here by its folder's name in \"Spaces\" when the file's folder id is gone, and makes no second folder", async () => {
-    let home = "";
-    const { adapter, browser, core, rootId } = await startedAfterRemoval((browser, rootId) => {
-      home = browser.add(rootId, "Home");
-      browser.add(home, "News", "https://news.example/");
-    });
-
-    await importing(adapter, settingsFile([{ id: "s-home", name: "Home", color: "green", containerId: "firefox-container-gone", folderId: "gone" }]));
-
-    expect(core.spaces.list()).toEqual([expect.objectContaining({ name: "Home", color: "green", folderId: home })]);
-    expect(browser.children(rootId).filter((node) => node.title === "Home")).toHaveLength(1);
-  });
-
   it("gives the matched Space the file's container and deletes its own when no tab is open in its own", async () => {
     let work = "";
     const old = "firefox-container-old";
