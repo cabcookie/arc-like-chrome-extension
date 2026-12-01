@@ -14,10 +14,9 @@ interface StatusEvent {
   ): void;
 }
 
-const onUpdated = (firefox.tabs as unknown as { onUpdated: StatusEvent }).onUpdated;
-
 export class FirefoxVisits implements VisitAdapter {
   onVisited(listener: (visit: PageVisit) => void): void {
+    const { onUpdated } = firefox.tabs as unknown as { onUpdated: StatusEvent };
     onUpdated.addListener(
       (tabId, changes, tab) => {
         if (changes.status !== "complete" || tab.url === undefined) return;
