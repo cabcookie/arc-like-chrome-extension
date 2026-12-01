@@ -13,6 +13,9 @@ const DAY = 24 * 60 * MINUTE;
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: NOW }));
 afterEach(() => vi.useRealTimers());
 
+/** Lets the checks that the events started finish. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 /**
  * A started core with the experimental switch on, 30 days after its clean-up
  * took effect, and a way to open old tabs in its active Space.
@@ -31,11 +34,11 @@ async function triggerCore(browser = new FakeBrowser()) {
   };
   const open = (id: number) => tabList.open.has(id);
   const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
+  // A check now, so the old tabs a test opens within the next minute close only on the test's own event.
+  tabList.add("https://example.com/now", space.containerId);
+  await settle();
   return { adapter, core, browser, space, oldTab, open, later };
 }
-
-/** Lets the checks that the events started finish. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("when the clean-up runs", () => {
   it("runs when the core starts", async () => {
@@ -70,6 +73,32 @@ describe("when the clean-up runs", () => {
     await settle();
 
     expect(open(old)).toBe(false);
+  });
+
+  it("runs when a tab finishes loading", async () => {
+    const { browser, space, oldTab, open, later } = await triggerCore();
+    const old = oldTab();
+    const loading = browser.tabList.add("https://example.com/loading", space.containerId).id;
+    later(MINUTE);
+
+    browser.tabList.finishLoading(loading);
+    await settle();
+
+    expect(open(old)).toBe(false);
+  });
+
+  it.each([
+    ["the period changes", { type: "setCleanUpPeriod", period: "24h" }],
+    ["the experimental switch changes", { type: "setExperimental", on: false }],
+  ])("runs when %s", async (_, message) => {
+    const { adapter, core, later } = await triggerCore();
+    const run = vi.spyOn(core.cleanUp, "run");
+    later(MINUTE);
+
+    await adapter.send(message);
+    await settle();
+
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it("runs at most once a minute", async () => {
