@@ -2,8 +2,10 @@
 // script and reaches the browser only through a BrowserAdapter.
 
 import type { BrowserAdapter } from "./adapter";
+import type { CommandTab } from "./command-bar/adapter";
 import { isCommandBarStateRequest, type CommandBarState } from "./command-bar/messages";
-import { COMMAND_BAR_COMMAND, nameKeyInTooltip, openCommandBar } from "./command-bar/popup";
+import { openCommandBar, watchCommandKey } from "./command-bar/open";
+import { COMMAND_BAR_COMMAND, nameKeyInTooltip } from "./command-bar/popup";
 import { COPY_URL_COMMAND, copyUrl } from "./copy-url/copy-url";
 import { COMMAND_BAR_FEATURE } from "./experimental/features";
 import { ExperimentalFlags } from "./experimental/flags";
@@ -119,7 +121,9 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         tabVisibility.start(),
         favicons.start(),
         // Visits that came before the start are recorded once the switch is read.
-        experimental.start().then(() => Promise.all([visited.start(), splitPairs.watch()])),
+        experimental
+          .start()
+          .then(() => Promise.all([visited.start(), splitPairs.watch(), watchCommandKey(adapter.commandBar, experimental)])),
         cleanUpPeriod.start(),
         splitPairs.start(),
       ]),
@@ -174,6 +178,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     // The pinned split pairs show as pairs, or as ordinary folders.
     broadcast.changed();
     void splitPairs.watch();
+    void watchCommandKey(adapter.commandBar, experimental);
   });
   adapter.splitPairs.onLinkClick((click) => ready.then(() => splitPairs.open(click)));
   adapter.onSidebarConnect((port) => broadcast.connect(port));
@@ -182,16 +187,19 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   visited.onHeldChange((held) => optionsReports.report({ type: "visitedPagesChanged", held }));
 
   nameKeyInTooltip(adapter.commandBar);
-  adapter.commands.onCommand((name) => {
+  /** Opens the bar for a key pressed in the tab; only a core the key woke waits for the flag. */
+  const openBar = (tab?: CommandTab) => {
+    const open = () => openCommandBar(adapter.commandBar, experimental, tab);
+    return started ? open() : ready.then(open);
+  };
+  adapter.commandBar.onCommandKey((tab) => openBar(tab));
+  adapter.commands.onCommand((name, tab) => {
     // The copy waits for nothing: Firefox allows the clipboard write only
     // shortly after the key press (spikes/copy-url/).
     if (name === COPY_URL_COMMAND) return copyUrl(adapter, report).then(() => undefined);
     // The popup opens before anything waits: Firefox ESR 140 opens it only
-    // while it handles the key press. Only a core the key woke waits for the flag.
-    if (name === COMMAND_BAR_COMMAND) {
-      const open = () => openCommandBar(adapter.commandBar, experimental);
-      return started ? open() : ready.then(open);
-    }
+    // while it handles the key press.
+    if (name === COMMAND_BAR_COMMAND) return openBar(tab);
     const position = spaceKeyPosition(name);
     if (position === undefined) return;
     return ready.then(() => switchToPosition(spaces, position)).finally(() => broadcast.changed());

@@ -2,7 +2,7 @@
 // Each browser gets one implementation in src/adapters/; the core sees only
 // this interface, so a Chrome port swaps the adapter and keeps the core.
 
-import type { CommandBarAdapter } from "./command-bar/adapter";
+import type { CommandBarAdapter, CommandTab } from "./command-bar/adapter";
 import type { CopyUrlAdapter } from "./copy-url/adapter";
 import type { SplitPairAdapter } from "./split-pair/adapter";
 import type { TabListAdapter, TabVisibilityAdapter } from "./tabs/adapter";
@@ -201,8 +201,11 @@ export interface LifecycleAdapter {
 
 /** The extension's keyboard commands, whose keys the user can change in the browser. */
 export interface CommandAdapter {
-  /** Registers a listener for every command whose key the user pressed, by the command's name. */
-  onCommand(listener: (name: string) => Promise<void> | void): void;
+  /**
+   * Registers a listener for every command whose key the user pressed, by the
+   * command's name, with the active tab of the window it was pressed in.
+   */
+  onCommand(listener: (name: string, tab?: CommandTab) => Promise<void> | void): void;
 }
 
 /** The extension's own pages. */

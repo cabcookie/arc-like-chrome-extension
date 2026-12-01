@@ -1,10 +1,8 @@
-// The command bar's popup in the core (ARC-91, choice 30): its key opens the
-// toolbar button's popup only while the flag "command-bar" is on, and the
-// button's tooltip names the key the user set, as the design's words say:
-// "Command bar (⌘⇧L)" on a Mac, "Command bar (Ctrl+Shift+L)" elsewhere.
+// The command bar's key and the toolbar button in the core (ARC-91, choice
+// 30): the button's tooltip names the key the user set, as the design's words
+// say: "Command bar (⌘⇧L)" on a Mac, "Command bar (Ctrl+Shift+L)" elsewhere.
+// Where the key opens the bar is `open.ts`'s.
 
-import type { ExperimentalFlags } from "../experimental/flags";
-import { COMMAND_BAR_FEATURE } from "../experimental/features";
 import type { CommandBarAdapter } from "./adapter";
 
 /** The command's name in the manifest; Firefox's Manage Extension Shortcuts lists it. */
@@ -37,9 +35,4 @@ export function nameKeyInTooltip(adapter: CommandBarAdapter): void {
     });
   adapter.onShortcutChange(run);
   run();
-}
-
-/** Opens the popup for the command bar's key, only while the command bar is on. */
-export async function openCommandBar(adapter: CommandBarAdapter, flags: ExperimentalFlags): Promise<void> {
-  if (flags.isOn(COMMAND_BAR_FEATURE)) await adapter.openPopup();
 }
