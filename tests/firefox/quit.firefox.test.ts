@@ -88,3 +88,19 @@ it("quits cleanly on Ctrl+Q", async () => {
 
   expect(() => checkCleanExit(result)).not.toThrow();
 });
+
+it("reports a Firefox that hangs on quit instead of waiting for it", async () => {
+  const running = await startFirefox();
+  firefox = running;
+  // A shutdown blocker that never lets go, as a hang on quit does.
+  await running.runPrivileged(`(() => {
+    const { AsyncShutdown } = ChromeUtils.importESModule("resource://gre/modules/AsyncShutdown.sys.mjs");
+    AsyncShutdown.profileBeforeChange.addBlocker("ARC-90: a test's hang", () => new Promise(() => {}));
+    return true;
+  })()`);
+
+  const result = await running.quit({ timeoutMs: 5_000 });
+
+  expect(result.hungFor).toBe(5_000);
+  expect(() => checkCleanExit(result)).toThrow(/did not exit within 5 s/);
+});

@@ -9,7 +9,7 @@ import { join, resolve } from "node:path";
 import { BiDi } from "./bidi";
 import { openKeyboard, pressKey } from "./keys";
 import { EXTENSION_ID, EXTENSION_UUID, profilePreferences, withTestId } from "./profile";
-import { crashReports, type QuitResult } from "./quit";
+import { crashReports, waitForExit, type QuitResult } from "./quit";
 import { checkRestarted } from "./restart";
 
 /** The Firefox to test with: $FIREFOX, else the one factory/CONFIG.md names. */
@@ -193,9 +193,12 @@ export interface Firefox {
    * Quits Firefox as the user does, with Services.startup.quit, or with the
    * quit shortcut (Ctrl+Q) when `shortcut` is set. Resolves once the process
    * has exited, with its exit code, the signal that ended it, and the crash
-   * reports left in the profile. close() still removes the profile.
+   * reports left in the profile. A Firefox that has not exited within
+   * `timeoutMs` (30 s unless given) hangs: the harness stops it with SIGABRT,
+   * so the crash reporter records where it hung, and reports `hungFor`.
+   * close() still removes the profile.
    */
-  quit(options?: { shortcut?: boolean }): Promise<QuitResult>;
+  quit(options?: { shortcut?: boolean; timeoutMs?: number }): Promise<QuitResult>;
   /** Ends the session, stops Firefox and removes the profile. */
   close(): Promise<void>;
 }
@@ -423,7 +426,7 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
       await sendToCore({ type: "getState" });
       checkRestarted(before, await (await messenger).evaluate<number>(BACKGROUND_START));
     },
-    async quit({ shortcut = false } = {}) {
+    async quit({ shortcut = false, timeoutMs = 30_000 } = {}) {
       if (shortcut) {
         // Firefox would ask before it quits with several tabs open.
         await privileged(`(Services.prefs.setBoolPref("browser.warnOnQuitShortcut", false), true)`);
@@ -432,7 +435,8 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
       } else {
         await privileged(`(setTimeout(() => Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit)), true)`);
       }
-      return { ...(await exited), crashReports: crashReports(profile) };
+      const exit = await waitForExit(exited, timeoutMs, () => child.kill("SIGABRT"));
+      return { ...exit, crashReports: crashReports(profile) };
     },
     close,
   };
