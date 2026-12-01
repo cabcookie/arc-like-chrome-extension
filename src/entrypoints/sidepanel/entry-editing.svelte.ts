@@ -6,8 +6,10 @@
 // shows it.
 
 import type { EditEntryRequest } from "../../core/sidebar/messages";
+import type { PinSplitPairRequest } from "../../core/split-pair/pinned-messages";
 import type { PinnedEntry } from "../../core/pinned/tree";
 import type { MenuItem } from "./menu-item";
+import { pinSplitPair } from "./tab-menu.svelte";
 
 export class EntryEditing {
   /** The open menu: where it is, and the pinned tab it acts on. */
@@ -17,7 +19,11 @@ export class EntryEditing {
   /** The pinned tab whose Edit pinned tab card is shown. */
   card: PinnedEntry | undefined = $state.raw();
 
-  constructor(private readonly send: (request: EditEntryRequest) => void) {}
+  constructor(
+    private readonly send: (request: EditEntryRequest | PinSplitPairRequest) => void,
+    /** Whether a window of a split pair shows the tab (ARC-96). */
+    private readonly inPair: (tabId: number) => boolean,
+  ) {}
 
   /** A right-click, the menu key or Shift+F10 on a pinned tab (choice 21). */
   openMenu(entry: PinnedEntry, x: number, y: number): void {
@@ -32,10 +38,13 @@ export class EntryEditing {
   items(): MenuItem[] {
     const entry = this.menu?.entry;
     if (!entry) return [];
-    return [
+    const items: MenuItem[] = [
       { label: "Rename", hint: "F2", run: () => this.startRename(entry) },
       { label: "Edit pinned tab…", run: () => (this.card = entry) },
     ];
+    // Pin split pair follows, on a tab that a window of a pair shows (choice 42).
+    if (entry.tabId !== undefined && this.inPair(entry.tabId)) items.push(pinSplitPair(entry.tabId, this.send));
+    return items;
   }
 
   /** A double-click, F2 or Rename: the field shows the bookmark's name, also for a drifted tab. */

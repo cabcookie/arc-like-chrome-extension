@@ -116,14 +116,20 @@
     (request) => void send(request),
   );
 
+  /** Whether a window of a split pair shows the tab: its menu then offers Pin split pair (ARC-96, choice 42). */
+  function inPair(tabId: number): boolean {
+    const pairWindows = current?.pairWindows ?? [];
+    return current?.activeTabs.some((tab) => tab.tabId === tabId && pairWindows.includes(tab.windowId)) ?? false;
+  }
+
   // A pinned tab's menu, its name in place, and the Edit pinned tab card (ARC-72).
-  const entries = new EntryEditing((request) => void send(request));
+  const entries = new EntryEditing((request) => void send(request), (tabId) => inPair(tabId));
 
   // A pinned split pair's menu, its name in place, and the Edit split pair card (ARC-96).
   const pairs = new PairEditing((request) => void send(request));
 
   // A temporary tab's menu: Pin tab (ARC-73).
-  const tabMenu = new TabMenu((request) => void send(request));
+  const tabMenu = new TabMenu((request) => void send(request), (tabId) => inPair(tabId));
 
   // The keyboard in the pinned tabs: the focused row, ↑ ↓ → ←, and moves with ⌥.
   let tree: HTMLElement | undefined = $state();
