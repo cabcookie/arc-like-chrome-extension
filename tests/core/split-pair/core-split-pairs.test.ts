@@ -45,6 +45,14 @@ describe("the split pair's click watch", () => {
 
     expect(adapter.browser.splitPairs.watching).toBe(true);
   });
+
+  it("starts the core even when the browser refuses the click watch", async () => {
+    const adapter = new FakeAdapter();
+    adapter.browser.storage.set("experimental", { version: 1, on: true });
+    adapter.browser.splitPairs.watchClicks = () => Promise.reject(new Error("refused"));
+
+    await expect(startCore(adapter)).resolves.toBeDefined();
+  });
 });
 
 describe("Option+click on a link", () => {
