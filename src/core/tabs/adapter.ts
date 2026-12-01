@@ -44,6 +44,11 @@ export interface TabListAdapter {
   activate(tabId: number): Promise<void>;
   /** Focuses the window and brings it to the front. */
   focusWindow(windowId: number): Promise<void>;
+  /**
+   * The tab the user is looking at: the active tab of the last focused
+   * browser window, or undefined when that window is private or there is none.
+   */
+  current(): Promise<OpenTab | undefined>;
   /** Loads the tab's page again. */
   reload(tabId: number): Promise<void>;
   /** Registers a listener for every new tab. */
