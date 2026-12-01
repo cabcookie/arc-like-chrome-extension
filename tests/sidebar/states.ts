@@ -72,6 +72,7 @@ export function spaceInUse(): SidebarState {
       { windowId: 1, tabId: 12, url: "https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons" },
       { windowId: 2, tabId: 22, url: "https://notes.example/" },
     ],
+    pairWindows: [],
   };
 }
 
@@ -84,6 +85,7 @@ export function freshInstall(): SidebarState {
     collapsed: [],
     temporary: [],
     activeTabs: [{ windowId: 1, tabId: 1, url: "about:newtab" }],
+    pairWindows: [],
   };
 }
 

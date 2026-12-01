@@ -15,6 +15,7 @@ export const SPLIT_PAIRS_FEATURE = "split-pairs";
 
 export class SplitPairs {
   private pairs: Pair[] = [];
+  private readonly listeners: (() => void)[] = [];
 
   constructor(
     private readonly adapter: SplitPairAdapter,
@@ -23,7 +24,9 @@ export class SplitPairs {
     private readonly session: StorageAdapter,
   ) {
     adapter.onWindowRemoved((windowId) => {
+      const before = this.pairs.length;
       this.pairs = this.pairs.filter((pair) => pair.left !== windowId && pair.right !== windowId);
+      if (this.pairs.length !== before) this.changed();
     });
   }
 
@@ -76,6 +79,16 @@ export class SplitPairs {
     return pair && { ...pair };
   }
 
+  /** The windows of every split pair, for the sidebar's menus (ARC-96). */
+  windows(): number[] {
+    return this.pairs.flatMap(({ left, right }) => [left, right]);
+  }
+
+  /** Calls the listener whenever a pair forms or ends. */
+  onChange(listener: () => void): void {
+    this.listeners.push(listener);
+  }
+
   /** Keeps two windows as a pair, in place of every pair either was in (ARC-93). */
   async remember(pair: Pair): Promise<void> {
     const ids = [pair.left, pair.right];
@@ -90,7 +103,12 @@ export class SplitPairs {
   }
 
   private save(): Promise<void> {
+    this.changed();
     return writePairs(this.session, this.pairs);
+  }
+
+  private changed(): void {
+    for (const listener of this.listeners) listener();
   }
 
   /** The container of the clicked tab's Space, or of the active Space when the tab is in none. */
