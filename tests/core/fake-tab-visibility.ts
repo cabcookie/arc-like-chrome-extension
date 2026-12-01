@@ -9,6 +9,8 @@ export class FakeTabVisibility {
   hidden = new Set<number>();
   /** The tabs that play sound. */
   audible = new Set<number>();
+  /** The tabs the user pinned with Firefox's own pinning. */
+  nativePinned = new Set<number>();
   private readonly lastUsed = new Map<number, number>();
   private clock = 0;
 
@@ -61,6 +63,7 @@ export class FakeTabVisibilityAdapter implements TabVisibilityAdapter {
       lastAccessed: tabVisibility.lastAccessed(tab.id),
       active: tab.active,
       audible: tabVisibility.audible.has(tab.id),
+      pinned: tabVisibility.nativePinned.has(tab.id),
     }));
   }
 

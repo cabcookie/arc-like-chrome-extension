@@ -89,6 +89,16 @@ describe("the clean-up of temporary tabs", () => {
     expect(open(playing)).toBe(true);
   });
 
+  it("never closes a tab the user pinned with Firefox's own pinning", async () => {
+    const { core, work, tab, open, browser } = await cleanUpCore();
+    const nativePinned = tab(work.containerId, 30 * DAY);
+    browser.tabVisibility.nativePinned.add(nativePinned);
+
+    await core.cleanUp.run();
+
+    expect(open(nativePinned)).toBe(true);
+  });
+
   it("never closes a tab outside every Space", async () => {
     const { adapter, core, tab, open } = await cleanUpCore();
     // Adoption would move a page that opens outside every Space into the active one.
