@@ -218,7 +218,7 @@ One permission would help, and is the owner's call: `sessions`. Its `sessions.se
 
 ## Choices this proposal makes
 
-These are the points where the proposal picks one option among several. The owner decided the first twelve on 2026-11-30: 1 to 6 in ARC-24 and ARC-25, 7 to 12 in ARC-35. The owner decided choices 13 to 19 on 2026-11-30 in ARC-55, choice 23 in ARC-67, and choices 20 to 22 and 24 to 27 in ARC-70. Choices 28 to 39 are new (ARC-78), and so are choices 40 to 50 (ARC-86), each with the option this proposal recommends and its alternative; they wait for the owner.
+These are the points where the proposal picks one option among several. The owner decided the first twelve on 2026-11-30: 1 to 6 in ARC-24 and ARC-25, 7 to 12 in ARC-35. The owner decided choices 13 to 19 on 2026-11-30 in ARC-55, choice 23 in ARC-67, and choices 20 to 22 and 24 to 27 in ARC-70. The owner decided choices 28 to 39 on 2026-12-01 in ARC-82, and choices 40 to 50 on 2026-12-01 in ARC-88, each as recommended.
 
 1. **"Pinned tabs" in the sidebar,** the word Arc users know, while code and tickets keep "pinned entry". Decided by Carsten, 2026-11-30 (ARC-24).
 2. **Deleting a Space deletes its bookmark folder too,** with every pinned tab in it, after a confirmation that says in red how many pinned tabs are deleted. Decided by Carsten, 2026-11-30 (ARC-25, option B), instead of keeping the folder.
