@@ -10,4 +10,7 @@ export interface ExperimentalFeature {
   description: string;
 }
 
-export const EXPERIMENTAL_FEATURES: readonly ExperimentalFeature[] = [];
+export const EXPERIMENTAL_FEATURES: readonly ExperimentalFeature[] = [
+  // Requirement 5, step 1 (ARC-85).
+  { id: "split-pairs", description: "⌥-click opens a link next to the page, in a second window of the Space." },
+];
