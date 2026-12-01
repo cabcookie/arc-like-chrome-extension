@@ -8,6 +8,7 @@ import { FirefoxCopyUrl } from "./copy-url";
 import { firefox } from "./firefox";
 import { FirefoxImages } from "./images";
 import { FirefoxLifecycle } from "./lifecycle";
+import { OPTIONS_PORT } from "./options";
 import { FirefoxPages } from "./pages";
 import { FirefoxSearch } from "./search";
 import { SIDEBAR_PORT, sidebarPort } from "./sidebar";
@@ -44,6 +45,12 @@ export class FirefoxAdapter implements BrowserAdapter {
   onSidebarConnect(listener: (port: SidebarPort) => void): void {
     firefox.runtime.onConnect.addListener((port) => {
       if (port.name === SIDEBAR_PORT) listener(sidebarPort(port));
+    });
+  }
+
+  onOptionsConnect(listener: (port: SidebarPort) => void): void {
+    firefox.runtime.onConnect.addListener((port) => {
+      if (port.name === OPTIONS_PORT) listener(sidebarPort(port));
     });
   }
 }

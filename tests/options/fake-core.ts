@@ -16,6 +16,8 @@ export interface FakeCoreState {
   period?: string;
   experimental?: boolean;
   features?: { id: string; name: string; description: string }[];
+  /** Whether any Space's list of visited pages holds a page (ARC-97). */
+  held?: boolean;
 }
 
 /** A fake core: it records every message and answers the options page's requests from its state. */
@@ -24,6 +26,7 @@ export function fakeCore(state: FakeCoreState = {}) {
     period: state.period ?? "7d",
     experimental: state.experimental ?? false,
     features: state.features ?? [],
+    held: state.held ?? false,
   };
   const sent: unknown[] = [];
   const send = (message: unknown): Promise<unknown> => {
@@ -40,13 +43,23 @@ export function fakeCore(state: FakeCoreState = {}) {
       case "setExperimental":
         current.experimental = m.on!;
         return Promise.resolve(undefined);
+      case "visitedPagesHeld":
+        return Promise.resolve({ held: current.held });
+      case "forgetVisitedPages":
+        current.held = false;
+        return Promise.resolve(undefined);
       case "experimentalFeatures":
         return Promise.resolve(current.features.map((feature) => ({ ...feature })));
       default:
         return Promise.resolve(undefined);
     }
   };
-  return { send, sent, current };
+  const listeners: ((report: unknown) => void)[] = [];
+  /** Registers the page's listener for the core's reports, as onCoreReport does. */
+  const onReport = (listener: (report: unknown) => void) => void listeners.push(listener);
+  /** The core sends a report to the open option pages. */
+  const report = (message: unknown) => listeners.forEach((listener) => listener(message));
+  return { send, sent, current, onReport, report };
 }
 
 /** The element's text with its white space folded, as a user reads it. */
