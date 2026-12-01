@@ -26,9 +26,9 @@ const PREFERENCES: Record<string, unknown> = {
   "services.settings.server": "http://127.0.0.1:1",
 };
 
-/** The profile's user.js: one user_pref line per preference. */
-export function profilePreferences(): string {
-  return Object.entries(PREFERENCES)
+/** The profile's user.js: one user_pref line per preference, a test's own `extra` ones last. */
+export function profilePreferences(extra: Record<string, unknown> = {}): string {
+  return Object.entries({ ...PREFERENCES, ...extra })
     .map(([name, value]) => `user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});`)
     .join("\n")
     .concat("\n");

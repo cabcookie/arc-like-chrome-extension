@@ -153,6 +153,8 @@ export interface Firefox {
   readonly profile: string;
   /** Whether the Firefox process is still running. */
   readonly running: boolean;
+  /** What Firefox has written to its error output so far, such as the errors of its own scripts; it stays readable after quit(). */
+  readonly log: string;
   /** Opens the extension's sidebar page in a new tab. */
   openSidebarPage(): Promise<Page>;
   /** Opens a URL in a new tab: http(s), data: or about:blank. */
@@ -210,6 +212,17 @@ export interface Firefox {
    */
   suspendBackground(): Promise<void>;
   /**
+   * Closes the extension page the harness opened for sendToCore(), and
+   * resolves once Firefox itself has suspended the idle background script,
+   * as it does after `extensions.background.idle.timeout`. Start Firefox with
+   * that preference set low, and close the extension pages the test opened:
+   * an open sidebar page keeps the background script awake. Fails when the
+   * background script still runs after `timeoutMs` (10 s unless given).
+   */
+  waitForSuspend(options?: { timeoutMs?: number }): Promise<void>;
+  /** The state Firefox gives the extension's background script: "starting", "running", "suspending" or "stopped". */
+  backgroundState(): Promise<string>;
+  /**
    * Quits Firefox as the user does, with Services.startup.quit, or with the
    * quit shortcut (Ctrl+Q) when `shortcut` is set. Resolves once the process
    * has exited, with its exit code, the signal that ended it, and the crash
@@ -255,6 +268,8 @@ function listeningUrl(process: ChildProcess): Promise<string> {
 export interface StartOptions {
   /** The build to install: `wxt build`'s Firefox output unless given. */
   build?: string;
+  /** Preferences the profile starts with, besides the harness's own, such as a short background idle timeout. */
+  preferences?: Record<string, unknown>;
   /**
    * What WebDriver does with a prompt nobody answers. Unless given, it
    * accepts a page's leave-page (beforeunload) prompt on its own, as WebDriver
@@ -266,7 +281,7 @@ export interface StartOptions {
 
 export async function startFirefox(options: StartOptions = {}): Promise<Firefox> {
   const profile = mkdtempSync(join(tmpdir(), "arc-profile-"));
-  writeFileSync(join(profile, "user.js"), profilePreferences());
+  writeFileSync(join(profile, "user.js"), profilePreferences(options.preferences));
   const extension = prepareExtension(options.build ?? BUILD);
 
   const child = spawn(
@@ -291,6 +306,8 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
   );
   let running = true;
   void exited.then(() => (running = false));
+  let log = "";
+  child.stderr?.on("data", (chunk: Buffer) => (log += chunk.toString()));
 
   const close = async () => {
     bidi?.close();
@@ -357,6 +374,9 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     profile,
     get running() {
       return running;
+    },
+    get log() {
+      return log;
     },
     openSidebarPage: () => openPage(extensionUrl("sidepanel.html")),
     openTab: openPage,
@@ -456,6 +476,21 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
       await sendToCore({ type: "getState" });
       checkRestarted(before, await (await messenger).evaluate<number>(BACKGROUND_START));
     },
+    async waitForSuspend({ timeoutMs = 10_000 } = {}) {
+      const page = await messenger;
+      messenger = undefined;
+      await page?.close();
+      const until = Date.now() + timeoutMs;
+      while ((await api.backgroundState()) !== "stopped") {
+        if (Date.now() > until) throw new Error(`The background script was not suspended within ${timeoutMs / 1000} s`);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    },
+    backgroundState: () =>
+      privileged<string>(`(() => {
+        const { ExtensionParent } = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs");
+        return ExtensionParent.GlobalManager.getExtension(${JSON.stringify(EXTENSION_ID)}).backgroundState;
+      })()`),
     async quit({ shortcut = false, timeoutMs = 30_000 } = {}) {
       if (shortcut) {
         // Firefox would ask before it quits with several tabs open.
