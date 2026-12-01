@@ -9,6 +9,7 @@ import { join, resolve } from "node:path";
 import { BiDi } from "./bidi";
 import { openKeyboard, pressKey } from "./keys";
 import { EXTENSION_ID, EXTENSION_UUID, profilePreferences, withTestId } from "./profile";
+import { crashReports, type QuitResult } from "./quit";
 import { checkRestarted } from "./restart";
 
 /** The Firefox to test with: $FIREFOX, else the one factory/CONFIG.md names. */
@@ -188,6 +189,13 @@ export interface Firefox {
    * start again.
    */
   suspendBackground(): Promise<void>;
+  /**
+   * Quits Firefox as the user does, with Services.startup.quit, or with the
+   * quit shortcut (Ctrl+Q) when `shortcut` is set. Resolves once the process
+   * has exited, with its exit code, the signal that ended it, and the crash
+   * reports left in the profile. close() still removes the profile.
+   */
+  quit(options?: { shortcut?: boolean }): Promise<QuitResult>;
   /** Ends the session, stops Firefox and removes the profile. */
   close(): Promise<void>;
 }
@@ -237,11 +245,20 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     {
       stdio: ["ignore", "ignore", "pipe"],
       // Recent Firefox releases refuse WebDriver navigation to moz-extension://
-      // pages without system access; the harness needs it to open them.
-      env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" },
+      // pages without system access; the harness needs it to open them. The
+      // crash reporter writes a report into the profile on a crash, which
+      // quit() reports, and sends none.
+      env: {
+        ...process.env,
+        MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1",
+        MOZ_CRASHREPORTER: "1",
+        MOZ_CRASHREPORTER_NO_REPORT: "1",
+      },
     },
   );
-  const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
+  const exited = new Promise<{ code: number | null; signal: string | null }>((resolve) =>
+    child.once("exit", (code, signal) => resolve({ code, signal })),
+  );
   let running = true;
   void exited.then(() => (running = false));
 
@@ -405,6 +422,17 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
       })()`);
       await sendToCore({ type: "getState" });
       checkRestarted(before, await (await messenger).evaluate<number>(BACKGROUND_START));
+    },
+    async quit({ shortcut = false } = {}) {
+      if (shortcut) {
+        // Firefox would ask before it quits with several tabs open.
+        await privileged(`(Services.prefs.setBoolPref("browser.warnOnQuitShortcut", false), true)`);
+        // Firefox quits before the key's call answers.
+        void api.pressKey("Ctrl+Q").catch(() => undefined);
+      } else {
+        await privileged(`(setTimeout(() => Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit)), true)`);
+      }
+      return { ...(await exited), crashReports: crashReports(profile) };
     },
     close,
   };
