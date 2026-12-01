@@ -29,6 +29,9 @@
         margin: 0.25em 0 1.25em calc(13px + 0.5em);
         max-width: 40em;
       }
+      .setting .note {
+        margin-left: 0;
+      }
     </style>
   </head>
   <body>
@@ -56,6 +59,14 @@
         A temporary tab you have not looked at for that long closes on its own; the time runs on
         while Firefox is closed. Pinned tabs, the tab you are looking at and tabs playing sound stay
         open. Firefox lists closed tabs in History, under Recently Closed Tabs.
+      </p>
+    </div>
+    <!-- ARC-92, frame 32, choice 35: shown only while the flag command-bar is on. -->
+    <div class="setting" data-flag="command-bar" hidden>
+      <button type="button" data-forget-visited>Forget visited pages</button>
+      <p class="note" data-forget-visited-note>
+        The command bar keeps the pages you visit in each Space, on this device only, to find them
+        again. This forgets them in every Space. Firefox's own history stays as it is.
       </p>
     </div>
     <!-- The setup page (ARC-41), in a tab of its own: about:addons shows this page inside its own. -->

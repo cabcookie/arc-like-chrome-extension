@@ -11,8 +11,8 @@ beforeEach(loadOptionsPage);
 const button = () => document.querySelector<HTMLButtonElement>("button[data-forget-visited]")!;
 
 describe("Forget visited pages on the options page", () => {
-  it("is a button with the design doc's name and grey line", async () => {
-    await showForgetVisitedPages(document, fakeCore().send);
+  it("is a button with the design doc's name and grey line", () => {
+    showForgetVisitedPages(document, fakeCore().send);
 
     expect(text(button())).toBe("Forget visited pages");
     expect(button().type).toBe("button");
@@ -28,7 +28,7 @@ describe("Forget visited pages on the options page", () => {
       confirmed = true;
       return true;
     };
-    await showForgetVisitedPages(document, core.send);
+    showForgetVisitedPages(document, core.send);
 
     button().click();
     await settle();
