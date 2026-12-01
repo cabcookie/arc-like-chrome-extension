@@ -245,3 +245,53 @@ describe("a file that is refused", () => {
     expect(adapter.send({ type: "importSettings" })).toBeUndefined();
   });
 });
+
+// ARC-118: after a reinstall, the first start (ARC-115) has already made a
+// Space of each folder in "Spaces", with a new, empty container.
+describe("importing after a first start found the folders", () => {
+  it("matches a Space here by its folder's name in \"Spaces\" when the file's folder id is gone, and makes no second folder", async () => {
+    let home = "";
+    const { adapter, browser, core, rootId } = await startedAfterRemoval((browser, rootId) => {
+      home = browser.add(rootId, "Home");
+      browser.add(home, "News", "https://news.example/");
+    });
+
+    await importing(adapter, settingsFile([{ id: "s-home", name: "Home", color: "green", containerId: "firefox-container-gone", folderId: "gone" }]));
+
+    expect(core.spaces.list()).toEqual([expect.objectContaining({ name: "Home", color: "green", folderId: home })]);
+    expect(browser.children(rootId).filter((node) => node.title === "Home")).toHaveLength(1);
+  });
+
+  it("gives the matched Space the file's container and deletes its own when no tab is open in its own", async () => {
+    let work = "";
+    const old = "firefox-container-old";
+    const { adapter, browser, core } = await startedAfterRemoval((browser, rootId) => {
+      work = browser.add(rootId, "Work");
+      browser.containers.set(old, { name: "Work", color: "purple", icon: "circle" });
+    });
+    const found = core.spaces.list()[0]!;
+
+    await importing(adapter, settingsFile([{ id: "s-work", name: "Work", color: "purple", containerId: old, folderId: work }]));
+
+    expect(core.spaces.list()).toEqual([expect.objectContaining({ folderId: work, containerId: old })]);
+    expect(browser.containers.has(found.containerId)).toBe(false);
+    expect(browser.containers.get(old)).toEqual({ name: "Work", color: "purple", icon: "circle" });
+  });
+
+  it("keeps the matched Space's own container, and leaves the file's alone, when a tab is open in its own", async () => {
+    let work = "";
+    const old = "firefox-container-old";
+    const { adapter, browser, core } = await startedAfterRemoval((browser, rootId) => {
+      work = browser.add(rootId, "Work");
+      browser.containers.set(old, { name: "Work", color: "purple", icon: "circle" });
+    });
+    const found = core.spaces.list()[0]!;
+    browser.tabList.add("https://open.example/", found.containerId);
+
+    await importing(adapter, settingsFile([{ id: "s-work", name: "Work", color: "purple", containerId: old, folderId: work }]));
+
+    expect(core.spaces.list()).toEqual([expect.objectContaining({ folderId: work, containerId: found.containerId })]);
+    expect(browser.containers.has(found.containerId)).toBe(true);
+    expect(browser.containers.has(old)).toBe(true);
+  });
+});
