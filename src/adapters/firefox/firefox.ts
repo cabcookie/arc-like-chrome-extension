@@ -90,7 +90,8 @@ export interface Firefox {
     inIncognitoContext: boolean;
   };
   commands: {
-    onCommand: Event<(name: string) => void>;
+    /** Fires with the command's name and the active tab of the window its key was pressed in. */
+    onCommand: Event<(name: string, tab?: FirefoxTab) => void>;
     /** Every command with the key the user set; the shortcut is empty when the user removed it. */
     getAll(): Promise<{ name?: string; shortcut?: string }[]>;
     onChanged: Event<(change: { name: string; newShortcut: string; oldShortcut: string }) => void>;
@@ -101,12 +102,16 @@ export interface Firefox {
     setTitle(details: { title: string }): Promise<void>;
   };
   scripting: {
-    /** Runs a function in a tab's top page, in the extension's isolated world; needs a host permission for the page. */
-    executeScript<Args extends unknown[]>(details: {
-      target: { tabId: number };
-      func: (...args: Args) => void;
-      args?: Args;
-    }): Promise<{ result?: unknown }[]>;
+    /**
+     * Runs a function, or a script from the build, in a tab's top page, in the
+     * extension's isolated world, and resolves with what it returned, once a
+     * promise it returned settled; needs a host permission for the page.
+     */
+    executeScript<Args extends unknown[]>(
+      details:
+        | { target: { tabId: number }; func: (...args: Args) => void; args?: Args }
+        | { target: { tabId: number }; files: string[] },
+    ): Promise<{ result?: unknown }[]>;
     /** Runs scripts from the build in every page that loads and matches, until they are unregistered. */
     registerContentScripts(
       scripts: { id: string; js: string[]; matches: string[]; runAt: "document_start"; persistAcrossSessions: boolean }[],
@@ -147,6 +152,8 @@ export interface Firefox {
     create(details: { url: string; cookieStoreId?: string; active: boolean; windowId?: number }): Promise<FirefoxTab>;
     update(tabId: number, changes: { active: boolean } | { url: string }): Promise<FirefoxTab>;
     get(tabId: number): Promise<FirefoxTab>;
+    /** Sends a message to the extension's scripts in the tab's pages. */
+    sendMessage(tabId: number, message: unknown): Promise<unknown>;
     /** Hides the tabs and resolves with the ids it hid; needs tabHide. */
     hide(tabIds: number[]): Promise<number[]>;
     show(tabIds: number[]): Promise<void>;
