@@ -6,11 +6,23 @@
 
 import type { BrowserAdapter, Tab } from "../adapter";
 import type { ExperimentalFlags } from "../experimental/flags";
-import type { Pinned } from "../pinned/pinned";
+import type { BindingAccess, Pinned } from "../pinned/pinned";
+import { findBelow, type PinnedEntry, type PinnedFolder } from "../pinned/tree";
 import type { Space } from "../spaces/stored";
 import type { Spaces } from "../spaces/spaces";
 import { pairFolderTitle } from "./pinned-pair";
 import { SPLIT_PAIRS_FEATURE, type SplitPairs } from "./split-pairs";
+import { halves, type ScreenArea } from "./tiling";
+
+/** The left and right entries of the pinned pair with this id in the Space's folder. */
+function pairIn(tree: PinnedFolder, pairId: string): [PinnedEntry, PinnedEntry] {
+  const folder = findBelow(tree, pairId);
+  const [left, right] = folder?.kind === "folder" && folder.pair ? folder.children : [];
+  if (left?.kind !== "entry" || right?.kind !== "entry") {
+    throw new Error(`${pairId} is no pinned split pair of the active Space`);
+  }
+  return [left, right];
+}
 
 /** A page's title for the pair's name and its bookmark: the tab's title, else its address. */
 const titleOf = (tab: Tab & { url: string }): string => tab.title ?? tab.url;
@@ -43,6 +55,52 @@ export class PinnedPairs {
       }
       return { pairId };
     });
+  }
+
+  /**
+   * Shows a pinned pair's two pages side by side on the screen whose
+   * available area is given, the left page on the left half: an open tab's
+   * window comes to the front with the tab, a closed page opens in a new
+   * window in the Space's container, bound to its entry, and when both tabs
+   * sit in one window the right page's tab moves into a new window. The two
+   * windows are a split pair from then on. No window bounds are kept.
+   */
+  open(pairId: string, area: ScreenArea): Promise<void> {
+    const space = this.activeSpace();
+    return this.pinned.withBindings(async (access) => {
+      const [left, right] = pairIn(await access.tree(), pairId);
+      const bounds = halves(area);
+      const leftWindow = await this.show(left, space, bounds.left, access);
+      const rightWindow = await this.show(right, space, bounds.right, access, leftWindow);
+      await this.windows.remember({ left: leftWindow, right: rightWindow });
+    });
+  }
+
+  /**
+   * Shows the entry's page in a window at the bounds, and returns the
+   * window's id; a tab in the window `beside` moves into a new one.
+   */
+  private async show(
+    entry: PinnedEntry,
+    space: Space,
+    bounds: ScreenArea,
+    access: BindingAccess,
+    beside?: number,
+  ): Promise<number> {
+    const { tabs, splitPairs } = this.adapter;
+    const tab = entry.tabId === undefined ? undefined : await tabs.get(entry.tabId);
+    if (tab && tab.windowId === beside) return splitPairs.moveToNewWindow(tab.id, bounds);
+    if (tab) {
+      await tabs.focus(tab);
+      // Placing never stops the pair from opening: Wayland lets no window be placed.
+      await splitPairs.place(tab.windowId, bounds).catch(() => undefined);
+      return tab.windowId;
+    }
+    const windowId = await splitPairs.openWindow(entry.url, space.containerId, bounds);
+    const openedId = await splitPairs.activeTab(windowId);
+    const opened = openedId === undefined ? undefined : await tabs.get(openedId);
+    if (opened) await access.bind(entry, opened, { reported: false });
+    return windowId;
   }
 
   /** The tabs the two windows of the tab's pair show, left first. */

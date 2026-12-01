@@ -22,7 +22,7 @@ import {
 import { Favicons } from "./pinned/favicons";
 import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
-import { isPinSplitPairRequest } from "./split-pair/pinned-messages";
+import { isOpenSplitPairRequest, isPinSplitPairRequest } from "./split-pair/pinned-messages";
 import { PinnedPairs } from "./split-pair/pinned-pairs";
 import { SPLIT_PAIRS_FEATURE, SplitPairs } from "./split-pair/split-pairs";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
@@ -178,6 +178,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
       return ready.then(async () => ({ entryId: await pinned.undoUnpin(message.entryId) }));
     }
     if (isPinSplitPairRequest(message)) return ready.then(() => pinnedPairs.pin(message.tabId));
+    if (isOpenSplitPairRequest(message)) return ready.then(() => pinnedPairs.open(message.pairId, message.area));
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
     if (isSearchSpaceRequest(message)) {
