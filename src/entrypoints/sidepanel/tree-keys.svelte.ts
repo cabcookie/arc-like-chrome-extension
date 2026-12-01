@@ -7,6 +7,7 @@
 
 import { findBelow, type PinnedFolder } from "../../core/pinned/tree";
 import type { SidebarRequest } from "../../core/sidebar/channel";
+import { takesNodes } from "./drop";
 import { keyboardMove, visibleRows, type MoveKey } from "./keyboard-move";
 
 const MOVE_KEYS: Record<string, MoveKey> = { ArrowUp: "up", ArrowDown: "down", ArrowRight: "into", ArrowLeft: "out" };
@@ -81,7 +82,7 @@ export class TreeKeys {
       case "ArrowRight":
       case "ArrowLeft": {
         const open = event.key === "ArrowRight";
-        if (findBelow(tree, id)?.kind !== "folder" || this.collapsed().has(id) !== open) return;
+        if (!takesNodes(findBelow(tree, id)) || this.collapsed().has(id) !== open) return;
         event.preventDefault();
         this.send({ type: "setFolderOpen", folderId: id, open });
         return;
