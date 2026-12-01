@@ -12,3 +12,13 @@ describe("the registry of experimental features", () => {
     }
   });
 });
+
+// ARC-85: split pairs ship behind their flag.
+describe("the split-pairs feature", () => {
+  it("is in the registry with its one line", () => {
+    expect(EXPERIMENTAL_FEATURES).toContainEqual({
+      id: "split-pairs",
+      description: "⌥-click opens a link next to the page, in a second window of the Space.",
+    });
+  });
+});
