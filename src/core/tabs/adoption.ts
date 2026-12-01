@@ -43,30 +43,45 @@ export class Adoption {
   private readonly swapping = new Map<number, { left: boolean }>();
 
   /**
-   * Registers the tab listeners at once. Only tabs that open after start()
-   * are adopted; tabs open before it stay where they are.
+   * Tab events that came before start() had read the settings, in order: the
+   * event that wakes a suspended background script is one of them (ARC-108).
+   * Undefined once started.
+   */
+  private early: (() => void)[] | undefined = [];
+  /** Tabs closed before start(), which are never reopened. */
+  private readonly closedEarly = new Set<number>();
+
+  /**
+   * Registers the tab listeners at once. A tab whose opening the core hears
+   * of is adopted, also when the event came before start(); tabs already open
+   * when the background script started stay where they are.
    */
   constructor(
     private readonly adapter: BrowserAdapter,
     private readonly spaces: Spaces,
   ) {
     const { tabList } = adapter;
-    tabList.onCreated((tab) => {
-      if (this.settings) this.opened(tab);
+    tabList.onCreated((tab) => this.afterStart(() => this.opened(tab)));
+    tabList.onUpdated((tab) => this.afterStart(() => this.updated(tab)));
+    tabList.onRemoved((tabId) => {
+      this.waiting.delete(tabId);
+      if (this.early) this.closedEarly.add(tabId);
     });
-    tabList.onUpdated((tab) => {
-      const swap = this.swapping.get(tab.id);
-      if (swap && !isNewTabPage(tab.url) && !isBlank(tab.url)) swap.left = true;
-      if (!this.waiting.has(tab.id) || isBlank(tab.url)) return;
-      this.waiting.delete(tab.id);
-      void this.adopt(tab);
-    });
-    tabList.onRemoved((tabId) => this.waiting.delete(tabId));
   }
 
-  /** Reads the setting. Call once, after the Spaces have started. */
+  /** Reads the setting, then handles the tab events that came before. Call once, after the Spaces have started. */
   async start(): Promise<void> {
     this.settings = await readSettings(this.adapter.storage);
+    const early = this.early ?? [];
+    this.early = undefined;
+    for (const handle of early) handle();
+    this.closedEarly.clear();
+  }
+
+  /** Handles a tab event now once started, or at the end of start(). */
+  private afterStart(handle: () => void): void {
+    if (this.early) this.early.push(handle);
+    else handle();
   }
 
   /** Whether adoption is on. */
@@ -82,9 +97,17 @@ export class Adoption {
   }
 
   private opened(tab: OpenTab): void {
-    if (tab.containerId !== undefined) return;
+    if (tab.containerId !== undefined || this.closedEarly.has(tab.id)) return;
     if (isBlank(tab.url)) this.waiting.add(tab.id);
     else void this.adopt(tab);
+  }
+
+  private updated(tab: OpenTab): void {
+    const swap = this.swapping.get(tab.id);
+    if (swap && !isNewTabPage(tab.url) && !isBlank(tab.url)) swap.left = true;
+    if (!this.waiting.has(tab.id) || isBlank(tab.url)) return;
+    this.waiting.delete(tab.id);
+    void this.adopt(tab);
   }
 
   /**
