@@ -22,7 +22,7 @@ import {
 import { Favicons } from "./pinned/favicons";
 import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
-import { SplitPairs } from "./split-pair/split-pairs";
+import { SPLIT_PAIRS_FEATURE, SplitPairs } from "./split-pair/split-pairs";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
 import { FolderState } from "./sidebar/folders";
@@ -89,7 +89,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     recording: () => experimental.isOn(COMMAND_BAR_FEATURE),
   });
   const commandBar = { spaces, pinned, temporaryTabs, visited, search: adapter.search };
-  const parts = { spaces, pinned, temporaryTabs, folders, favicons };
+  const pairsShown = () => experimental.isOn(SPLIT_PAIRS_FEATURE);
+  const parts = { spaces, pinned, temporaryTabs, folders, favicons, pairsShown };
   const ready = spaces
     .start()
     .then(() => spaces.ensureOne())
@@ -146,6 +147,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   pinned.onReport(report);
   experimental.onChange((on) => {
     report({ type: "experimentalChanged", on });
+    // The pinned split pairs show as pairs, or as ordinary folders.
+    broadcast.changed();
     void splitPairs.watch();
   });
   adapter.splitPairs.onLinkClick((click) => ready.then(() => splitPairs.open(click)));
