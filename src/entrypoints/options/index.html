@@ -20,6 +20,10 @@
       input {
         margin: 0;
       }
+      .setting label {
+        display: block;
+        margin-bottom: 0.25em;
+      }
       .note {
         color: GrayText;
         margin: 0.25em 0 1.25em calc(13px + 0.5em);
@@ -38,6 +42,22 @@
       moves to the active Space at once. With it off, it stays outside every Space, and the
       sidebar does not list it.
     </p>
+    <!-- ARC-92, frame 32, choices 36 and 37: shown only while the flag
+         temporary-tab-clean-up is on; the core holds the period. -->
+    <div class="setting" data-flag="temporary-tab-clean-up" hidden>
+      <label for="clean-up">Close unused temporary tabs</label>
+      <select id="clean-up" data-clean-up disabled>
+        <option value="12h">After 12 hours</option>
+        <option value="24h">After 24 hours</option>
+        <option value="7d" selected>After 7 days</option>
+        <option value="off">Never</option>
+      </select>
+      <p class="note" data-clean-up-note>
+        A temporary tab you have not looked at for that long closes on its own; the time runs on
+        while Firefox is closed. Pinned tabs, the tab you are looking at and tabs playing sound stay
+        open. Firefox lists closed tabs in History, under Recently Closed Tabs.
+      </p>
+    </div>
     <!-- The setup page (ARC-41), in a tab of its own: about:addons shows this page inside its own. -->
     <p><a href="setup.html" target="_blank">Open the setup guide</a></p>
     <script type="module" src="./main.ts"></script>
