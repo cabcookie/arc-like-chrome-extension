@@ -38,7 +38,9 @@ describe("the adoption setting on the options page", () => {
     expect(text("[data-adoption-note]")).toBe(
       "Firefox opens links from other apps, and ⌘T, outside every Space. With this on, such a tab moves to the active Space at once. With it off, it stays outside every Space, and the sidebar does not list it.",
     );
-    const order = [...document.body.querySelectorAll("input, [data-adoption-note], a")].map((e) => e.tagName);
+    const order = [
+      ...document.body.querySelectorAll("input[data-adoption], [data-adoption-note], a[href='setup.html']"),
+    ].map((e) => e.tagName);
     expect(order).toEqual(["INPUT", "P", "A"]);
     expect(text("a")).toBe("Open the setup guide");
   });
