@@ -13,11 +13,17 @@ const DAY = 24 * HOUR;
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: NOW }));
 afterEach(() => vi.useRealTimers());
 
-/** A core with the experimental switch on and two Spaces, Work (active) and Home. */
-async function cleanUpCore() {
+/**
+ * A core with the experimental switch on and two Spaces, Work (active) and
+ * Home, whose clean-up took effect 30 days ago with the given period.
+ */
+async function cleanUpCore(period = "7d") {
+  vi.setSystemTime(NOW - 30 * DAY);
   const adapter = new FakeAdapter();
   const core = await startCore(adapter);
   await adapter.send({ type: "setExperimental", on: true });
+  await adapter.send({ type: "setCleanUpPeriod", period });
+  vi.setSystemTime(NOW);
   const work = core.spaces.active()!;
   const home = await core.spaces.create({ name: "Home", color: "green" });
   await core.spaces.switchTo(work.id);
@@ -101,8 +107,7 @@ describe("the clean-up of temporary tabs", () => {
     ["24h", 24 * HOUR],
     ["7d", 7 * DAY],
   ])("with %s, keeps a tab unused for exactly the period and closes one unused a millisecond longer", async (period, length) => {
-    const { adapter, core, work, tab, open } = await cleanUpCore();
-    await adapter.send({ type: "setCleanUpPeriod", period });
+    const { core, work, tab, open } = await cleanUpCore(period);
     const exactly = tab(work.containerId, length);
     const longer = tab(work.containerId, length + 1);
 

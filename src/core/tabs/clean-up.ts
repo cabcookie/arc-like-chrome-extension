@@ -2,7 +2,8 @@
 // a Space that has not been used for the clean-up period closes, as Arc's
 // archiving did. A bound tab, the active tab of any window, an audible tab and
 // a tab outside every Space never close. Tabs close with tabs.remove, so they
-// stay in Firefox's Recently Closed list; no bookmark is ever touched.
+// stay in Firefox's Recently Closed list; no bookmark is ever touched. A tab
+// counts as used no earlier than the moment the clean-up took effect.
 //
 // When it runs is decided elsewhere (clean-up-trigger.ts); this only decides
 // which tabs close.
@@ -22,17 +23,23 @@ export class TemporaryTabCleanUp {
     private readonly bound: BoundTabIds,
     private readonly flags: ExperimentalFlags,
     private readonly period: CleanUpPeriodSetting,
-  ) {}
+  ) {
+    // Turning the switch on is turning the clean-up on: its period starts now.
+    flags.onChange((on) => {
+      if (on) void period.takeEffectNow();
+    });
+  }
 
   /** Closes every temporary tab unused for longer than the period, while the feature is on. */
   async run(): Promise<void> {
     const length = this.period.length();
     if (!this.flags.isOn(CLEAN_UP_FEATURE) || length === undefined) return;
     const oldest = Date.now() - length;
+    const since = this.period.effectiveSince();
     const spaceContainers = new Set(this.spaces.list().map((space) => space.containerId));
     const stale = (await this.adapter.tabVisibility.all()).filter(
       (tab) =>
-        tab.lastAccessed < oldest &&
+        Math.max(tab.lastAccessed, since) < oldest &&
         spaceContainers.has(tab.containerId) &&
         !tab.active &&
         !tab.audible &&

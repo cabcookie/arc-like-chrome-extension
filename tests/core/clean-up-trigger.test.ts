@@ -13,11 +13,15 @@ const DAY = 24 * 60 * MINUTE;
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: NOW }));
 afterEach(() => vi.useRealTimers());
 
-/** A started core with the experimental switch on, and a way to open old tabs in its active Space. */
+/**
+ * A started core with the experimental switch on, 30 days after its clean-up
+ * took effect, and a way to open old tabs in its active Space.
+ */
 async function triggerCore(browser = new FakeBrowser()) {
   const adapter = new FakeAdapter(browser);
   const core = await startCore(adapter);
   await adapter.send({ type: "setExperimental", on: true });
+  vi.setSystemTime(NOW + 30 * DAY);
   const space = core.spaces.active()!;
   const { tabList, tabVisibility } = browser;
   const oldTab = () => {

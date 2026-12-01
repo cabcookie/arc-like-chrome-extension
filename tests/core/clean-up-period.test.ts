@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startCore } from "../../src/core/core";
 import { FakeAdapter, FakeBrowser } from "./fake-browser";
 
 // ARC-81: the period after which an unused temporary tab closes is one core
 // setting, 12 hours, 24 hours, 7 days or off, kept in its own storage.local key.
+const NOW = Date.UTC(2026, 11, 1, 12);
+
+beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: NOW }));
+afterEach(() => vi.useRealTimers());
+
 describe("the clean-up period", () => {
   it("is 7 days after install", async () => {
     const adapter = new FakeAdapter();
@@ -19,7 +24,7 @@ describe("the clean-up period", () => {
     await adapter.send({ type: "setCleanUpPeriod", period });
 
     await expect(adapter.send({ type: "cleanUpPeriod" })).resolves.toEqual({ period });
-    expect(adapter.browser.storage.get("cleanUp")).toEqual({ version: 1, period });
+    expect(adapter.browser.storage.get("cleanUp")).toEqual({ version: 1, period, effectiveSince: NOW });
   });
 
   it("is kept when the core starts again", async () => {
