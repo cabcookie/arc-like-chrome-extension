@@ -22,6 +22,8 @@ import {
 import { Favicons } from "./pinned/favicons";
 import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
+import { isPinSplitPairRequest } from "./split-pair/pinned-messages";
+import { PinnedPairs } from "./split-pair/pinned-pairs";
 import { SPLIT_PAIRS_FEATURE, SplitPairs } from "./split-pair/split-pairs";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
@@ -81,6 +83,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
   const experimental = new ExperimentalFlags(adapter.storage);
   const splitPairs = new SplitPairs(adapter.splitPairs, spaces, experimental, adapter.session);
+  const pinnedPairs = new PinnedPairs(adapter, spaces, pinned, splitPairs, experimental);
   const cleanUpPeriod = new CleanUpPeriodSetting(adapter.storage);
   const cleanUp = new TemporaryTabCleanUp(adapter, spaces, bound, experimental, cleanUpPeriod);
   const visited = new VisitedPages(adapter, spaces, {
@@ -174,6 +177,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isUndoUnpinRequest(message)) {
       return ready.then(async () => ({ entryId: await pinned.undoUnpin(message.entryId) }));
     }
+    if (isPinSplitPairRequest(message)) return ready.then(() => pinnedPairs.pin(message.tabId));
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) return ready.then(() => temporaryTabs.open(message.url));
     if (isSearchSpaceRequest(message)) {

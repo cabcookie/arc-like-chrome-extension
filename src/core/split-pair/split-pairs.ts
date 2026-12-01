@@ -70,6 +70,20 @@ export class SplitPairs {
     await Promise.all([opened, ...placed]);
   }
 
+  /** The pair the window is in, if any. */
+  pairOf(windowId: number): Pair | undefined {
+    const pair = this.pairs.find((p) => p.left === windowId || p.right === windowId);
+    return pair && { ...pair };
+  }
+
+  /** Keeps two windows as a pair, in place of every pair either was in (ARC-93). */
+  async remember(pair: Pair): Promise<void> {
+    const ids = [pair.left, pair.right];
+    this.pairs = this.pairs.filter((p) => !ids.includes(p.left) && !ids.includes(p.right));
+    this.pairs.push({ ...pair });
+    await this.save();
+  }
+
   private async windowsExist({ left, right }: Pair): Promise<boolean> {
     const [l, r] = await Promise.all([this.adapter.windowExists(left), this.adapter.windowExists(right)]);
     return l && r;
