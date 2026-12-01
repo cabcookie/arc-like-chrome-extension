@@ -78,9 +78,48 @@ it("with the command bar on, Ctrl+Shift+L opens the popup, typing finds a pinned
   );
   await expect.poll(activeTab).toBe(other.id);
 
+  // ARC-109 diagnostics, removed once the cause is found.
+  await sidebar.evaluate(`browser.runtime.getBackgroundPage().then((bg) => {
+    bg.__diag = [];
+    const t0 = performance.now();
+    const note = (what) => bg.__diag.push(Math.round(performance.now() - t0) + "ms " + what);
+    const original = bg.browser.action.openPopup.bind(bg.browser.action);
+    bg.browser.action.openPopup = (...args) => {
+      note("openPopup called");
+      const result = original(...args);
+      result.then(() => note("openPopup resolved"), (error) => note("openPopup rejected: " + error));
+      return result;
+    };
+    bg.browser.commands.onCommand.addListener((name, tab) => note("onCommand " + name + " tab " + tab?.id + " " + tab?.url));
+    bg.browser.runtime.onMessage.addListener((message, sender) => { if (message?.type === "commandKey") note("commandKey from tab " + sender.tab?.id); });
+    return true;
+  })`);
+  const focusInfo = () =>
+    firefox.runPrivileged(`(() => {
+      const win = Services.wm.getMostRecentWindow("navigator:browser");
+      const el = Services.focus.focusedElement;
+      return {
+        element: el ? el.localName + (el.id ? "#" + el.id : "") + (el.isRemoteBrowser ? " remote" : "") : null,
+        focusedWindow: String(Services.focus.focusedWindow?.location?.href),
+        activeWindowIsBrowser: Services.focus.activeWindow === win,
+        windowHasFocus: win.document.hasFocus(),
+        selected: win.gBrowser.selectedBrowser.currentURI.spec,
+        selectedBusy: win.gBrowser.selectedTab.hasAttribute("busy"),
+      };
+    })()`);
+  process.stderr.write("\nARC-109 before key: " + JSON.stringify(await focusInfo()));
   await firefox.pressKey("Ctrl+Shift+L");
-  // A popup can take over a second to load and show on a busy machine.
-  await expect.poll(popup, { timeout: 5000 }).toEqual({ url: expect.stringMatching(/\/popup\.html$/), state: "open" });
+  const report = async () => {
+    process.stderr.write("\nARC-109 after key: " + JSON.stringify(await focusInfo()));
+    process.stderr.write("\nARC-109 background: " + JSON.stringify(await sidebar.evaluate(`browser.runtime.getBackgroundPage().then((bg) => bg.__diag)`)));
+    process.stderr.write("\nARC-109 popup: " + JSON.stringify(await popup()) + "\n");
+  };
+  try {
+    // A popup can take over a second to load and show on a busy machine.
+    await expect.poll(popup, { timeout: 5000 }).toEqual({ url: expect.stringMatching(/\/popup\.html$/), state: "open" });
+  } finally {
+    await report();
+  }
   await focusPopup();
   await expect.poll(bar, { timeout: 5000 }).toMatchObject({ fieldFocused: true });
   for (const letter of "ZEBRA") await firefox.pressKey(letter);
