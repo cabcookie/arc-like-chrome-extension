@@ -19,6 +19,7 @@ const PAGES = {
   "documentation: guided setup": "docs/guided-setup.html",
   "documentation: shortcuts": "docs/shortcuts.html",
   "documentation: Spaces": "docs/spaces.html",
+  "documentation: switch versions": "docs/switch.html",
 };
 
 for (const [name, path] of Object.entries(PAGES)) {
@@ -349,5 +350,75 @@ for (const page of ["docs/install.html", "docs/shortcuts.html"]) {
     // The documentation menu links to every page; the link must be in the text.
     const text = read(`site/${page}`).replace(/<ul class="docs">[\s\S]*?<\/ul>/, "");
     assert.ok(text.includes('href="guided-setup.html'), `no link in ${page}`);
+  });
+}
+
+// ARC-116: the page on switching versions (frame 48, choice 57), in the words
+// of the words table in docs/design/sidebar.md.
+const SWITCH = "docs/switch.html";
+const NAME = "Browse-like-with-Arc";
+
+/** The words table's rows for the website's Switch versions page. */
+const switchWords = read("docs/design/sidebar.md")
+  .split("\n")
+  .map((line) => line.split(" | "))
+  .filter((cells) => cells[1]?.startsWith("Website, Switch versions"))
+  .map(([word, place]) => ({ word: word.replace(/^\| /, "").replaceAll("{name}", NAME), place }));
+
+test("the words table holds the Switch versions page's words", () => {
+  assert.ok(switchWords.length >= 15, `only ${switchWords.length} rows`);
+});
+
+/** Back to the stable version waits until the first stable version is listed. */
+const isWayBack = ({ place }) => place.includes("the way back");
+
+for (const { word, place } of switchWords.filter((row) => !isWayBack(row))) {
+  test(`the switch page holds the words of "${place}"`, () => {
+    assert.ok(pageText(read(`site/${SWITCH}`)).includes(word), word);
+  });
+}
+
+test("the switch page leaves out the way back until the first stable version is listed", () => {
+  const text = pageText(read(`site/${SWITCH}`));
+  for (const { word } of switchWords.filter(isWayBack)) {
+    assert.ok(!text.includes(word), word);
+  }
+  assert.doesNotMatch(read(`site/${SWITCH}`), /addons\.mozilla\.org/);
+});
+
+test("the switch page's steps come in the order export, remove, install, import", () => {
+  const steps = [...read(`site/${SWITCH}`).match(/<ol>([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([\s\S]*?)<\/li>/g)]
+    .map((m) => pageText(m[1]));
+  assert.equal(steps.length, 5);
+  const at = (phrase) => steps.findIndex((step) => step.includes(phrase));
+  const order = ["Export settings…", "choose Remove", "Install the beta", "Import settings…"].map(at);
+  assert.ok(order.every((index) => index >= 0), String(order));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+});
+
+test("the switch page's install page links to the install page's beta section", () => {
+  assert.match(read(`site/${SWITCH}`), /<a href="\.\.\/install\.html#beta">install page<\/a>/);
+});
+
+test("the switch page says what happens when the export was forgotten (choice 56)", () => {
+  assert.match(pageText(read(`site/${SWITCH}`)), /Forgot to export\?/);
+});
+
+test("the switch page uses the site's own stylesheet and no script", () => {
+  const html = read(`site/${SWITCH}`);
+  assert.match(html, /<link rel="stylesheet" href="\.\.\/style\.css" \/>/);
+  assert.doesNotMatch(html, /<script/i);
+});
+
+for (const channel of ["beta", "stable"]) {
+  test(`the install page's ${channel} section links to the switch page`, () => {
+    assert.ok(installText(channel).includes(`href="${SWITCH}"`), channel);
+  });
+}
+
+for (const path of writtenDocs) {
+  test(`the documentation menu of ${path} lists the switch page`, () => {
+    const menu = read(`site/${path}`).match(/<ul class="docs">([\s\S]*?)<\/ul>/)?.[1] ?? "";
+    assert.ok(menu.includes('<a href="switch.html">Switch versions</a>'), path);
   });
 }
