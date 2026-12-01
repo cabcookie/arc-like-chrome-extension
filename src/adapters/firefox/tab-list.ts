@@ -2,6 +2,7 @@
 
 import { browser } from "wxt/browser";
 import type { NewTab, OpenTab, TabListAdapter } from "../../core/tabs/adapter";
+import { firefox } from "./firefox";
 
 /** Firefox's default cookie store: a tab outside every container. */
 const DEFAULT_CONTAINER = "firefox-default";
@@ -80,7 +81,9 @@ export class FirefoxTabList implements TabListAdapter {
     await tabs.update(tabId, { active: true });
   }
 
-  async focusWindow(_windowId: number): Promise<void> {}
+  async focusWindow(windowId: number): Promise<void> {
+    await firefox.windows.update(windowId, { focused: true });
+  }
 
   async reload(tabId: number): Promise<void> {
     await tabs.reload(tabId);

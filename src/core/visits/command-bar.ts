@@ -1,6 +1,6 @@
 // The core's side of the command bar (requirement 10): it searches the active
 // Space and opens what the user picked, as the requirement says: an open tab
-// is focused, not opened twice; a pinned entry opens as its bound tab; a
+// is focused, in its own window if that is another, not opened twice; a pinned entry opens as its bound tab; a
 // visited page or typed text opens in a new temporary tab in the Space, and
 // text that names no address is searched with the browser's default engine,
 // as the sidebar's address field does (ARC-50).
@@ -58,7 +58,7 @@ export async function searchActiveSpace(
 export async function openSearchTarget(parts: CommandBarParts, target: SearchTarget): Promise<void> {
   switch (target.kind) {
     case "tab":
-      return parts.temporaryTabs.focus(target.tabId);
+      return parts.temporaryTabs.show(target.tabId);
     case "entry":
       return parts.pinned.open(target.entryId);
     case "page":

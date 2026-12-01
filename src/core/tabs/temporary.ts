@@ -104,6 +104,16 @@ export class TemporaryTabs {
     await this.adapter.tabList.activate(this.temporary(tabId));
   }
 
+  /**
+   * Makes a temporary tab of the active Space the one its window shows, and
+   * brings that window to the front when it is another; any other tab is refused.
+   */
+  async show(tabId: number): Promise<void> {
+    await this.focus(tabId);
+    const windowId = this.tabs.get(tabId)?.windowId;
+    if (windowId !== undefined) await this.adapter.tabList.focusWindow(windowId);
+  }
+
   private temporary(tabId: number): number {
     if (!this.list().some((tab) => tab.id === tabId)) {
       throw new Error(`The tab ${tabId} is no temporary tab of the active Space`);
