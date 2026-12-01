@@ -15,6 +15,9 @@ export type SearchTarget =
 /** Asks to open a search result or the typed text. */
 export type OpenSearchResultRequest = { type: "openSearchResult"; result: SearchTarget };
 
+/** Empties every Space's list of visited pages at once ("Forget visited pages"). */
+export type ForgetVisitedPagesRequest = { type: "forgetVisitedPages" };
+
 const ofType = (message: unknown, type: string): message is Record<string, unknown> =>
   typeof message === "object" && message !== null && (message as { type?: unknown }).type === type;
 
@@ -45,4 +48,8 @@ function isSearchTarget(target: unknown): target is SearchTarget {
 
 export function isOpenSearchResultRequest(message: unknown): message is OpenSearchResultRequest {
   return ofType(message, "openSearchResult") && isSearchTarget(message.result);
+}
+
+export function isForgetVisitedPagesRequest(message: unknown): message is ForgetVisitedPagesRequest {
+  return ofType(message, "forgetVisitedPages");
 }

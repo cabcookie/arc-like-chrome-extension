@@ -38,7 +38,7 @@ import {
 import { TemporaryTabs } from "./tabs/temporary";
 import { SpaceTabVisibility } from "./tabs/visibility";
 import { openSearchTarget, searchActiveSpace } from "./visits/command-bar";
-import { isOpenSearchResultRequest, isSearchSpaceRequest } from "./visits/messages";
+import { isForgetVisitedPagesRequest, isOpenSearchResultRequest, isSearchSpaceRequest } from "./visits/messages";
 import { VisitedPages } from "./visits/visited";
 
 export interface Core {
@@ -70,7 +70,10 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
-  const visited = new VisitedPages(adapter, spaces, { shownName: (tabId) => pinned.shownName(tabId) });
+  const visited = new VisitedPages(adapter, spaces, {
+    shownName: (tabId) => pinned.shownName(tabId),
+    ownTitle: (tabId) => pinned.ownTitle(tabId),
+  });
   const commandBar = { spaces, pinned, temporaryTabs, visited, search: adapter.search };
   const experimental = new ExperimentalFlags(adapter.storage);
   const parts = { spaces, pinned, temporaryTabs, folders, favicons };
@@ -143,6 +146,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isSearchSpaceRequest(message)) {
       return ready.then(() => searchActiveSpace(commandBar, message.query, message.limit));
     }
+    if (isForgetVisitedPagesRequest(message)) return ready.then(() => visited.forgetAll());
     if (isOpenSearchResultRequest(message)) return ready.then(() => openSearchTarget(commandBar, message.result));
     if (isAdoptionSettingRequest(message)) return ready.then(() => ({ on: adoption.enabled() }));
     if (isSetAdoptionRequest(message)) return ready.then(() => adoption.setEnabled(message.on));

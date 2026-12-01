@@ -97,7 +97,13 @@ export class VisitedPages {
   }
 
   /** Forgets every Space's visited pages. */
-  async forgetAll(): Promise<void> {}
+  async forgetAll(): Promise<void> {
+    await this.started;
+    const spaceIds = new Set([...this.pages.keys(), ...this.spaces.list().map((space) => space.id)]);
+    this.pages.clear();
+    for (const spaceId of spaceIds) this.save(spaceId);
+    await this.written();
+  }
 
   /** Resolves once every change so far is in storage. */
   async written(): Promise<void> {
@@ -118,7 +124,7 @@ export class VisitedPages {
     if (!pages) this.pages.set(space.id, (pages = new Map()));
     const known = pages.get(visit.url);
     const ownTitle = visit.title !== this.options.shownName?.(visit.tabId);
-    const title = ownTitle ? visit.title : (known?.title ?? "");
+    const title = ownTitle ? visit.title : (this.options.ownTitle?.(visit.tabId) ?? known?.title ?? "");
     pages.delete(visit.url);
     pages.set(visit.url, { url: visit.url, title, time });
     for (const url of pages.keys()) {

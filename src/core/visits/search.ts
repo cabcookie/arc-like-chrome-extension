@@ -5,16 +5,16 @@
 // The ranking:
 // 1. The query is trimmed, lowercased and split into words; a blank query
 //    finds nothing. A candidate matches when every word appears in its title
-//    or its URL, ignoring case.
+//    or its URL, ignoring case and accents ("cafe" finds "Café").
 // 2. One row per URL: an open pinned entry wins over an open tab, which wins
 //    over a closed pinned entry, which wins over a visited page; so an open
 //    page is focused, never opened twice.
 // 3. Prefix matches first: the title, or the URL without its scheme and
 //    "www.", starts with the whole query. Then matches where a word of the
 //    title or URL starts with the query's first word. Then every other match.
-// 4. Within each of those, the most recently visited first, by the time the
-//    Space last visited the URL (never, for a page it has no row for); then
-//    tabs, entries and pages in that order.
+// 4. Within each of those, open tabs first, then pinned entries, then
+//    visited pages; then the most recently visited first, by the time the
+//    Space last visited the URL (never, for a page it has no row for).
 
 import type { VisitedPage } from "./visited";
 
@@ -44,7 +44,7 @@ interface Candidate {
   result: SearchResult;
   /** Lower wins when two candidates have the same URL. */
   precedence: number;
-  /** The tabs-entries-pages order within the same rank and time. */
+  /** The tabs-entries-pages order within the same rank. */
   kindOrder: number;
 }
 
@@ -72,6 +72,15 @@ function startsWord(text: string, word: string): boolean {
   return false;
 }
 
+const ACCENTS = /\p{M}/gu;
+const NON_ASCII = /[^\x00-\x7f]/;
+
+/** Text in lower case without accents, as the search compares it. */
+function fold(text: string): string {
+  const lower = text.toLowerCase();
+  return NON_ASCII.test(lower) ? lower.normalize("NFD").replace(ACCENTS, "") : lower;
+}
+
 /**
  * Each row's title and URL in lower case, kept while the row object lives, so
  * a query lowercases a row only once. Rows are never changed in place: the
@@ -82,7 +91,7 @@ const lowered = new WeakMap<object, { title: string; url: string }>();
 function lower(row: { title: string; url: string }): { title: string; url: string } {
   let known = lowered.get(row);
   if (!known) {
-    known = { title: row.title.toLowerCase(), url: row.url.toLowerCase() };
+    known = { title: fold(row.title), url: fold(row.url) };
     lowered.set(row, known);
   }
   return known;
@@ -105,7 +114,7 @@ function rank(title: string, url: string, query: string, words: string[]): numbe
 
 /** Whether `a` comes before `b` in the results. */
 const before = (a: Ranked, b: Ranked): boolean =>
-  a.rank !== b.rank ? a.rank < b.rank : a.time !== b.time ? a.time > b.time : a.kindOrder < b.kindOrder;
+  a.rank !== b.rank ? a.rank < b.rank : a.kindOrder !== b.kindOrder ? a.kindOrder < b.kindOrder : a.time > b.time;
 
 /** The best `limit` of the matches, in order, without sorting them all. */
 class Top {
@@ -125,7 +134,7 @@ class Top {
 
 /** The active Space's best matches for the query, at most `limit`. */
 export function searchSpace(query: string, sources: SearchSources, limit = SEARCH_LIMIT): SearchResult[] {
-  const typed = query.trim().toLowerCase();
+  const typed = fold(query.trim());
   if (typed === "" || limit <= 0) return [];
   const words = typed.split(/\s+/);
 
