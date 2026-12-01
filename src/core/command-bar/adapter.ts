@@ -1,7 +1,8 @@
 // The part of the browser adapter for the command bar (ARC-91, ARC-94;
 // choices 28 and 30): the overlay over a web page, the script that takes ⌘L
 // in web pages, the toolbar button whose popup shows the bar where the
-// overlay cannot run, and the key that opens it.
+// overlay cannot run, and the key that opens it; and the address of the
+// extension's new tab page (ARC-95, choice 29).
 
 /** The tab a key was pressed in: its id and, where the browser tells, its address. */
 export interface CommandTab {
@@ -33,4 +34,6 @@ export interface CommandBarAdapter {
   setTooltip(text: string): Promise<void>;
   /** Whether the browser runs on macOS, where keys are named with symbols. */
   mac(): Promise<boolean>;
+  /** The address of the extension's new tab page, which the manifest makes the browser's. */
+  newTabPage(): string;
 }

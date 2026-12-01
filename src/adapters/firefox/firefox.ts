@@ -151,6 +151,8 @@ export interface Firefox {
     create(details: { url: string; cookieStoreId?: string; active: boolean; windowId?: number }): Promise<FirefoxTab>;
     update(tabId: number, changes: { active: boolean } | { url: string }): Promise<FirefoxTab>;
     get(tabId: number): Promise<FirefoxTab>;
+    /** The tab an extension page runs in; undefined in a popup or the sidebar. */
+    getCurrent(): Promise<FirefoxTab | undefined>;
     /** Sends a message to the extension's scripts in the tab's pages. */
     sendMessage(tabId: number, message: unknown): Promise<unknown>;
     /** Hides the tabs and resolves with the ids it hid; needs tabHide. */

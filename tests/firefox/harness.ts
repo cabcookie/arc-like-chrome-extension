@@ -166,6 +166,11 @@ export interface Firefox {
    */
   openTabIn(url: string, containerId: string): Promise<Page>;
   /**
+   * The tab that shows the URL, once its page has loaded, such as a tab the
+   * browser or the extension opened. The URL must be one no other tab shows.
+   */
+  tabAt(url: string): Promise<Page>;
+  /**
    * Lets the extension run in private windows, as the user allows it in the
    * add-on's settings, and reloads it so the setting takes effect.
    */
@@ -380,6 +385,7 @@ export async function startFirefox(options: StartOptions = {}): Promise<Firefox>
     },
     openSidebarPage: () => openPage(extensionUrl("sidepanel.html")),
     openTab: openPage,
+    tabAt: loadedAt,
     async openTabIn(url, containerId) {
       messenger ??= openPage(extensionUrl("sidepanel.html"));
       await (await messenger).evaluate(

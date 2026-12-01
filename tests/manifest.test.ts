@@ -117,6 +117,14 @@ describe("the Firefox build", () => {
     expect(page).toMatch(/<script[^>]+type="module"/);
   });
 
+  it("makes its own page the new tab page, titled “New tab”, through chrome_url_overrides (ARC-95, choice 29)", () => {
+    const overrides = manifest.chrome_url_overrides as { newtab?: string } | undefined;
+    expect(overrides?.newtab).toBeTruthy();
+    const page = readFileSync(join(outputDir, overrides!.newtab!), "utf8");
+    expect(page).toContain("<title>New tab</title>");
+    expect(page).toMatch(/<script[^>]+type="module"/);
+  });
+
   it("runs a background script", () => {
     expect(manifest.background).toMatchObject({
       scripts: [expect.stringMatching(/background\.js$/)],

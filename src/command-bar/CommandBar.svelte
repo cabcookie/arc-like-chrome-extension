@@ -2,7 +2,8 @@
   // The command bar (ARC-91), as frames 27 to 29 and 31 draw it: a field
   // that names the active Space, and under it one list, the results best
   // first and then the last line (choices 31 to 34). It knows nothing of
-  // where it is mounted: the page that mounts it closes it with `onclose`.
+  // where it is mounted: the page that mounts it closes it with `onclose` on
+  // Esc, and with `onopen`, or else `onclose`, once a result opened.
   import { onMount } from "svelte";
   import type { CommandBarState } from "../core/command-bar/messages";
   import type { SearchTarget } from "../core/visits/messages";
@@ -14,7 +15,12 @@
   import { barList, BAR_RESULTS, lastLine, type LastLine } from "./list";
   import { KIND, lastLineWords, nothingMatches, OFF, placeholder, runLastHint } from "./words";
 
-  let { channel, mac, onclose }: { channel: CommandBarChannel; mac: boolean; onclose: () => void } = $props();
+  let {
+    channel,
+    mac,
+    onclose,
+    onopen = onclose,
+  }: { channel: CommandBarChannel; mac: boolean; onclose: () => void; onopen?: () => void } = $props();
 
   let bar = $state<CommandBarState>();
   let list = $state(barList("", []));
@@ -96,7 +102,7 @@
     opening = true;
     try {
       await channel.open(target);
-      onclose();
+      onopen();
     } catch (error) {
       console.error("Browse-like-with-Arc: the command bar could not open its result", error);
     } finally {

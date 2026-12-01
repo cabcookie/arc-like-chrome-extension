@@ -2,10 +2,11 @@
 // container, is reopened once in the active Space's container and the
 // original closed (GENESIS.md, requirement 9). A new tab on Firefox's new
 // tab page is opened again on that page in the Space's container, which makes
-// Cmd+T open a temporary tab of the active Space (requirement 2). A setting
-// turns it off.
+// Cmd+T open a temporary tab of the active Space (requirement 2); the
+// extension's own new tab page counts as one (ARC-95). A setting turns it off.
 
 import type { BrowserAdapter } from "../adapter";
+import { NO_NEW_TAB_PAGE, type NewTabAddress } from "../command-bar/new-tab";
 import { readSettings, writeSettings, type Settings } from "../settings";
 import type { Spaces } from "../spaces/spaces";
 import type { OpenTab } from "./adapter";
@@ -17,13 +18,15 @@ const RESTRICTED_HOSTS = new Set(["addons.mozilla.org"]);
 const isBlank = (url: string) => url === "" || url === "about:blank";
 
 /**
- * Firefox's new tab page, which a new tab shows. The one place that decides
- * which new tabs the active Space adopts as new tabs.
+ * Firefox's new tab page, which a new tab shows. With the extension's own
+ * page, the one place that decides which new tabs the active Space adopts as
+ * new tabs.
  */
 const NEW_TAB_PAGES = new Set(["about:newtab", "about:home"]);
 
-/** Whether the tab shows Firefox's new tab page. */
-export const isNewTabPage = (url: string) => NEW_TAB_PAGES.has(url);
+/** Whether the tab shows Firefox's new tab page or the extension's (ARC-95). */
+export const isNewTabPage = (url: string, extension: NewTabAddress = NO_NEW_TAB_PAGE) =>
+  NEW_TAB_PAGES.has(url) || extension.is(url);
 
 /** Whether a page can be reopened in another tab: web pages, outside restricted hosts. */
 export function canReopen(url: string): boolean {
@@ -59,6 +62,7 @@ export class Adoption {
   constructor(
     private readonly adapter: BrowserAdapter,
     private readonly spaces: Spaces,
+    private readonly newTabPage: NewTabAddress = NO_NEW_TAB_PAGE,
   ) {
     const { tabList } = adapter;
     tabList.onCreated((tab) => this.afterStart(() => this.opened(tab)));
@@ -104,7 +108,7 @@ export class Adoption {
 
   private updated(tab: OpenTab): void {
     const swap = this.swapping.get(tab.id);
-    if (swap && !isNewTabPage(tab.url) && !isBlank(tab.url)) swap.left = true;
+    if (swap && !isNewTabPage(tab.url, this.newTabPage) && !isBlank(tab.url)) swap.left = true;
     if (!this.waiting.has(tab.id) || isBlank(tab.url)) return;
     this.waiting.delete(tab.id);
     void this.adopt(tab);
@@ -115,11 +119,13 @@ export class Adoption {
    * place, and closes the original only once the new tab exists. The new tab
    * is in a container, so it is never adopted again. A new tab on the new tab
    * page that the user navigated during the swap stays, and the new one closes,
-   * so nothing the user typed is lost.
+   * so nothing the user typed is lost. A new tab opens with the extension's
+   * new tab page's address while the command bar is on, so its field gets
+   * the keyboard, and without one otherwise.
    */
   private async adopt(tab: OpenTab): Promise<void> {
     const space = this.spaces.active();
-    const newTab = isNewTabPage(tab.url);
+    const newTab = isNewTabPage(tab.url, this.newTabPage);
     if (!this.state().adoptTabs || !space || !(newTab || canReopen(tab.url))) return;
     const swap = { left: false };
     if (newTab) this.swapping.set(tab.id, swap);
@@ -128,7 +134,7 @@ export class Adoption {
       adopted = await this.adapter.tabList.create({
         containerId: space.containerId,
         // Without a URL the browser shows its new tab page in the container.
-        ...(newTab ? {} : { url: tab.url }),
+        ...this.reopenedAt(newTab ? this.newTabPage.opening() : tab.url),
         windowId: tab.windowId,
         index: tab.index,
         active: tab.active,
@@ -140,6 +146,10 @@ export class Adoption {
       this.swapping.delete(tab.id);
     }
     await this.adapter.tabList.remove(swap.left ? adopted.id : tab.id);
+  }
+
+  private reopenedAt(url: string | undefined): { url?: string } {
+    return url === undefined ? {} : { url };
   }
 
   private state(): Settings {

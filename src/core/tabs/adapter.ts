@@ -40,6 +40,8 @@ export interface TabListAdapter {
   create(details: NewTab): Promise<OpenTab>;
   /** Closes a tab. */
   remove(tabId: number): Promise<void>;
+  /** Loads the page in the tab. */
+  navigate(tabId: number, url: string): Promise<void>;
   /** Makes the tab the one its window shows. */
   activate(tabId: number): Promise<void>;
   /** Focuses the window and brings it to the front. */

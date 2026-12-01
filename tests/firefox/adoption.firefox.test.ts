@@ -105,12 +105,13 @@ it("adopts a new tab on Firefox's new tab page into the active Space, as one new
     const all = await sidebar.evaluate<FirefoxTab[]>("browser.tabs.query({})");
     const inSpace = all.filter((tab) => tab.cookieStoreId === space.containerId && !before.has(tab.id));
     const inDefault = all.filter((tab) => tab.cookieStoreId === "firefox-default" && tab.id === original.id);
-    // The new tab shows about:blank for a moment before the new tab page.
-    const done = inSpace.length === 1 && inDefault.length === 0 && inSpace[0]!.url === "about:newtab";
+    // The new tab shows about:blank for a moment before the new tab page,
+    // which is the extension's own since ARC-95.
+    const done = inSpace.length === 1 && inDefault.length === 0 && inSpace[0]!.url === extensionUrl("newtab.html");
     return done ? inSpace : undefined;
   });
 
-  expect(tabs).toEqual([expect.objectContaining({ url: "about:newtab", active: true })]);
+  expect(tabs).toEqual([expect.objectContaining({ url: extensionUrl("newtab.html"), active: true })]);
   expect(await firefox.sendToCore({ type: "temporaryTabs" })).toContainEqual(
     expect.objectContaining({ id: tabs![0]!.id }),
   );

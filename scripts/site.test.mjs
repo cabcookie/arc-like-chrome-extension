@@ -327,8 +327,8 @@ const stepPaths = [...STEPS_SOURCE.matchAll(/path:\s*"([^"]+)"/g)].map((m) => m[
 /** A page's text, without tags and with single spaces. */
 const pageText = (html) => html.replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
 
-test("steps.ts holds the six steps and their places", () => {
-  assert.equal(stepTitles.length, 6);
+test("steps.ts holds the seven steps and their places", () => {
+  assert.equal(stepTitles.length, 7);
   assert.ok(stepPaths.some((path) => path.startsWith("Settings → ")), "no Settings path");
 });
 

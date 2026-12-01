@@ -14,6 +14,16 @@ export interface CommandBarState {
   engine: string | undefined;
 }
 
+/**
+ * Esc on the extension's new tab page (ARC-95, choice 29): closes the page's
+ * tab, unless it is the only tab its window shows; the answer is `{ closed }`.
+ */
+export type CloseNewTabRequest = { type: "closeNewTab"; tabId: number };
+
+export function isCloseNewTabRequest(message: unknown): message is CloseNewTabRequest {
+  return ofType(message, "closeNewTab") && Number.isInteger(message.tabId);
+}
+
 export function isCommandBarStateRequest(message: unknown): message is CommandBarStateRequest {
   return ofType(message, "commandBarState");
 }

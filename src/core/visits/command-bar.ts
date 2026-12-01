@@ -4,9 +4,12 @@
 // pinned entry opens as its bound tab; a visited page or typed text opens in a
 // new temporary tab in the Space, next to the current tab, and text that
 // names no address is searched with the browser's default engine, as the
-// sidebar's address field does (ARC-50).
+// sidebar's address field does (ARC-50). On the extension's new tab page
+// (ARC-95, choice 29), a visited page or typed text opens in that page's own
+// tab, and a pinned tab or an open tab closes it once focused.
 
 import type { SearchAdapter } from "../adapter";
+import type { TabListAdapter } from "../tabs/adapter";
 import type { Favicons } from "../pinned/favicons";
 import type { Pinned } from "../pinned/pinned";
 import type { PinnedFolder } from "../pinned/tree";
@@ -24,6 +27,7 @@ export interface CommandBarParts {
   visited: VisitedPages;
   favicons: Favicons;
   search: SearchAdapter;
+  tabList: TabListAdapter;
 }
 
 const WEB = /^https?:\/\//i;
@@ -67,26 +71,36 @@ export async function searchActiveSpace(
   return searchSpace(query, sources, limit);
 }
 
-/** Opens what the command bar picked; blank text opens nothing. */
-export async function openSearchTarget(parts: CommandBarParts, target: SearchTarget): Promise<void> {
+/**
+ * Opens what the command bar picked; blank text opens nothing. `newTab` is the
+ * tab of the new tab page the bar is on, if it is on one.
+ */
+export async function openSearchTarget(parts: CommandBarParts, target: SearchTarget, newTab?: number): Promise<void> {
+  /** Opens the address in the new tab page's tab, or in a new temporary tab beside the current one. */
+  const openPage = async (url: string): Promise<void> => {
+    if (newTab === undefined) await parts.temporaryTabs.open(url, BESIDE);
+    else await parts.tabList.navigate(newTab, url);
+  };
+  /** Closes the new tab page's tab, once the tab the result opened is focused. */
+  const leaveNewTab = async (focused?: number): Promise<void> => {
+    if (newTab !== undefined && newTab !== focused) await parts.tabList.remove(newTab);
+  };
   switch (target.kind) {
     case "tab":
-      return parts.temporaryTabs.show(target.tabId);
+      await parts.temporaryTabs.show(target.tabId);
+      return leaveNewTab(target.tabId);
     case "entry":
-      return parts.pinned.open(target.entryId);
+      await parts.pinned.open(target.entryId);
+      return leaveNewTab();
     case "page":
       if (!WEB.test(target.url)) throw new Error("Only an http or https page opens from the command bar");
-      await parts.temporaryTabs.open(target.url, BESIDE);
-      return;
+      return openPage(target.url);
     case "text": {
       const where = addressTarget(target.text);
       if (!where) return;
-      if ("url" in where) {
-        await parts.temporaryTabs.open(where.url, BESIDE);
-        return;
-      }
-      const tab = await parts.temporaryTabs.open(undefined, BESIDE);
-      return parts.search.query(tab.id, where.search);
+      if ("url" in where) return openPage(where.url);
+      const tabId = newTab ?? (await parts.temporaryTabs.open(undefined, BESIDE)).id;
+      return parts.search.query(tabId, where.search);
     }
   }
 }

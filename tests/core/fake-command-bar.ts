@@ -8,6 +8,8 @@ export class FakeCommandBar {
   shortcut: string | undefined = "Ctrl+Shift+L";
   /** Whether the browser runs on macOS. */
   mac = false;
+  /** The address of the extension's new tab page (ARC-95). */
+  newTabPage = "moz-extension://arc/newtab.html";
   /** The toolbar button's tooltip, once the extension set one. */
   tooltip: string | undefined;
   listeners: (() => void)[] = [];
@@ -52,6 +54,10 @@ export class FakeCommandBarAdapter implements CommandBarAdapter {
 
   async mac(): Promise<boolean> {
     return this.bar.mac;
+  }
+
+  newTabPage(): string {
+    return this.bar.newTabPage;
   }
 
   async showOverlay(tabId: number): Promise<boolean> {

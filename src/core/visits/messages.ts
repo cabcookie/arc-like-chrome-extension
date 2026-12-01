@@ -12,8 +12,12 @@ export type SearchTarget =
   | { kind: "page"; url: string }
   | { kind: "text"; text: string };
 
-/** Asks to open a search result or the typed text. */
-export type OpenSearchResultRequest = { type: "openSearchResult"; result: SearchTarget };
+/**
+ * Asks to open a search result or the typed text. From the extension's new
+ * tab page, `newTab` is that page's tab (ARC-95, choice 29): a page opens in
+ * it, and a tab the result focuses closes it.
+ */
+export type OpenSearchResultRequest = { type: "openSearchResult"; result: SearchTarget; newTab?: number };
 
 /** Empties every Space's list of visited pages at once ("Forget visited pages"). */
 export type ForgetVisitedPagesRequest = { type: "forgetVisitedPages" };
@@ -53,7 +57,11 @@ function isSearchTarget(target: unknown): target is SearchTarget {
 }
 
 export function isOpenSearchResultRequest(message: unknown): message is OpenSearchResultRequest {
-  return ofType(message, "openSearchResult") && isSearchTarget(message.result);
+  return (
+    ofType(message, "openSearchResult") &&
+    isSearchTarget(message.result) &&
+    (message.newTab === undefined || Number.isInteger(message.newTab))
+  );
 }
 
 export function isForgetVisitedPagesRequest(message: unknown): message is ForgetVisitedPagesRequest {
