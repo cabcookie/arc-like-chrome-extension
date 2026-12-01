@@ -19,6 +19,7 @@
   import type { FolderEditing } from "./folder-editing.svelte";
   import NameField from "./NameField.svelte";
   import NewFolderRow from "./NewFolderRow.svelte";
+  import { shownPair, type PairEditing } from "./pair-editing.svelte";
   import PairRow from "./PairRow.svelte";
   import type { TreeKeys } from "./tree-keys.svelte";
   import TreeNode from "./TreeNode.svelte";
@@ -31,6 +32,7 @@
     dragging,
     editing,
     entries,
+    pairs,
     keys,
   }: {
     node: PinnedNode;
@@ -44,6 +46,8 @@
     editing: FolderEditing;
     /** Naming a pinned tab in place: every row of the tree shares it. */
     entries: EntryEditing;
+    /** A pinned split pair's menu, name and card: every row of the tree shares them. */
+    pairs: PairEditing;
     /** The keyboard's focus and moves: every row of the tree shares them. */
     keys: TreeKeys;
   } = $props();
@@ -100,8 +104,8 @@
   };
 </script>
 
-{#if node.kind === "folder" && node.pair}
-  <PairRow pair={{ ...node, pair: node.pair }} {activeTabId} {actions} {dragging} {keys} />
+{#if node.kind === "folder" && shownPair(node)}
+  <PairRow pair={shownPair(node)!} {activeTabId} {actions} {dragging} {pairs} {keys} />
 {:else if node.kind === "folder"}
   {@const toggle = () => renaming === undefined && actions.setFolderOpen(node.id, !expanded)}
   {@const folder = node}
@@ -170,7 +174,7 @@
     {#if expanded}
       <ul role="group">
         {#each node.children as child (child.id)}
-          <TreeNode node={child} {collapsed} {activeTabId} {actions} {dragging} {editing} {entries} {keys} />
+          <TreeNode node={child} {collapsed} {activeTabId} {actions} {dragging} {editing} {entries} {pairs} {keys} />
         {/each}
         {#if editing.newIn(node.id)}<NewFolderRow {editing} />{/if}
       </ul>

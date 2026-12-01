@@ -15,6 +15,7 @@
   import { LinkCopied } from "./link-copied.svelte";
   import Menu from "./Menu.svelte";
   import NewFolderRow from "./NewFolderRow.svelte";
+  import { PairEditing } from "./pair-editing.svelte";
   import { reuseUnchanged } from "./reuse";
   import { screenArea } from "./screen-area";
   import SpaceCard from "./SpaceCard.svelte";
@@ -118,6 +119,9 @@
   // A pinned tab's menu, its name in place, and the Edit pinned tab card (ARC-72).
   const entries = new EntryEditing((request) => void send(request));
 
+  // A pinned split pair's menu, its name in place, and the Edit split pair card (ARC-96).
+  const pairs = new PairEditing((request) => void send(request));
+
   // A temporary tab's menu: Pin tab (ARC-73).
   const tabMenu = new TabMenu((request) => void send(request));
 
@@ -203,7 +207,7 @@
         {:else}
           <ul class="tree" role="tree" aria-label="Pinned tabs" bind:this={tree}>
             {#each current.pinned.children as node (node.id)}
-              <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} {dragging} {editing} {entries} {keys} />
+              <TreeNode {node} {collapsed} activeTabId={activeTab?.tabId} {actions} {dragging} {editing} {entries} {pairs} {keys} />
             {/each}
             {#if newAtTop}<NewFolderRow {editing} />{/if}
           </ul>
@@ -236,6 +240,9 @@
     {#if entries.menu}
       <Menu items={entries.items()} x={entries.menu.x} y={entries.menu.y} label={entries.menu.entry.title} onclose={() => entries.closeMenu()} />
     {/if}
+    {#if pairs.menu}
+      <Menu items={pairs.items()} x={pairs.menu.x} y={pairs.menu.y} label={pairs.menu.pair.name} onclose={() => pairs.closeMenu()} />
+    {/if}
     {#if tabMenu.menu}
       <Menu items={tabMenu.items()} x={tabMenu.menu.x} y={tabMenu.menu.y} label={tabMenu.menu.tab.title || tabMenu.menu.tab.url} onclose={() => tabMenu.close()} />
     {/if}
@@ -245,6 +252,18 @@
         addresses={[{ label: "Address", url: entries.card.url }]}
         onsave={(name, [url]) => entries.save(name, url)}
         oncancel={() => entries.cancelCard()}
+      />
+    {/if}
+    {#if pairs.card}
+      <EntryCard
+        heading="Edit split pair"
+        name={pairs.card.name}
+        addresses={[
+          { label: "Left page", url: pairs.card.left.url },
+          { label: "Right page", url: pairs.card.right.url },
+        ]}
+        onsave={(name, urls) => pairs.save(name, urls)}
+        oncancel={() => pairs.cancelCard()}
       />
     {/if}
     {#if editing.confirming}
