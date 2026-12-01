@@ -398,14 +398,30 @@
   .feature-list li { margin: 0 0 8px; }
   .feature-list p, .options .empty-list { margin: 2px 0 0; color: var(--text-muted); font-size: 13px; }
   .options .empty-list { margin: -6px 0 16px 26px; }
+  /* Part 6 (ARC-86): a pinned split pair, one row with both pages' favicons in one frame. */
+  .pair-icon { display: flex; flex: none; gap: 1px; padding: 1px; border-radius: 5px; box-shadow: 0 0 0 1px var(--line); }
+  .pair-icon .favicon { width: 11px; height: 16px; border-radius: 3px; font-size: 8px; }
+  .entry.pair .open-dot { margin-inline-start: -2px; }
+  /* Firefox's Library window, drawn simply: the folder tree, and the selected folder's bookmarks. */
+  .library { display: grid; grid-template-columns: 200px 1fr; height: 220px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); font-size: 13px; }
+  .library-tree, .library-tree ul { list-style: none; margin: 0; padding: 0; }
+  .library-tree { padding: 8px; border-inline-end: 1px solid var(--line); background: var(--bg); }
+  .library-tree ul { padding-inline-start: 14px; }
+  .library-tree li > span, .library-tree li.selected { display: block; padding: 3px 6px; border-radius: 4px; }
+  .library-tree li.selected { background: var(--selected); }
+  .library-list { width: 100%; border-collapse: collapse; align-self: start; }
+  .library-list th { padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--text-muted); font-weight: 400; text-align: start; }
+  .library-list td { padding: 5px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+  .library-list td:first-child { display: flex; gap: 6px; align-items: center; }
+  .library-list td:last-child { color: var(--text-muted); }
 </style>
 </head>
 <body>
 
 <header class="intro" data-annotation>
-  <h1>Sidebar proposal (ARC-22, ARC-26, ARC-53, ARC-67, ARC-78)</h1>
-  <p>Frames 1 to 26 are approved (ARC-24, ARC-25, ARC-35, ARC-55, ARC-70); frames 27 to 33 are new and wait for approval.</p>
-  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px, except frames 18, 32 and 33, the options page, at the width about:addons gives it; frame 26, two sidebars side by side; and frames 27 to 31, the command bar in a browser window's page area, drawn at the options page's width. Page titles, folder names, addresses, favicons and every Space name but the first Space's, “Personal”, are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
+  <h1>Sidebar proposal (ARC-22, ARC-26, ARC-53, ARC-67, ARC-78, ARC-86)</h1>
+  <p>Frames 1 to 26 are approved (ARC-24, ARC-25, ARC-35, ARC-55, ARC-70); frames 27 to 40 are new and wait for approval.</p>
+  <p>Each frame is the sidebar at Firefox's default sidebar width, 288 px, except frames 18, 32 and 33, the options page, at the width about:addons gives it; frame 26, two sidebars side by side; frames 27 to 31, the command bar in a browser window's page area, drawn at the options page's width; and frame 40, Firefox's Library window, drawn at the same width. Page titles, folder names, addresses, favicons and every Space name but the first Space's, “Personal”, are sample data. Every word the sidebar itself shows is listed in <code>sidebar.md</code>.</p>
   <p>The sidebar follows Firefox's theme, light or dark. To see the other one, pick it here:</p>
   <fieldset class="theme">
     <legend>Theme</legend>
@@ -1561,6 +1577,259 @@
   </div>
   <figcaption data-annotation>
     <b>The clean-up periods, and no experimental features.</b> The drop-down open, with the three periods of requirement 11 and Never, which turns the clean-up off. Below, the experimental features switch off, as after install, and the line that shows while the version has none. The rest of the page is as in frame 32.
+  </figcaption>
+</figure>
+
+<!-- 34. Pinned split pairs, open and closed -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>github.com/cabcookie/browse-like/pull/7</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry pair open" data-state="pair-open">
+          <div class="row active"><span class="pair-icon" title="Split pair"><span class="favicon" data-sample style="--c:#7c3aed">P</span><span class="favicon" data-sample style="--c:#0f7b8a">D</span></span><span class="open-dot"></span><span class="title" data-sample>Release review</span>
+            <span class="actions"><button class="icon-button" title="Close split pair"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button></span></div>
+        </li>
+        <li class="entry pair closed" data-state="pair-closed">
+          <div class="row"><span class="pair-icon" title="Split pair"><span class="favicon" data-sample style="--c:#c2410c">T</span><span class="favicon" data-sample style="--c:#15803d">K</span></span><span class="title" data-state="pair-new-name"><var data-name="left">Train times</var> + <var data-name="right">Hotel map</var></span></div>
+        </li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Pinned split pairs.</b> A split pair is one row in the pinned tabs: both pages' favicons side by side, left and right, in one frame, and the pair's name.
+    <ul>
+      <li>“Release review” is open: its two pages show in two windows, side by side. One dot, as for a pinned tab, and the close button on hover closes both.</li>
+      <li>The pair below it is closed, in grey; a click opens both pages again, tiled. Just pinned, a pair is named after its two pages, left first.</li>
+      <li>Hovering the two favicons shows “Split pair”.</li>
+    </ul>
+  </figcaption>
+</figure>
+
+<!-- 35. A split pair with a page moved away -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>github.com/cabcookie/browse-like/issues/12</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry pair drifted" data-state="pair-drifted">
+          <div class="row active"><span class="pair-icon" title="Split pair"><span class="favicon" data-sample style="--c:#7c3aed">P</span><span class="favicon" data-sample style="--c:#0f7b8a">D</span></span><span class="open-dot"></span><span class="title" data-sample>Release review</span>
+            <span class="drift-marker" title="Moved away from the pinned page"><svg viewBox="0 0 16 16"><path d="M3 4v3.5a2 2 0 0 0 2 2h7"/><path d="M9.5 7l2.5 2.5L9.5 12"/></svg></span>
+            <span class="actions"><button class="icon-button" title="Back to the pinned pages"><svg viewBox="0 0 16 16"><path d="M6 4L3 7l3 3"/><path d="M3 7h6.5a3.5 3.5 0 0 1 0 7H8"/></svg></button></span></div>
+        </li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>A split pair with a page moved away.</b> A link in the left window led to another page. The pair keeps its name, in italics, with the drift arrow, as a drifted pinned tab shows. The button on the right takes every page of the pair that moved away back to its pinned page; a page still on its pinned page stays as it is.
+  </figcaption>
+</figure>
+
+<!-- 36. Pinning a split pair -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>github.com/cabcookie/browse-like/pull/7</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+      <ul class="tabs" aria-label="Temporary tabs">
+        <li class="anchor"><div class="row active"><span class="favicon" data-sample style="--c:#7c3aed">P</span><span class="title" data-sample>Pull request #7</span></div>
+          <div class="menu" role="menu" data-state="pair-pin-menu" style="top: 32px; left: 48px;">
+            <button role="menuitem">Pin tab</button>
+            <button role="menuitem" class="hovered">Pin split pair</button>
+          </div>
+        </li>
+        <li><div class="row"><span class="favicon" data-sample style="--c:#0f7b8a">D</span><span class="title" data-sample>Design notes</span></div></li>
+        <li><div class="row"><span class="favicon" data-sample style="--c:#15803d">N</span><span class="title" data-sample>Release notes 161.0</span></div></li>
+      </ul>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Pinning a split pair.</b> “Pull request #7” and “Design notes” show side by side in two windows, after an Option+click on a link. The menu of a tab that one window of a pair shows adds Pin split pair: it pins both pages as one row at the end of the Space's pinned tabs (frame 34). Pin tab, a drag and <kbd>⌘D</kbd> still pin this tab alone. On a pinned tab whose tab one window of a pair shows, the same item follows Rename and Edit pinned tab….
+  </figcaption>
+</figure>
+
+<!-- 37. A pinned split pair's menu -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>github.com/cabcookie/browse-like/pull/7</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree" role="tree" aria-label="Pinned tabs">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry pair open anchor"><div class="row active"><span class="pair-icon" title="Split pair"><span class="favicon" data-sample style="--c:#7c3aed">P</span><span class="favicon" data-sample style="--c:#0f7b8a">D</span></span><span class="open-dot"></span><span class="title" data-sample>Release review</span></div>
+          <div class="menu" role="menu" data-state="pair-menu" style="top: 32px; left: 48px;">
+            <button role="menuitem">Rename<span class="shortcut">F2</span></button>
+            <button role="menuitem" class="hovered">Edit split pair…</button>
+            <hr>
+            <button role="menuitem">Unpin split pair</button>
+          </div>
+        </li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>A pinned split pair's menu,</b> after a right-click on it, or the menu key or Shift+F10 on the focused row, as on a pinned tab (frame 20). Rename names the pair in place, in frame 19's field; Edit split pair… opens the card of frame 38; Unpin split pair, below a line, unpins both pages, with undo (frame 39).
+  </figcaption>
+</figure>
+
+<!-- 38. Editing a split pair -->
+<figure>
+  <div class="sidebar">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>github.com/cabcookie/browse-like/pull/7</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry pair open"><div class="row"><span class="pair-icon" title="Split pair"><span class="favicon" data-sample style="--c:#7c3aed">P</span><span class="favicon" data-sample style="--c:#0f7b8a">D</span></span><span class="open-dot"></span><span class="title" data-sample>Release review</span></div></li>
+      </ul>
+    </div>
+    <div class="scrim">
+      <div class="dialog" role="dialog" aria-labelledby="pair-edit-title" data-state="pair-edit">
+        <h2 id="pair-edit-title">Edit split pair</h2>
+        <span class="field-label">Name</span>
+        <div class="field" role="textbox" aria-label="Name"><span data-sample>Release review</span></div>
+        <span class="field-label">Left page</span>
+        <div class="field" style="box-shadow: none;" role="textbox" aria-label="Left page"><span data-sample>https://github.com/acme/app/pull/7</span></div>
+        <span class="field-label">Right page</span>
+        <div class="field" style="box-shadow: none;" role="textbox" aria-label="Right page"><span data-sample>https://notes.example.org/design</span></div>
+        <div class="buttons"><button class="button">Cancel</button><button class="button primary">Save</button></div>
+      </div>
+    </div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Editing a split pair:</b> its name and its two addresses, in one card like Edit pinned tab (frame 21). Each address follows frame 22: an address a tab cannot open turns its field red, with the same line, and Save stays grey. Save changes the pair's folder name and the two bookmarks' URLs, and nothing else; open windows stay on their pages.
+  </figcaption>
+</figure>
+
+<!-- 39. Unpinning a split pair, with undo -->
+<figure>
+  <div class="sidebar" data-state="pair-unpin-undo">
+    <div class="header">
+      <div class="address" role="textbox" aria-label="Address"><span data-sample>github.com/cabcookie/browse-like/pull/7</span></div>
+      <button class="icon-button" title="Copy link"><svg viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg></button>
+      <button class="icon-button" title="Reload"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.55"/><path d="M12 2v3h-3"/></svg></button>
+    </div>
+    <div class="space-name" data-sample>Work</div>
+    <div class="lists">
+      <ul class="tree">
+        <li class="entry open"><div class="row"><span class="favicon" data-sample style="--c:#3a7bd5">M</span><span class="open-dot"></span><span class="title" data-sample>Mail</span></div></li>
+        <li class="entry closed"><div class="row"><span class="favicon" data-sample style="--c:#2e9e6a">C</span><span class="title" data-sample>Calendar</span></div></li>
+      </ul>
+      <div class="divider" role="separator"></div>
+      <button class="row new-tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="title">New tab</span><span class="hint">⌘T</span></button>
+      <ul class="tabs">
+        <li><div class="row active"><span class="favicon" data-sample style="--c:#7c3aed">P</span><span class="title" data-sample>Pull request #7</span></div></li>
+        <li><div class="row"><span class="favicon" data-sample style="--c:#0f7b8a">D</span><span class="title" data-sample>Design notes</span></div></li>
+      </ul>
+    </div>
+    <div class="toast" role="status"><span>Unpinned</span><button>Undo</button></div>
+    <nav class="spaces" aria-label="Spaces">
+      <button class="space active" aria-current="true" style="--c:#37adff"><span class="dot"></span></button>
+      <button class="space" style="--c:#51cd00"><span class="dot"></span></button>
+      <button class="space" style="--c:#ff9f00"><span class="dot"></span></button>
+      <button class="space add" title="New Space"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg></button>
+    </nav>
+  </div>
+  <figcaption data-annotation>
+    <b>Unpinning a split pair, with undo.</b> Unpin split pair deleted the pair's folder and its two bookmarks. Both pages stay open in their windows, side by side, and show as temporary tabs. The bar of frame 5 stays for 5 seconds; Undo pins the pair again in the same place, with its name.
+  </figcaption>
+</figure>
+
+<!-- 40. What Firefox's bookmarks show -->
+<figure class="wide">
+  <div class="library" data-state="pair-bookmarks">
+    <ul class="library-tree">
+      <li><span data-sample>Other Bookmarks</span>
+        <ul>
+          <li><span data-sample>Spaces</span>
+            <ul>
+              <li><span data-sample>Work</span>
+                <ul>
+                  <li class="selected">◫ <var data-name="name">Release review</var></li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+    <table class="library-list">
+      <tr data-sample><th>Name</th><th>Location</th></tr>
+      <tr class="library-bookmark"><td><span class="favicon" data-sample style="--c:#7c3aed">P</span><span data-sample>Pull request #7</span></td><td data-sample>https://github.com/cabcookie/browse-like/pull/7</td></tr>
+      <tr class="library-bookmark"><td><span class="favicon" data-sample style="--c:#0f7b8a">D</span><span data-sample>Design notes</span></td><td data-sample>https://notes.example.org/design</td></tr>
+    </table>
+  </div>
+  <figcaption data-annotation>
+    <b>What Firefox's bookmarks show,</b> drawn after Firefox's Library window (Bookmarks › Manage Bookmarks), at the options page's width. The pinned split pair of frame 34 is a folder in the Space's folder: its name after “◫ ”, the sign that makes it a pair, then the left page's bookmark and the right page's, in that order. Firefox Sync carries it to other devices like any folder, and Firefox for iOS shows it as a folder with two bookmarks. The extension writes the sign; only the folder's name after it is the user's.
   </figcaption>
 </figure>
 
