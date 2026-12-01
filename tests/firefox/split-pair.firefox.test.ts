@@ -25,10 +25,12 @@ beforeAll(async () => {
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   firefox = await startFirefox();
   sidebar = await firefox.openSidebarPage();
-  const [personal] = await sidebar.evaluate<{ cookieStoreId: string }[]>(
-    `browser.contextualIdentities.query({ name: "Personal" })`,
-  );
-  containerId = personal!.cookieStoreId;
+  const space = (await firefox.sendToCore({ type: "createSpace", name: "Split", color: "green" })) as {
+    id: string;
+    containerId: string;
+  };
+  await firefox.switchToEmptySpace(space);
+  containerId = space.containerId;
 });
 
 afterAll(async () => {
