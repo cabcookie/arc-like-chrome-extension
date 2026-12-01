@@ -35,4 +35,6 @@ export interface SplitPairAdapter {
   place(windowId: number, bounds: ScreenArea): Promise<void>;
   /** Registers a listener for every window that closes. */
   onWindowRemoved(listener: (windowId: number) => void): void;
+  /** Whether a window with the id is open. */
+  windowExists(windowId: number): Promise<boolean>;
 }

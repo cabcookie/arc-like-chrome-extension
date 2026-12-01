@@ -211,6 +211,7 @@ export class FakeBrowser {
     this.session.clear();
     this.startReport = "browserStarted";
     this.tabs.restart();
+    this.splitPairs.restart();
   }
 
   /**
@@ -223,6 +224,7 @@ export class FakeBrowser {
     this.removedListeners = [];
     this.commandListeners = [];
     this.tabs.dropListeners();
+    this.splitPairs.dropListeners();
   }
 
   /** The extension reloads or updates while Firefox runs on: its core stops and storage.session is cleared. */

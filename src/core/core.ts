@@ -80,7 +80,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
   const experimental = new ExperimentalFlags(adapter.storage);
-  const splitPairs = new SplitPairs(adapter.splitPairs, spaces, experimental);
+  const splitPairs = new SplitPairs(adapter.splitPairs, spaces, experimental, adapter.session);
   const cleanUpPeriod = new CleanUpPeriodSetting(adapter.storage);
   const cleanUp = new TemporaryTabCleanUp(adapter, spaces, bound, experimental, cleanUpPeriod);
   const visited = new VisitedPages(adapter, spaces, {
@@ -104,6 +104,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
         // Visits that came before the start are recorded once the switch is read.
         experimental.start().then(() => Promise.all([visited.start(), splitPairs.watch()])),
         cleanUpPeriod.start(),
+        splitPairs.start(),
       ]),
     );
   triggerCleanUp(

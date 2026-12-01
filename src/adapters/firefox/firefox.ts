@@ -151,6 +151,8 @@ export interface Firefox {
     update(windowId: number, changes: { focused: boolean } | { state: "normal" } | WindowBounds): Promise<unknown>;
     onRemoved: Event<(windowId: number) => void>;
     getCurrent(): Promise<{ id?: number }>;
+    /** Rejects when no window has the id. */
+    get(windowId: number): Promise<{ id?: number }>;
     getLastFocused(details: { populate: boolean }): Promise<FirefoxWindow>;
   };
   storage: {
