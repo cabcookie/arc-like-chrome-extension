@@ -8,7 +8,8 @@ import { checkCleanExit } from "./quit";
 // page's "Leave page?" prompt (a beforeunload handler) that the owner never
 // saw. A tab of another Space is hidden (tabHide), so this test checks that
 // its prompt is still shown at quit: Firefox selects the hidden tab, shows it
-// again and puts the prompt in it, and the extension does not hide it again.
+// again and puts the prompt in it, and the extension does not hide it again:
+// it switches to the tab's Space instead (ARC-107).
 // The harness leaves prompts to the test here; WebDriver would otherwise
 // accept a beforeunload prompt on its own and hide the case.
 let server: Server;
@@ -76,6 +77,10 @@ it("shows a hidden tab's leave-page prompt on quit, and quits once it is answere
   // A moment for the extension to react to Firefox selecting the tab.
   await new Promise((settled) => setTimeout(settled, 1000));
   expect((await tabs()).find((tab) => tab.url === url)).toMatchObject({ hidden: false, selected: true, prompts: 1 });
+  // The sidebar shows the tab's Space (ARC-107).
+  await expect
+    .poll(async () => ((await firefox.sendToCore({ type: "sidebarState" })) as { activeSpaceId: string }).activeSpaceId)
+    .toBe(work.id);
 
   // The user leaves the page.
   await firefox.runPrivileged(`(() => {

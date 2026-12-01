@@ -34,6 +34,7 @@ import {
 } from "./split-pair/pinned-messages";
 import { PinnedPairs } from "./split-pair/pinned-pairs";
 import { SPLIT_PAIRS_FEATURE, SplitPairs } from "./split-pair/split-pairs";
+import { followSelectedTabs } from "./spaces/follow-tab";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
 import { FolderState } from "./sidebar/folders";
@@ -146,6 +147,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     () => undefined,
   );
   const broadcast = new SidebarBroadcast(() => ready.then(() => sidebarState(parts)));
+  followSelectedTabs(adapter, spaces, ready, () => broadcast.changed());
   // A closed entry keeps the favicon its bound tab last showed (ARC-68); a
   // burst of tab changes keeps them once.
   let keeping = false;
