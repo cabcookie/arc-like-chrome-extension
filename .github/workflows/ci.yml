@@ -67,6 +67,12 @@ jobs:
             "https://download.mozilla.org/?product=firefox-${FIREFOX_ESR}-ssl&os=linux64&lang=en-US" \
             | sudo tar -xJ -C /opt
           "$FIREFOX" --version
+      - name: ARC-113 diagnostics, removed before review
+        run: |
+          pnpm build
+          for i in $(seq 1 30); do
+            npx vitest run --silent=false --config vitest.firefox.config.ts tests/firefox/command-bar-overlay.firefox.test.ts 2>&1 | grep -E "ARC-113 DIAG|Tests " || true
+          done
       - name: Firefox tests
         run: pnpm test:firefox
 

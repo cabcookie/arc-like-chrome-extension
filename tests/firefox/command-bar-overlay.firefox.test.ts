@@ -152,12 +152,44 @@ it("shows the bar over a web page on Ctrl+Shift+L too", async () => {
   await page.close();
 });
 
+// ARC-113 diagnostics, removed before review: what the browser window saw.
+const DIAG_START = `(() => {
+  const win = Services.wm.getMostRecentWindow("navigator:browser");
+  const t0 = win.performance.now();
+  const log = (win.__diag = []);
+  const at = () => Math.round(win.performance.now() - t0);
+  const name = (n) => (n ? n.id || n.localName || String(n) : null);
+  const fm = () => name(Services.focus.focusedElement);
+  for (const type of ["focus", "blur"]) win.addEventListener(type, (e) => log.push([at(), type, name(e.target), fm()]), true);
+  for (const type of ["keydown", "keyup"]) win.addEventListener(type, (e) => log.push([at(), type, e.key, e.ctrlKey, e.shiftKey, name(e.target), fm(), win.gURLBar.focused]), true);
+  win.addEventListener("keydown", (e) => log.push([at(), "keydown-bubble", e.key, e.defaultPrevented]), false);
+  win.document.addEventListener("command", (e) => log.push([at(), "command", e.target.localName, name(e.target)]), true);
+  for (const type of ["popupshowing", "popupshown", "popuphidden"]) win.document.addEventListener(type, (e) => log.push([at(), type, name(e.target)]), true);
+  win.gBrowser.tabContainer.addEventListener("TabSelect", () => log.push([at(), "TabSelect", win.gBrowser.selectedBrowser.currentURI.spec]));
+  const listener = { observe(m) { if (log.length < 200) log.push([at(), "console", String(m.message || m).slice(0, 300)]); } };
+  Services.console.registerListener(listener);
+  win.__diagStop = () => Services.console.unregisterListener(listener);
+  return true;
+})()`;
+const DIAG_END = `(() => {
+  const win = Services.wm.getMostRecentWindow("navigator:browser");
+  win.__diagStop();
+  return JSON.stringify({ urlbarFocused: win.gURLBar.focused, focused: String(Services.focus.focusedElement?.id || Services.focus.focusedElement?.localName), log: win.__diag });
+})()`;
+
 it("opens the toolbar button's popup instead on Ctrl+Shift+L while Firefox's address bar has the keyboard", async () => {
+  await firefox.runPrivileged(DIAG_START);
   const page = await pageWithField("/shift-address-bar");
   await firefox.runPrivileged(`(Services.wm.getMostRecentWindow("navigator:browser").gURLBar.focus(), true)`);
 
   await firefox.pressKey("Ctrl+Shift+L");
 
+  let opened = false;
+  for (let tries = 0; tries < 50 && !opened; tries++) {
+    opened = await popupOpen();
+    if (!opened) await new Promise((done) => setTimeout(done, 100));
+  }
+  console.log(`ARC-113 DIAG ${opened ? "PASS" : "FAIL"} shown=${await shown(page)} ${await firefox.runPrivileged<string>(DIAG_END)}`);
   await expect.poll(popupOpen, { timeout: 5000 }).toBe(true);
   expect(await shown(page)).toBe(false);
   await page.close();
