@@ -14,6 +14,21 @@ async function withTwoSpaces({ experimental = true } = {}) {
   return { adapter, core, work, home, browser: adapter.browser };
 }
 
+/** Three tabs in window 2, the middle one the tab the user is looking at; returns it. */
+function withCurrentTab(browser: FakeAdapter["browser"], containerId: string) {
+  browser.tabList.add("https://left.example/", containerId, "Left", 2);
+  const current = browser.tabList.add("https://current.example/", containerId, "Current", 2, true);
+  browser.tabList.add("https://right.example/", containerId, "Right", 2);
+  browser.tabList.current = current.id;
+  return current;
+}
+
+/** Where the tab with the URL was opened. */
+function openedAt(browser: FakeAdapter["browser"], url: string) {
+  const tab = [...browser.tabList.open.values()].find((t) => t.url === url);
+  return tab && { windowId: tab.windowId, index: tab.index };
+}
+
 describe("the core's search of the active Space", () => {
   it("records the pages its Spaces' tabs finish loading", async () => {
     const { adapter, core, work } = await withTwoSpaces();
@@ -163,6 +178,28 @@ describe("the core's opening of a search result", () => {
     ]);
     await settled();
     expect(core.temporaryTabs.list()).toHaveLength(1);
+  });
+
+  it("opens a visited page next to the current tab, in its window", async () => {
+    const { adapter, browser, work } = await withTwoSpaces();
+    const current = withCurrentTab(browser, work.containerId);
+    await settled();
+
+    await adapter.send({ type: "openSearchResult", result: { kind: "page", url: "https://example.com/a" } });
+
+    expect(openedAt(browser, "https://example.com/a")).toEqual({ windowId: 2, index: current.index + 1 });
+  });
+
+  it("opens the last line next to the current tab, for an address and for a search", async () => {
+    const { adapter, browser, work } = await withTwoSpaces();
+    const current = withCurrentTab(browser, work.containerId);
+    await settled();
+
+    await adapter.send({ type: "openSearchResult", result: { kind: "text", text: "example.com/docs" } });
+    await adapter.send({ type: "openSearchResult", result: { kind: "text", text: "firefox" } });
+
+    expect(openedAt(browser, "https://example.com/docs")).toEqual({ windowId: 2, index: current.index + 1 });
+    expect(openedAt(browser, "about:newtab")).toEqual({ windowId: 2, index: current.index + 1 });
   });
 
   it("refuses a page that is not http or https", async () => {
