@@ -26,6 +26,27 @@ describe("the command bar's key", () => {
     expect(browser.commandBar.popupsOpened).toBe(1);
   });
 
+  it("opens the popup at once, before it waits for anything, while Firefox still counts the key press as the user's", async () => {
+    const { browser } = await started();
+
+    void browser.pressCommand("open-command-bar");
+
+    expect(browser.commandBar.popupsOpened).toBe(1);
+  });
+
+  it("opens the popup once the core has read the flag, when the key woke it", async () => {
+    const adapter = new FakeAdapter();
+    await startCore(adapter);
+    await adapter.send({ type: "setExperimental", on: true });
+    adapter.browser.stopCore();
+    const core = startCore(adapter);
+
+    await adapter.browser.pressCommand("open-command-bar");
+    await core;
+
+    expect(adapter.browser.commandBar.popupsOpened).toBe(1);
+  });
+
   it("does nothing while the command bar is off", async () => {
     const { browser } = await started({ experimental: false });
 
