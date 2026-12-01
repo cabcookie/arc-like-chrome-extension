@@ -55,4 +55,11 @@ describe("the core's search results' favicons", () => {
       expect.objectContaining({ kind: "entry", opens: "openEntry", favIconUrl: ENTRY_ICON }),
     ]);
   });
+
+  it("gives a visited page's result the favicon its tab showed when the visit was recorded", async () => {
+    const { browser, work, search } = await withWorkSpace();
+    browser.visits.load({ containerId: work.containerId, url: "https://news.example/", title: "News", favIconUrl: TAB_ICON });
+
+    expect(await search("news")).toEqual([expect.objectContaining({ kind: "page", favIconUrl: TAB_ICON })]);
+  });
 });
