@@ -27,7 +27,6 @@ import { FakeTabVisibility, FakeTabVisibilityAdapter } from "./fake-tab-visibili
 import { FakeSplitPairs } from "./fake-split-pairs";
 import { FakeVisits, FakeVisitAdapter } from "./fake-visits";
 import { FakeCommandBar, FakeCommandBarAdapter } from "./fake-command-bar";
-import type { CommandTab } from "../../src/core/command-bar/adapter";
 import type { VisitAdapter } from "../../src/core/visits/adapter";
 
 export const OTHER_BOOKMARKS = "unfiled_____";
@@ -76,7 +75,7 @@ export class FakeBrowser {
   bookmarkListeners: BookmarkListener[] = [];
   createdListeners: ((bookmark: CreatedBookmark) => void)[] = [];
   removedListeners: ((removed: RemovedBookmark) => void)[] = [];
-  commandListeners: ((name: string, tab?: CommandTab) => Promise<void> | void)[] = [];
+  commandListeners: ((name: string) => Promise<void> | void)[] = [];
   /** How many times the extension opened its setup guide in a tab. */
   setupGuidesOpened = 0;
   /** The active tab of the focused window, or undefined when no window has focus. */
@@ -203,12 +202,9 @@ export class FakeBrowser {
     return { id, parentId, title, kind: "folder", children };
   }
 
-  /**
-   * The user presses the key of an extension command, in the tab given or
-   * where no tab is active; resolves once every listener is done.
-   */
-  async pressCommand(name: string, tab?: CommandTab): Promise<void> {
-    await Promise.all(this.commandListeners.map((listener) => listener(name, tab)));
+  /** The user presses the key of an extension command; resolves once every listener is done. */
+  async pressCommand(name: string): Promise<void> {
+    await Promise.all(this.commandListeners.map((listener) => listener(name)));
   }
 
   /** Firefox restarts: listeners are gone and every open tab gets a new id. */
@@ -365,7 +361,7 @@ class FakeBookmarks implements BookmarkAdapter {
 class FakeCommands implements CommandAdapter {
   constructor(private readonly browser: FakeBrowser) {}
 
-  onCommand(listener: (name: string, tab?: CommandTab) => Promise<void> | void): void {
+  onCommand(listener: (name: string) => Promise<void> | void): void {
     this.browser.commandListeners.push(listener);
   }
 }
