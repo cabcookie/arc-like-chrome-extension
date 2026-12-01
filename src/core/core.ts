@@ -45,7 +45,13 @@ import {
 import { TemporaryTabs } from "./tabs/temporary";
 import { SpaceTabVisibility } from "./tabs/visibility";
 import { openSearchTarget, searchActiveSpace } from "./visits/command-bar";
-import { isForgetVisitedPagesRequest, isOpenSearchResultRequest, isSearchSpaceRequest } from "./visits/messages";
+import {
+  isForgetVisitedPagesRequest,
+  isOpenSearchResultRequest,
+  isSearchSpaceRequest,
+  isVisitedPagesHeldRequest,
+} from "./visits/messages";
+import { OptionsReports } from "./options-reports";
 import { VisitedPages } from "./visits/visited";
 
 export interface Core {
@@ -150,6 +156,9 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   });
   adapter.splitPairs.onLinkClick((click) => ready.then(() => splitPairs.open(click)));
   adapter.onSidebarConnect((port) => broadcast.connect(port));
+  const optionsReports = new OptionsReports();
+  adapter.onOptionsConnect((port) => optionsReports.connect(port));
+  visited.onHeldChange((held) => optionsReports.report({ type: "visitedPagesChanged", held }));
 
   adapter.commands.onCommand((name) => {
     // The copy waits for nothing: Firefox allows the clipboard write only
@@ -177,6 +186,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
       return ready.then(() => searchActiveSpace(commandBar, message.query, message.limit));
     }
     if (isForgetVisitedPagesRequest(message)) return ready.then(() => visited.forgetAll());
+    if (isVisitedPagesHeldRequest(message)) return ready.then(() => ({ held: visited.held() }));
     if (isOpenSearchResultRequest(message)) return ready.then(() => openSearchTarget(commandBar, message.result));
     if (isAdoptionSettingRequest(message)) return ready.then(() => ({ on: adoption.enabled() }));
     if (isSetAdoptionRequest(message)) return ready.then(() => adoption.setEnabled(message.on));

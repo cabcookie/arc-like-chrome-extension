@@ -18,6 +18,12 @@ export type OpenSearchResultRequest = { type: "openSearchResult"; result: Search
 /** Empties every Space's list of visited pages at once ("Forget visited pages"). */
 export type ForgetVisitedPagesRequest = { type: "forgetVisitedPages" };
 
+/** Asks whether any Space's list of visited pages holds a page; the answer is `{ held }`. */
+export type VisitedPagesHeldRequest = { type: "visitedPagesHeld" };
+
+/** Reported to the open option pages when the answer to VisitedPagesHeldRequest changes (ARC-97). */
+export type VisitedPagesChangedReport = { type: "visitedPagesChanged"; held: boolean };
+
 const ofType = (message: unknown, type: string): message is Record<string, unknown> =>
   typeof message === "object" && message !== null && (message as { type?: unknown }).type === type;
 
@@ -52,4 +58,8 @@ export function isOpenSearchResultRequest(message: unknown): message is OpenSear
 
 export function isForgetVisitedPagesRequest(message: unknown): message is ForgetVisitedPagesRequest {
   return ofType(message, "forgetVisitedPages");
+}
+
+export function isVisitedPagesHeldRequest(message: unknown): message is VisitedPagesHeldRequest {
+  return ofType(message, "visitedPagesHeld");
 }

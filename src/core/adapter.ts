@@ -173,11 +173,11 @@ export interface ImageAdapter {
   scaleDown(url: string, size: number): Promise<string | undefined>;
 }
 
-/** An open sidebar panel, connected to the core for as long as it is open. */
+/** An open sidebar panel or options page, connected to the core for as long as it is open. */
 export interface SidebarPort {
-  /** Sends the panel a message. */
+  /** Sends the page a message. */
   post(message: unknown): void;
-  /** Registers a listener for the panel closing. */
+  /** Registers a listener for the page closing. */
   onDisconnect(listener: () => void): void;
 }
 
@@ -253,6 +253,8 @@ export interface BrowserAdapter {
   onMessage(handler: MessageHandler): void;
   /** Registers a listener for every sidebar panel that opens and connects to the core. */
   onSidebarConnect(listener: (port: SidebarPort) => void): void;
+  /** Registers a listener for every options page that opens and connects to the core (ARC-97). */
+  onOptionsConnect(listener: (port: SidebarPort) => void): void;
   readonly containers: ContainerAdapter;
   readonly bookmarks: BookmarkAdapter;
   readonly tabs: TabAdapter;
