@@ -37,6 +37,12 @@
 
   $effect(() => field?.focus());
 
+  // Firefox loads a toolbar popup before it shows it, and then gives the
+  // keyboard to the page, not to the field the page focused while hidden.
+  function onwindowfocus() {
+    field?.focus();
+  }
+
   function oninput() {
     const text = field?.value ?? "";
     const id = ++query;
@@ -132,6 +138,8 @@
 
   const rowId = (index: number) => `command-bar-row-${index}`;
 </script>
+
+<svelte:window onfocus={onwindowfocus} />
 
 <div class="bar" role="dialog" aria-label="Command bar">
   {#if bar && !bar.on}
