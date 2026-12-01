@@ -14,10 +14,16 @@ let containerId: string;
 beforeAll(async () => {
   server = createServer((request, response) => {
     response.setHeader("Content-Type", "text/html");
-    response.end(
-      `<!doctype html><html><head><title>${request.url}</title></head>` +
-        `<body><a id="link" href="/right" style="font-size: 40px">Right page</a></body></html>`,
-    );
+    response.write("<!doctype html><html><head>");
+    // The right page's title arrives late, as it can on a busy machine (ARC-110):
+    // its window and address exist well before its title does.
+    const titleDelay = request.url === "/right" ? 1500 : 0;
+    setTimeout(() => {
+      response.end(
+        `<title>${request.url}</title></head>` +
+          `<body><a id="link" href="/right" style="font-size: 40px">Right page</a></body></html>`,
+      );
+    }, titleDelay);
   });
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -57,6 +63,12 @@ const windows = () =>
 /** The window that shows the URL, if any. */
 const windowOf = async (url: string) => (await windows()).find((w) => w.tabs.some((t) => t.url === url));
 
+/** The titles of the tabs that show the URLs, in their order. */
+const tabTitles = (urls: string[]) =>
+  sidebar.evaluate<(string | undefined)[]>(
+    `browser.tabs.query({}).then((tabs) => ${JSON.stringify(urls)}.map((url) => tabs.find((t) => t.url === url)?.title))`,
+  );
+
 const children = (id: string) =>
   sidebar.evaluate<{ title: string; url?: string }[]>(
     `browser.bookmarks.getChildren(${JSON.stringify(id)}).then((nodes) => nodes.map(({ title, url }) => ({ title, url })))`,
@@ -85,6 +97,8 @@ it("pins a split pair, opens it tiled after both its windows closed, and unpins 
   await sidebar.evaluate(`browser.windows.create({ tabId: ${leftTab} }).then(() => true)`);
   await page.click("#link", { alt: true });
   await expect.poll(async () => (await windowOf(right))?.id).toBeDefined();
+  // The pair is named after its pages' titles, so it is pinned once both have one.
+  await expect.poll(() => tabTitles([left, right]), { timeout: 10_000 }).toEqual(["/left", "/right"]);
 
   const { pairId } = (await firefox.sendToCore({ type: "pinSplitPair", tabId: leftTab })) as { pairId: string };
 
