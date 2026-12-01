@@ -55,7 +55,7 @@ export class Spaces {
     if (this.state().spaces.length > 0) return;
     const root = await this.adapter.bookmarks.subTree(this.rootId());
     const folders = (root?.children ?? []).filter((node) => node.kind === "folder");
-    for (const folder of folders) await this.adopt(folder);
+    for (const folder of folders) await this.adoptFolder(folder);
     if (folders.length === 0) await this.create({ ...FIRST_SPACE });
   }
 
@@ -103,7 +103,7 @@ export class Spaces {
   }
 
   /** Makes a Space of a folder that already exists, with a new container. */
-  private async adopt(folder: BookmarkNode): Promise<void> {
+  private async adoptFolder(folder: BookmarkNode): Promise<void> {
     const layout = this.state();
     const { title: name, id: folderId } = folder;
     const color = firstFreeColor(layout.spaces.map((s) => s.color));
@@ -198,7 +198,7 @@ export class Spaces {
    * active, as an import of a settings file does (ARC-114). Their folders and
    * containers must exist; the observers then show the active Space's tabs.
    */
-  adopt(spaces: Space[], activeSpaceId: string): Promise<void> {
+  replaceLayout(spaces: Space[], activeSpaceId: string): Promise<void> {
     return this.changing(async () => {
       const layout = this.state();
       layout.spaces = spaces.map((space) => ({ ...space }));

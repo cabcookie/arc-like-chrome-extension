@@ -96,7 +96,7 @@ export async function applySpaces(adapter: BrowserAdapter, spaces: Spaces, plan:
     layout.push({ ...space, folderId: folder, containerId: container });
   }
   const after = [...plan.kept, ...plan.deleted].map((space, index) => ({ ...space, order: layout.length + index }));
-  await spaces.adopt([...layout, ...after], plan.activeSpaceId);
+  await spaces.replaceLayout([...layout, ...after], plan.activeSpaceId);
   for (const space of plan.deleted) {
     await spaces.delete(space.id);
     if (await bookmarks.folderExists(space.folderId)) await bookmarks.remove(space.folderId);
