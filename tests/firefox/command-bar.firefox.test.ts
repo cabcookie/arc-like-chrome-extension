@@ -73,9 +73,17 @@ it("with the command bar on, Ctrl+Shift+L opens the popup, typing finds a pinned
   await firefox.sendToCore({ type: "openEntry", entryId: entry.id });
   const tree = (await firefox.sendToCore({ type: "pinnedTree" })) as { children: { tabId: number }[] };
   const bound = tree.children[0]!.tabId;
+  // The key goes to the selected tab's page first. Firefox ESR 140 loses a
+  // key pressed while that page is still loading into its process, and fires
+  // no command (ARC-109), so the key waits until the page has loaded, as the
+  // user's would. A new tab starts on an empty about:blank of its own, so the
+  // page's address tells its load from that one.
   const other = await sidebar.evaluate<{ id: number }>(
-    `browser.tabs.create({ url: "about:blank", cookieStoreId: ${JSON.stringify(space.containerId)} })`,
+    `browser.tabs.create({ url: "about:blank#other", cookieStoreId: ${JSON.stringify(space.containerId)} })`,
   );
+  await expect
+    .poll(() => sidebar.evaluate(`browser.tabs.get(${other.id}).then((tab) => ({ url: tab.url, status: tab.status }))`))
+    .toEqual({ url: "about:blank#other", status: "complete" });
   await expect.poll(activeTab).toBe(other.id);
 
   await firefox.pressKey("Ctrl+Shift+L");
