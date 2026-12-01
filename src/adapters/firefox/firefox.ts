@@ -79,6 +79,10 @@ export interface Firefox {
     onInstalled: Event<(details: { reason: "install" | "update" | "browser_update" | "shared_module_update" }) => void>;
     onStartup: Event<() => void>;
   };
+  extension: {
+    /** In a content script: whether its page is in a private window. */
+    inIncognitoContext: boolean;
+  };
   commands: {
     onCommand: Event<(name: string) => void>;
   };

@@ -3,7 +3,9 @@
 // it is, and sends the link and the available area of the page's screen to
 // the background script. It reads nothing else from the page and sends
 // nothing anywhere else (GENESIS.md, principle 3). The core registers it only
-// while the flag "split-pairs" is on.
+// while the flag "split-pairs" is on. Firefox cannot keep a registered script
+// out of private windows, so in one the script leaves every click alone: a
+// private window's link never opens in a Space's container.
 
 import { isSplitClick, splitLinkUrl } from "../../core/split-pair/click-filter";
 import { SPLIT_LINK, type SplitLinkMessage } from "../../core/split-pair/messages";
@@ -19,6 +21,7 @@ const linkOf = (event: MouseEvent): string | undefined => {
 
 /** Listens in the capture phase of the window, so the page's own handlers come after. */
 export function watchSplitClicks(): void {
+  if (firefox.extension.inIncognitoContext) return;
   window.addEventListener(
     "click",
     (event) => {
