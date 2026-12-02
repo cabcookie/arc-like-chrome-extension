@@ -27,14 +27,6 @@ import {
 import { Favicons } from "./pinned/favicons";
 import { Pinned } from "./pinned/pinned";
 import { openSetupGuideOnInstall } from "./setup-guide";
-import {
-  isOpenSplitPairRequest,
-  isPinSplitPairRequest,
-  isRenameSplitPairRequest,
-  isUnpinSplitPairRequest,
-} from "./split-pair/pinned-messages";
-import { PinnedPairs } from "./split-pair/pinned-pairs";
-import { SPLIT_PAIRS_FEATURE, SplitPairs } from "./split-pair/split-pairs";
 import { followSelectedTabs } from "./spaces/follow-tab";
 import { spaceKeyPosition, switchToPosition } from "./spaces/keys";
 import { Spaces } from "./spaces/spaces";
@@ -103,7 +95,6 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
   const tabVisibility = new SpaceTabVisibility(adapter, spaces);
   const folders = new FolderState(adapter.storage);
   const favicons = new Favicons(adapter.storage, adapter.bookmarks, adapter.images);
-  const splitPairs = new SplitPairs(adapter.splitPairs, spaces, experimental, adapter.session);
   const cleanUpPeriod = new CleanUpPeriodSetting(adapter.storage);
   const cleanUp = new TemporaryTabCleanUp(adapter, spaces, bound, experimental, cleanUpPeriod);
   const visited = new VisitedPages(adapter, spaces, {
@@ -112,9 +103,7 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     recording: () => experimental.isOn(COMMAND_BAR_FEATURE),
   });
   const commandBar = { spaces, pinned, temporaryTabs, visited, favicons, search: adapter.search, tabList: adapter.tabList };
-  const pairsShown = () => experimental.isOn(SPLIT_PAIRS_FEATURE);
-  const pairWindows = () => splitPairs.windows();
-  const parts = { spaces, pinned, temporaryTabs, folders, favicons, pairsShown, pairWindows };
+  const parts = { spaces, pinned, temporaryTabs, folders, favicons };
   const settingsFile = { adapter, spaces, adoption, cleanUpPeriod, experimental, folders };
   const ready = spaces
     .start()
@@ -135,12 +124,10 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
             Promise.all([
               adoption.start(),
               visited.start(),
-              splitPairs.watch(),
               watchCommandKey(adapter.commandBar, experimental),
             ]),
           ),
         cleanUpPeriod.start(),
-        splitPairs.start(),
       ]),
     );
   triggerCleanUp(
@@ -184,19 +171,13 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     broadcast.changed();
     keepFavicons();
   });
-  splitPairs.onChange(() => broadcast.changed());
   adapter.bookmarks.onRemoved((removed) => void favicons.drop(removed.removedIds));
   const report = broadcast.report.bind(broadcast);
-  const pinnedPairs = new PinnedPairs(adapter, spaces, pinned, splitPairs, experimental, report);
   pinned.onReport(report);
   experimental.onChange((on) => {
     report({ type: "experimentalChanged", on });
-    // The pinned split pairs show as pairs, or as ordinary folders.
-    broadcast.changed();
-    void splitPairs.watch();
     void watchCommandKey(adapter.commandBar, experimental);
   });
-  adapter.splitPairs.onLinkClick((click) => ready.then(() => splitPairs.open(click)));
   adapter.onSidebarConnect((port) => broadcast.connect(port));
   const optionsReports = new OptionsReports();
   adapter.onOptionsConnect((port) => optionsReports.connect(port));
@@ -231,15 +212,8 @@ export async function startCore(adapter: BrowserAdapter): Promise<Core> {
     if (isOpenEntryRequest(message)) return ready.then(() => pinned.open(message.entryId));
     if (isTakeBackEntryRequest(message)) return ready.then(() => pinned.takeBack(message.entryId));
     if (isUndoUnpinRequest(message)) {
-      // The undo bar undoes a pinned pair's unpin as every other (ARC-93).
-      const { entryId } = message;
-      const undo = () => (pinnedPairs.canUndo(entryId) ? pinnedPairs.undoUnpin(entryId) : pinned.undoUnpin(entryId));
-      return ready.then(async () => ({ entryId: await undo() }));
+      return ready.then(async () => ({ entryId: await pinned.undoUnpin(message.entryId) }));
     }
-    if (isPinSplitPairRequest(message)) return ready.then(() => pinnedPairs.pin(message.tabId));
-    if (isOpenSplitPairRequest(message)) return ready.then(() => pinnedPairs.open(message.pairId, message.area));
-    if (isUnpinSplitPairRequest(message)) return ready.then(() => pinnedPairs.unpin(message.pairId));
-    if (isRenameSplitPairRequest(message)) return ready.then(() => pinnedPairs.rename(message.pairId, message.name));
     if (isTemporaryTabsRequest(message)) return ready.then(() => temporaryTabs.list());
     if (isOpenTemporaryTabRequest(message)) {
       // The sidebar's New tab row opens the same page as ⌘T (ARC-95, choice 29).

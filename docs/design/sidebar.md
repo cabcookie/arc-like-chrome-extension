@@ -245,6 +245,8 @@ GENESIS.md reserves every new permission for the owner. Part 5, as recommended, 
 
 ## Permissions for part 6
 
+The owner dropped part 6, split pairs (requirement 5), on 2026-12-02 (ARC-121): frames 34 to 40 and choices 40 to 50 stay here as design history, and the extension does not build them.
+
 Part 6, as recommended, asks for no new permission:
 
 - **The pair's folder and its two bookmarks** are made, read, renamed and deleted with `bookmarks`, which the extension has. The tabs of a pinned pair are bound like a pinned tab's (ARC-32), with `tabs`.

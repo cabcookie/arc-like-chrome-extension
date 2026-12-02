@@ -4,7 +4,6 @@
 
 import type { CommandBarAdapter } from "./command-bar/adapter";
 import type { CopyUrlAdapter } from "./copy-url/adapter";
-import type { SplitPairAdapter } from "./split-pair/adapter";
 import type { TabListAdapter, TabVisibilityAdapter } from "./tabs/adapter";
 import type { VisitAdapter } from "./visits/adapter";
 
@@ -296,7 +295,6 @@ export interface BrowserAdapter {
   readonly search: SearchAdapter;
   readonly images: ImageAdapter;
   readonly tabTitles: TabTitleAdapter;
-  readonly splitPairs: SplitPairAdapter;
   readonly visits: VisitAdapter;
   readonly commandBar: CommandBarAdapter;
   readonly build: BuildInfo;
