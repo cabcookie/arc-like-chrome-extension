@@ -2,7 +2,6 @@
 // entries, in the folder's order (GENESIS.md, requirement 1).
 
 import type { BookmarkNode } from "../adapter";
-import { pairOf } from "../split-pair/pinned-pair";
 import type { Binding } from "./bindings";
 import { drifted } from "./drift";
 
@@ -29,12 +28,6 @@ export interface PinnedFolder {
   id: string;
   title: string;
   children: PinnedNode[];
-  /**
-   * Set when the folder has a pinned split pair's shape (ARC-93, choice 47):
-   * the pair's name, after the sign. The sidebar's state keeps it only while
-   * the flag "split-pairs" is on.
-   */
-  pair?: { name: string };
 }
 
 export type PinnedNode = PinnedEntry | PinnedFolder;
@@ -55,10 +48,7 @@ export function toPinnedTree(
       children.push(toEntry(child.id, child.title, child.url, bindingOf(child.id)));
     }
   }
-  const tree: PinnedFolder = { kind: "folder", id: folder.id, title: folder.title, children };
-  const pair = pairOf(folder);
-  if (pair) tree.pair = { name: pair.name };
-  return tree;
+  return { kind: "folder", id: folder.id, title: folder.title, children };
 }
 
 function toEntry(id: string, title: string, url: string, binding: Binding | undefined): PinnedEntry {

@@ -34,7 +34,7 @@ it("turns the experimental flags on with the switch, and then shows the clean-up
   expect(await options.evaluate(`${CLEAN_UP}.closest('[hidden]') !== null`)).toBe(true);
   expect(
     await options.evaluate("[...document.querySelectorAll('[data-feature-list] [data-feature-name]')].map((e) => e.textContent)"),
-  ).toEqual(["Command bar", "Temporary tab clean-up", "Split pairs"]);
+  ).toEqual(["Command bar", "Temporary tab clean-up"]);
 
   await options.evaluate(`${SWITCH}.click()`);
 
