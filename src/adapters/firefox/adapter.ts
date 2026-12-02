@@ -14,7 +14,6 @@ import { OPTIONS_PORT } from "./options";
 import { FirefoxPages } from "./pages";
 import { FirefoxSearch } from "./search";
 import { SIDEBAR_PORT, sidebarPort } from "./sidebar";
-import { FirefoxSplitPairs } from "./split-pairs";
 import { FirefoxStorage } from "./storage";
 import { FirefoxTabs } from "./tabs";
 import { FirefoxTabList } from "./tab-list";
@@ -37,7 +36,6 @@ export class FirefoxAdapter implements BrowserAdapter {
   readonly search = new FirefoxSearch();
   readonly images = new FirefoxImages();
   readonly tabTitles = new FirefoxTabTitles();
-  readonly splitPairs = new FirefoxSplitPairs();
   readonly visits = new FirefoxVisits();
   readonly commandBar = new FirefoxCommandBar();
 

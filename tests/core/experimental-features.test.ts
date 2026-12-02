@@ -7,7 +7,6 @@ describe("the registry of experimental features", () => {
     expect(EXPERIMENTAL_FEATURES.map((feature) => [feature.id, feature.name])).toEqual([
       ["command-bar", "Command bar"],
       ["temporary-tab-clean-up", "Temporary tab clean-up"],
-      ["split-pairs", "Split pairs"],
     ]);
   });
 
@@ -29,17 +28,6 @@ describe("the registry of experimental features", () => {
       id: "command-bar",
       name: "Command bar",
       description: expect.stringMatching(/^Search the active Space/),
-    });
-  });
-});
-
-// ARC-85: split pairs ship behind their flag.
-describe("the split-pairs feature", () => {
-  it("is in the registry with its one line", () => {
-    expect(EXPERIMENTAL_FEATURES).toContainEqual({
-      id: "split-pairs",
-      name: "Split pairs",
-      description: "⌥-click opens a link next to the page, in a second window of the Space.",
     });
   });
 });

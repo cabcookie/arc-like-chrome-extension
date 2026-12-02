@@ -4,7 +4,6 @@
 import type { LinkCopiedReport } from "../copy-url/copy-url";
 import type { ExperimentalChangedReport } from "../experimental/messages";
 import type { OpenEntryRequest, PinnedReport, TakeBackEntryRequest, UndoUnpinRequest, UnpinnedReport } from "../messages";
-import type { PinnedPairRequest } from "../split-pair/pinned-messages";
 import type { OpenTemporaryTabRequest } from "../tabs/messages";
 import type {
   CloseEntryTabRequest,
@@ -45,8 +44,7 @@ export type SidebarRequest =
   | ReloadTabRequest
   | NavigateTabRequest
   | SpaceRequest
-  | ImportRequest
-  | PinnedPairRequest;
+  | ImportRequest;
 
 /** Every report the core sends the sidebar panel, over the port that carries its state. */
 export type SidebarReport = PinnedReport | UnpinnedReport | LinkCopiedReport | ExperimentalChangedReport;

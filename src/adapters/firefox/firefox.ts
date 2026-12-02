@@ -47,13 +47,6 @@ export interface FirefoxWindow {
   tabs?: FirefoxTab[];
 }
 
-export interface WindowBounds {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
 export interface StorageArea {
   get(key: string): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
@@ -86,10 +79,6 @@ export interface Firefox {
     getPlatformInfo(): Promise<{ os: string }>;
     /** The extension's manifest: its version, and each command's suggested keys by platform. */
     getManifest(): { version: string; commands?: Record<string, { suggested_key?: Record<string, string> }> };
-  };
-  extension: {
-    /** In a content script: whether its page is in a private window. */
-    inIncognitoContext: boolean;
   };
   commands: {
     onCommand: Event<(name: string) => void>;
@@ -152,7 +141,7 @@ export interface Firefox {
     onRemoved: Event<(id: string, removeInfo: { parentId: string; index: number; node: BookmarkTreeNode }) => void>;
   };
   tabs: {
-    create(details: { url: string; cookieStoreId?: string; active: boolean; windowId?: number }): Promise<FirefoxTab>;
+    create(details: { url: string; cookieStoreId?: string; active: boolean }): Promise<FirefoxTab>;
     update(tabId: number, changes: { active: boolean } | { url: string }): Promise<FirefoxTab>;
     get(tabId: number): Promise<FirefoxTab>;
     /** The tab an extension page runs in; undefined in a popup or the sidebar. */
@@ -162,7 +151,7 @@ export interface Firefox {
     /** Hides the tabs and resolves with the ids it hid; needs tabHide. */
     hide(tabIds: number[]): Promise<number[]>;
     show(tabIds: number[]): Promise<void>;
-    query(filter: { active?: boolean; lastFocusedWindow?: boolean; windowId?: number }): Promise<FirefoxTab[]>;
+    query(filter: { active?: boolean; lastFocusedWindow?: boolean }): Promise<FirefoxTab[]>;
     onRemoved: Event<(tabId: number, removeInfo: { windowId: number; isWindowClosing: boolean }) => void>;
     onUpdated: Event<
       (tabId: number, changeInfo: { url?: string; title?: string }, tab: FirefoxTab) => void,
@@ -170,15 +159,8 @@ export interface Firefox {
     >;
   };
   windows: {
-    /** Opens a window on a new tab of the URL, or, with `tabId`, on that tab, moved without a reload. */
-    create(
-      details: ({ url: string; cookieStoreId: string } | { tabId: number }) & Partial<WindowBounds>,
-    ): Promise<{ id?: number }>;
-    update(windowId: number, changes: { focused: boolean } | { state: "normal" } | WindowBounds): Promise<unknown>;
-    onRemoved: Event<(windowId: number) => void>;
+    update(windowId: number, changes: { focused: boolean }): Promise<unknown>;
     getCurrent(): Promise<{ id?: number }>;
-    /** Rejects when no window has the id. */
-    get(windowId: number): Promise<{ id?: number }>;
     getLastFocused(details: { populate: boolean }): Promise<FirefoxWindow>;
   };
   storage: {
