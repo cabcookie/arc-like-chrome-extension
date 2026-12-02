@@ -51,7 +51,6 @@ Use these words in code, tickets and docs, and no others for the same thing.
 | Bound tab | The one tab that belongs to a pinned entry while it is open. Opening the entry again focuses this tab instead of opening a second one. |
 | Temporary tab | A tab with no pinned entry, shown below the pinned entries. Closing it removes it from the sidebar. |
 | Drift | A bound tab whose current URL differs from its pinned entry's URL, after the user followed a link inside it. |
-| Split pair | Two pages shown side by side: in one window if Firefox allows it, else in two tiled windows (requirement 5). |
 
 ## Requirements
 
@@ -63,7 +62,7 @@ Each requirement becomes one or more Linear projects. Must = needed before the F
 | 2 | Temporary tabs listed below the pinned entries | Must | Yes: `tabs` |
 | 3 | Cmd+D pins the current tab: it becomes a pinned entry and its bound tab | Must | Likely: Cmd+D is Firefox's own bookmark shortcut; spike |
 | 4 | Drift: following a link in a bound tab shows it as drifted, no new entry | Must | Yes: `tabs.onUpdated` |
-| 5 | Option+click opens a link in a split pair; a split pair can be pinned | Could | Unclear: no extension API for split view; spike |
+| 5 | ~~Option+click opens a link in a split pair; a split pair can be pinned~~ | Dropped | Dropped by the owner on 2026-12-02 (ARC-121) |
 | 6 | Sidebar header: URL field, copy URL, reload, other extensions' buttons | Should | Partly: other extensions' buttons cannot be shown by an extension |
 | 7 | Cmd+Shift+C copies the current URL | Must | Likely: conflicts with Firefox's inspector shortcut; spike |
 | 8 | Tab switching by recent use, not sidebar order | Should | Likely: Ctrl+Tab is Firefox's own key and may be reserved; Firefox's built-in recent-order setting is the fallback; spike |
@@ -79,7 +78,7 @@ Each requirement becomes one or more Linear projects. Must = needed before the F
 2. **Temporary tabs.** Every tab in the Space's container that is not a bound tab is listed below the pinned entries, newest at the top, with favicon and title. Closing it removes it from the list. Cmd+T opens a new temporary tab in the active Space; once the command bar exists (requirement 10), Cmd+T opens it instead.
 3. **Pin with Cmd+D.** Cmd+D on a temporary tab creates a bookmark in the Space's folder and turns the tab into its bound tab; it moves from the lower to the upper list without reloading. On a bound tab, Cmd+D unpins it: its bookmark is deleted, the tab moves to the temporary tabs, and the sidebar offers a short undo instead of a confirmation dialog. Native pinning is never used.
 4. **Drift.** When a bound tab navigates to another URL, its entry shows the new page's title with a drift marker. No new sidebar entry appears. Cmd+click and middle-click still open a temporary tab. Clicking a drifted entry focuses its tab; a small button on the entry takes the tab back to the pinned URL.
-5. **Split pair.** Option+click on a link shows the link next to the current page in the same window. A split pair can be pinned as one entry that restores both pages. If the spike shows no supported way, the fallback is two tiled windows: Option+click opens the link in a second window of the same Space, and the extension places both windows side by side on the screen. A pinned split pair then restores both windows, tiled.
+5. **Split pair.** Dropped by the owner on 2026-12-02, after trying it in Beta 0.2: two tiled windows confused more than they helped (ARC-121). Number 5 stays free, so the other requirements keep their numbers.
 6. **Sidebar header.** The top of the sidebar shows the current URL in a text field, a copy button and a reload button. Editing the field and pressing Enter navigates the tab. Other extensions' buttons stay in Firefox's toolbar (platform limit).
 7. **Copy URL.** Cmd+Shift+C copies the active tab's URL to the clipboard and shows a short confirmation in the sidebar.
 8. **Recent-use switching.** Ctrl+Tab cycles through the active Space's tabs in most-recently-used order, holding Ctrl to keep going, as in Arc. Firefox's built-in recent-order setting cycles through all tabs of the window, not one Space's; it is the fallback if the extension cannot take Ctrl+Tab.
@@ -98,7 +97,6 @@ An extension can add a sidebar and react to tabs and bookmarks, but it cannot re
 | The native tab strip and URL bar cannot be hidden by an extension | 1, 2, 6 | A guided setup page (requirement 12) walks the user through Firefox's own vertical tabs with the tab list collapsed. A signed macOS helper app that sets `userChrome.css` may follow after the release. Never required. |
 | Cmd+D and Cmd+Shift+C are Firefox shortcuts; overriding them through `commands` may be refused (to verify) | 3, 7 | First try `commands`. Fallback for Cmd+D: react to `bookmarks.onCreated` for the active tab and move the bookmark into the Space folder. Fallback for copy: another default key the user can rebind. |
 | Ctrl+Tab is Firefox's own tab-switching key; overriding it through `commands` may be refused (to verify) | 8 | First try `commands`. Fallback: Firefox's built-in "Ctrl+Tab cycles through tabs in recently used order" setting, which covers the whole window, not one Space. |
-| No WebExtension API for split view (to verify against current Firefox releases) | 5 | Spike. Without an API: two windows tiled side by side through `windows.update` (owner's choice). |
 | Extensions cannot show other extensions' toolbar buttons | 6 | Leave them in the toolbar. |
 | Containers (`contextualIdentities`) exist only in Firefox | 9, Chrome port | Chrome has no per-tab cookie stores. The Chrome port needs its own Space design; decided when that phase starts. |
 | Firefox's sidebar shows one extension panel at a time, and the user can close it | 1, 2 | Keep all state in the background script, so the panel can close and reopen without losing anything. |
@@ -131,7 +129,7 @@ Firefox ships first. Chrome work starts only when the owner calls the Firefox re
 3. **Arc behaviours.** Requirements 3, 4, 6, 7, 8 and 12.
 4. **Firefox beta.** The owner uses it daily; bugs before features. Gate to leave: two weeks without a data-loss or isolation bug, all Must requirements done.
 5. **Firefox release.** Signed build, listing on addons.mozilla.org (owner decides the listing).
-6. **The Could requirements.** Requirement 5 as the spike allows, then 10 and 11.
+6. **The Could requirements.** Requirements 10 and 11.
 7. **Chrome port.** Only after the owner calls the Firefox release stable. Starts with a design for Spaces without containers.
 
 ## Releases and website
