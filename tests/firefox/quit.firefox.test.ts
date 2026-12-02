@@ -19,7 +19,7 @@ beforeAll(async () => {
     response.setHeader("Content-Type", "text/html");
     response.end(
       `<!doctype html><html><head><title>${request.url}</title></head>` +
-        `<body><a id="link" href="/linked" style="font-size: 40px">Linked page</a></body></html>`,
+        `<body></body></html>`,
     );
   });
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
@@ -62,19 +62,6 @@ async function typicalProfile({ experimental }: { experimental: boolean }): Prom
 
 it("quits cleanly with the experimental switch off", async () => {
   const running = await typicalProfile({ experimental: false });
-
-  const result = await running.quit();
-
-  expect(() => checkCleanExit(result)).not.toThrow();
-});
-
-it("quits cleanly with the experimental switch on and a split pair open", async () => {
-  const running = await typicalProfile({ experimental: true });
-  const space = (await running.sendToCore({ type: "createSpace", name: "Split", color: "green" })) as Space;
-  await running.switchToEmptySpace(space);
-  const page = await running.openTabIn(`${origin}/split`, space.containerId);
-  await page.click("#link", { alt: true });
-  await expect.poll(() => running.runPrivileged<number>(`[...Services.wm.getEnumerator("navigator:browser")].length`)).toBe(2);
 
   const result = await running.quit();
 

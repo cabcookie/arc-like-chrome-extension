@@ -26,10 +26,4 @@ export const EXPERIMENTAL_FEATURES: readonly ExperimentalFeature[] = [
     name: "Temporary tab clean-up",
     description: "Closes temporary tabs you have not used for a set period, 7 days unless you choose another.",
   },
-  // Requirement 5, step 1 (ARC-85).
-  {
-    id: "split-pairs",
-    name: "Split pairs",
-    description: "⌥-click opens a link next to the page, in a second window of the Space.",
-  },
 ];

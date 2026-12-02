@@ -1,8 +1,8 @@
 // Builds the settings file (ARC-114, choice 53): the settings, the Spaces'
 // layout, the collapsed folders and the keys the user changed, in the format
 // this version writes. It leaves out what the new version makes again by
-// itself (bindings, favicons, the command bar's key, split pairs that are not
-// pinned) and the visited pages, which tell where the user went.
+// itself (bindings, favicons, the command bar's key) and the visited pages,
+// which tell where the user went.
 
 import { CURRENT_FORMAT, FILE_KIND } from "./data";
 import type { SettingsFileParts } from "./parts";

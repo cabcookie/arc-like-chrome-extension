@@ -207,19 +207,6 @@ ul.tree ul {
   margin-inline-start: -4px;
 }
 
-/*
- * A pinned split pair (ARC-96, choice 40): both pages' favicons side by side
- * in one thin frame, left and right, at full strength in every state.
- */
-.pair-favicons {
-  display: inline-flex;
-  flex: none;
-  gap: 2px;
-  padding: 1px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-}
-
 /* A drifted entry: the tab's page title, in italics, with the drift marker. */
 .entry.drifted .title {
   font-style: italic;

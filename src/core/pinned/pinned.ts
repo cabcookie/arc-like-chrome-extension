@@ -41,27 +41,6 @@ function folderIn(tree: PinnedFolder, id: string): PinnedFolder {
 const holdsEntries = (folder: PinnedFolder): boolean =>
   folder.children.some((child) => child.kind === "entry" || holdsEntries(child));
 
-/**
- * What a pinned split pair (ARC-93) needs of the bindings, inside the queue
- * of Pinned's actions: it runs between two of them, never in the middle of one.
- */
-export interface BindingAccess {
-  /** The active Space's folder, read fresh. */
-  tree(): Promise<PinnedFolder>;
-  /**
-   * Binds the tab to the entry without reloading it; a tab bound to another
-   * entry leaves that entry, which stays in its place, closed (ARC-40). With
-   * `reported`, the sidebar hears that the tab moved to the pinned tabs.
-   */
-  bind(entry: { id: string; title: string; url: string }, tab: Tab, { reported }: { reported: boolean }): Promise<void>;
-  /** Drops the bindings of the entries; their tabs stay open as temporary tabs. */
-  unbind(entryIds: readonly string[]): Promise<void>;
-  /** Whether the tab is the bound tab of an entry. */
-  isBound(tabId: number): boolean;
-  /** Marks a bookmark the extension created and binds to no tab: it is no pin. */
-  created(bookmarkId: string): void;
-}
-
 /** An event whose bookmark or tab is gone by the time it runs needs nothing done. */
 const ignore = () => undefined;
 
@@ -158,30 +137,6 @@ export class Pinned {
   /** Whether the tab is the bound tab of an entry: temporary tabs leave it out. */
   isBoundTab(tabId: number): boolean {
     return this.bindingOfTab(tabId) !== undefined;
-  }
-
-  /** Runs the work in the queue of actions and events, with the bindings it needs (ARC-93). */
-  withBindings<T>(work: (access: BindingAccess) => Promise<T>): Promise<T> {
-    return this.serial(() =>
-      work({
-        tree: () => this.activeTree(),
-        bind: (entry, tab, { reported }) => this.bind(entry, tab, reported),
-        unbind: (entryIds) => this.unbind((b) => entryIds.includes(b.entryId)),
-        isBound: (tabId) => this.isBoundTab(tabId),
-        created: (bookmarkId) => void this.copies.add(bookmarkId),
-      }),
-    );
-  }
-
-  private async bind(entry: { id: string; title: string; url: string }, tab: Tab, reported: boolean): Promise<void> {
-    const old = this.bindingOfTab(tab.id);
-    if (old) this.bindings.delete(old.entryId);
-    const binding: Binding = { entryId: entry.id, tabId: tab.id, url: tab.url ?? entry.url, containerId: tab.containerId };
-    if (tab.title !== undefined) binding.title = tab.title;
-    this.bindings.set(entry.id, binding);
-    await this.save();
-    if (reported) this.report({ type: "pinned", entryId: entry.id, tabId: tab.id });
-    this.names.show(tab, entry);
   }
 
   /** Rebuilds the bindings from the open tabs. Call once, after the Spaces started. */
